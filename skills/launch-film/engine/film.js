@@ -253,7 +253,7 @@ async function plan(lo, hi) {
 }
 
 /* a colour of the page -> [r, g, b, a] */
-const rgb = s => { const n = q => (q.match(/[\d.]+/g) || []).map(Number); return s.startsWith('oklch') ? n(css(n(s).slice(0, 3))) : s.startsWith('color(srgb') ? n(s.slice(10)).map((v, i) => i < 3 ? v * 255 : v) : n(s); };
+const rgb = s => { const n = q => (q.match(/-?[\d.]+(e-?\d+)?|none/g) || []).map(x => x === 'none' ? 0 : +x); return s.startsWith('oklch') ? n(css(n(s).slice(0, 3))) : s.startsWith('color(srgb') ? n(s.slice(10)).map((v, i) => i < 3 ? v * 255 : v) : n(s); };
 
 /* things a machine can see are wrong: text cut off, too small, on top of other text, too fast to read, missing pictures */
 async function audit() {
