@@ -273,7 +273,7 @@ const cues = () => {
   for (const v of film.vias) for (const [t, name, db] of VIA[v.kind].sound) out.push({ t: v.cut + t, name, db });
   return out.filter(q => q.t >= 0 && q.t < film.duration).sort((a, b) => a.t - b.t);
 };
-const info = () => ({ duration: film.duration, fps: film.fps, beat: film.beat, look: FILM.look, fx: film.fx, scenes: film.scenes.map(s => ({ kind: s.kind, act: s.act, own: s.own, heavy: !!s.heavy, shows: s.shows?.() || [], picks: Object.values(s.picks).join(' '), world: s.wn, via: s.via || '', tone: s.tone, start: s.cut, end: s.next, settle: s.t0 + (s.settle ? s.settle(s.T) : s.T - .5), look: s.look ? s.t0 + s.look() : null, energy: s.energy ?? 1, voice: s.vo ? { t: s.t0 + s.v0, dur: s.vo.dur, file: s.vo.file } : null })), cues: cues() });
+const info = () => ({ duration: film.duration, fps: film.fps, beat: film.beat, look: FILM.look, fx: film.fx, scenes: film.scenes.map(s => ({ kind: s.kind, act: s.act, own: s.own, heavy: !!s.heavy, shows: s.shows?.() || [], picks: Object.values(s.picks).join(' '), world: s.wn, via: s.via || '', tone: s.tone, from: s.t0, start: s.cut, end: s.next, settle: s.t0 + (s.settle ? s.settle(s.T) : s.T - .5), look: s.look ? s.t0 + s.look() : null, energy: s.energy ?? 1, voice: s.vo ? { t: s.t0 + s.v0, dur: s.vo.dur, file: s.vo.file } : null })), cues: cues() });
 
 window.ready = (async () => {
   const fam = [FILM.font, 'Geist', 'Hanken', 'Instrument', 'Bricolage', 'Mono'].filter(Boolean);

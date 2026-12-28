@@ -44,7 +44,7 @@ def tune(music, look, seed, bpm, d, voice=False):
 
 def load(f, a=None, n=None):
     q = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", *(["-ss", str(a)] if a else []), *(["-t", str(n)] if n else []), "-i", str(f), "-ac", "2", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True)
-    if q.returncode or not q.stdout: raise SystemExit(f"launch.py: cannot read the sound of {f}")
+    if q.returncode or not q.stdout and a is None: raise SystemExit(f"launch.py: cannot read the sound of {f}")
     return np.frombuffer(q.stdout, np.float32).reshape(-1, 2).astype(np.float64)
 
 
@@ -54,7 +54,7 @@ def beats(x):
     o = np.maximum(0, np.diff(L, axis=0)).sum(1); o = np.maximum(0, o - np.convolve(o, np.ones(43) / 43, "same")); fr = SR / h
     ac = np.correlate(o, o, "full")[len(o) - 1:]; lag = np.arange(int(fr * 60 / 175), int(fr * 60 / 68)); w = np.exp(-.5 * (np.log2(60 * fr / lag / 118) / .7) ** 2); c = lag[np.argmax(ac[lag] * w)]
     best = max(((o[np.clip((ph + np.arange(int((len(o) - 1 - ph) / p)) * p).astype(int), 0, len(o) - 1)].mean(), p, ph) for p in np.arange(c - 1.2, c + 1.2, .02) for ph in np.arange(0, p, max(1, p / 24))), key=lambda q: q[0])
-    loud = np.abs(x).max() * .05; t0 = np.argmax(np.abs(x) > loud) / SR; p, ph = best[1] / fr, best[2] / fr; k = int(np.ceil((t0 - .03 - ph) / p)); return p, max(0, ph + max(0, k) * p + n / 2 / SR * 0)
+    loud = np.abs(x).max() * .05; t0 = np.argmax(np.abs(x) > loud) / SR; p, ph = best[1] / fr, best[2] / fr; k = int(np.ceil((t0 - .03 - ph) / p)); return p, max(0, ph + max(0, k) * p)
 
 
 # ---------- instruments ----------
@@ -126,7 +126,7 @@ def sections(I, beat, B0):
 def compose(I, tn, N):
     beat = tn["beat"]; (_, scale, pick, chord, long, feel) = MOODS[tn["mood"]]; r = np.random.default_rng(tn["seed"] * 7 + 5); S = I["scenes"]; dur = N / SR; modern = feel in ("house", "clap")
     root = 48 + int(r.choice([-3, -1, 0, 2, 4, 5])); P_ = P_MAJ if scale is MAJ else P_MIN; two = r.permutation(len(P_))[:2]; progs = {"verse": P_[two[0]], "chorus": P_[two[1]]}; arps = [ARPS[i] for i in r.permutation(len(ARPS))[:2]]; shape = r.permutation([0, 1, 2, 3, 2, 4, 1, 3])
-    end = S[-1]["start"]; B0 = round(end / beat); nb = int(np.ceil(dur / beat)); deg = lambda d: root + scale[d % 7] + 12 * (d // 7); at = lambda b: int(round(b * beat * SR)); secs_ = sections(I, beat, B0)
+    end = S[-1]["start"]; B0 = round(end / beat); deg = lambda d: root + scale[d % 7] + 12 * (d // 7); at = lambda b: int(round(b * beat * SR)); secs_ = sections(I, beat, B0)
     lead2 = {"marimba": "vibes", "kalimba": "vibes", "piano": "kalimba", "pizz": "marimba", "vibes": "kalimba"}[pick]; bus = {k: np.zeros((N, 2)) for k in ("pluck", "chord", "pad", "bass", "kick", "perc", "lead", "fx")}
     def add(where, x, t, g, pan=0.0):
         o = int(t); s = 0
@@ -221,7 +221,7 @@ def soundtrack(I, tn, film, d, out):
     N = int(I["duration"] * SR); note_ = "effects only"; M = np.zeros((N, 2)); S = np.zeros((N, 2)); V = np.zeros((N, 2)); R = np.random.default_rng(3); t_ = np.arange(N) / SR
     if tn["kind"] == "own" and tn["mood"] == "story":
         import feel
-        each, runs = feel.feelings(film["brief"]["scenes"], I["scenes"]); M = feel.orchestra(I, tn, N, runs); note_ = "story music: " + " > ".join(f for _, _, f in runs)
+        _, runs = feel.feelings(film["brief"]["scenes"], I["scenes"]); M = feel.orchestra(I, tn, N, runs); note_ = "story music: " + " > ".join(f for _, _, f in runs)
     elif tn["kind"] == "own": M = compose(I, tn, N); note_ = f'score "{tn["mood"]}"'
     elif tn["kind"] == "file":
         x = load(tn["file"], tn["start"], I["duration"] + 1)[:N]; M[: len(x)] = x; end = I["scenes"][-1]["start"]; note_ = f'music {re.sub(r"^.outside-.{6}-", "", Path(tn["file"]).name)}, {60 / tn["beat"]:.1f} bpm' + ("" if len(x) >= N - SR // 5 else f", which ends {(N - len(x)) / SR:.1f} s before the film")
@@ -230,7 +230,9 @@ def soundtrack(I, tn, film, d, out):
         import feel
         V += feel.weather(film["brief"]["scenes"], I["scenes"], N)
     for i, c in film["clips"].items():
-        if c["sound"] and probe_audio(c["file"]): q = I["scenes"][int(i)]; x = load(c["file"], c["from"], q["end"] - q["start"]); o = int(q["start"] * SR); e = min(N, o + len(x)); V[o:e] += x[: e - o] * dB(-17) / max(1e-4, np.sqrt((x ** 2).mean())); M[o:e] *= dB(-9)
+        if not c["sound"]: continue
+        q = I["scenes"][int(i)]; x = load(c["file"], c["from"] + q["start"] - q["from"], q["end"] - q["start"])        # its picture runs before the cut already
+        if len(x): o = int(q["start"] * SR); e = min(N, o + len(x)); V[o:e] += x[: e - o] * dB(-17) / max(1e-4, np.sqrt((x ** 2).mean())); M[o:e] *= dB(-9)
     said = np.zeros(N); Z = np.zeros((N, 2))
     for q in (q for q in I["scenes"] if q.get("voice")):
         x = load(q["voice"]["file"]); o = max(0, int(q["voice"]["t"] * SR)); e = min(N, o + len(x)); on = np.abs(x) > .02; Z[o:e] += x[: e - o] * dB(-16) / max(1e-4, np.sqrt((x[on] ** 2).mean()) if on.any() else 1); said[max(0, o - SR // 6): min(N, e + SR // 5)] = 1
@@ -254,6 +256,3 @@ def soundtrack(I, tn, film, d, out):
     for _ in range(3): g += np.clip(-14.0 - lufs(g), -30, 30)                # the limiter takes a little away, so measure after it
     subprocess.run(["ffmpeg", "-nostdin", "-y", "-v", "error", *inp, "-af", chain(g), "-c:a", "pcm_s24le", out], input=data, check=True)
     return f"{note_}, {sum(used.values())} effects"
-
-
-def probe_audio(f): return bool(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", f], capture_output=True, text=True).stdout.strip())

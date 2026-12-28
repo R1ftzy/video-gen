@@ -85,7 +85,7 @@ def orchestra(I, tn, N, runs):
 
 
 # ---------- weather ----------
-AIR = [("projector", r"\b(oldfilm|old film|newsreel|silent film)"), ("rain", r"\b(rain(?!bow)|storm|monsoon|downpour|thunder)"), ("wind", r"\b(snow|blizzard|winter|mountain|desert|cliff|arctic|storm|wind|tower)"), ("sea", r"\b(sea|ocean|wave|harbou?r|lighthouse|boat|ship|beach|shore|sail)"), ("night", r"\b(forest|jungle|meadow|garden|field|firefl|village)"), ("fire", r"\b(fire\b|campfire|forge|furnace|burning|candle|hearth)"), ("room", r"\b(space|orbit|galaxy|planet|spacecraft|probe|interstellar|machine room|server|computer|laboratory|factory)")]
+AIR = [("projector", r"\b(oldfilm|old film|newsreel|silent film)"), ("rain", r"\b(rain(?!bow|coat)|storm|monsoon|downpour|thunder)"), ("wind", r"\b(snow|blizzard|winter|mountain|desert|cliff|arctic|storm|winds?\b|windy|tower)"), ("sea", r"\b(seas?\b|seaside|seashore|ocean|waves?\b(?! (?:at|to|her|his|hello|goodbye))|harbou?r|lighthouse|boat|ships?\b|beach|shore|sail)"), ("night", r"\b(forest|jungle|meadow|garden|field|firefl|village)"), ("fire", r"\b(fire\b|campfire|forge|furnace|burning|candle|hearth)"), ("room", r"\b(space|orbit|galaxy|planet|spacecraft|probe|interstellar|machine room|server|computer|laboratory|factory)")]
 
 
 def noise(n, lo, hi, tilt, seed):

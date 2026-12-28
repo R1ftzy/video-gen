@@ -49,6 +49,7 @@ const BIG = {
   },
 };
 const big = (kind, str, sub, c) => {
+  if (kind === 'solid' && !/^[\x20-\x7e]+$/.test(plain(str))) kind = 'giant';                        // the solid letters are plain English ones
   const o = { sub }, m = BIG[kind](str, c, o), sb = sub && caption(sub, c, { fx: 'blur' }); if (sb) { c.wrap.append(sb.el); sb.el.style.position = 'absolute'; sb.place(base() * .05, W * (P ? .84 : .6), H * .16); place(sb, W / 2, H * (kind === 'rows' ? .5 : P ? .72 : .8)); if (m.below) sb.el.style.top = m.below + 18 * U + 'px'; sb.time(m.ready - .15); }
   const end = Math.max(m.end, sb ? sb.done + .7 : 0);
   return { need: end, words: countWords(str) + (sub ? countWords(sub) : 0), energy: 2, heavy: m.heavy, cues: m.cues, solid: m.solid ? () => solidSpot(m.solid) : null, settle: T => Math.min(T - .1, Math.max(m.ready + .1, sb ? sb.done : 0)), draw(t, T) { const j = m.draw(t, T); sb?.play(t); return j; } };

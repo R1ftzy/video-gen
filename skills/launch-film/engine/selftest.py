@@ -1,5 +1,5 @@
 """launch.py test: the names in the script, in the engine and in the documents must agree, and a small film must come out right"""
-import argparse, ast, json, re, subprocess, sys, tempfile, types
+import argparse, ast, functools, http.server, io, json, re, subprocess, sys, tempfile, threading, types
 from pathlib import Path
 
 
@@ -39,9 +39,27 @@ def run(L):
     assert (rig.seconds("1:12"), rig.seconds(4), rig.seconds("1:00:02.5")) == (72, 4, 3602.5)
     with tempfile.TemporaryDirectory(prefix="it's a, test [1]") as t:
         t = Path(t); w = t / "rec.webm"; ff = lambda *a, **k: subprocess.run(["ffmpeg", "-nostdin", "-y", "-v", "error", *map(str, a)], check=True, **k); w.write_bytes(ff("-f", "lavfi", "-i", "testsrc=d=1:r=25:s=320x180", "-c:v", "libvpx", "-f", "webm", "pipe:1", stdout=subprocess.PIPE).stdout); m = rig.probe(w); assert .9 < m["dur"] < 1.1 and round(m["fps"]) == 25 and not m["audio"], m
+        (t / "film-old.mp4").touch(); (t / "my.mp4").touch(); (t / "brief.json").write_text(json.dumps({"scenes": [{"clip": "film-old.mp4"}, {"clip": "my.mp4"}]})); assert [p.name for p, _ in L.outside(t)] == ["film-old.mp4"], "an own clip that is called like a result is sent too"
+        ff("-f", "lavfi", "-i", "testsrc=d=0.2:s=144x108", "-vf", "setsar=4/3", t / "dv.mp4"); assert (rig.probe(t / "dv.mp4")["w"], rig.probe(t / "dv.mp4")["h"]) == (192, 108), "pixels that are not square"
         im = Image.new("RGB", (80, 60)); e = im.getexif(); e[0x112] = 6; im.save(t / "phone.jpg", exif=e); assert rig.picture_size(t / "phone.jpg") == (60, 80)
         (t / "a.ass").write_text("[Script Info]\n[V4+ Styles]\n[Events]\n"); (t / "list").write_text(rig.in_list(w) * 2); ff("-f", "concat", "-safe", "0", "-i", t / "list", "-vf", f"subtitles={rig.in_filter(t / 'a.ass')}", t / "two.mp4"); assert rig.probe(t / "two.mp4")["dur"] > 1.8
-    q = " ".join(L.faults({"fps": "60", "cast": ["Pip"], "scenes": [{"say": "x"}]}) + L.faults({"scenes": [{"clip": "a.mp4", "from": "two"}, {"versus": ["a"]}, {"list": ["a", None]}]})); assert all(x in q for x in ('"fps" must be', '"cast" must be', "is not a time", "two sides", "empty item")), q; ok("odd files, odd names and wrong types are handled")
+    q = " ".join(L.faults({"fps": "60", "cast": ["Pip"], "scenes": [{"say": "x"}]}) + L.faults({"scenes": [{"clip": "a.mp4", "from": "two"}, {"versus": ["a"]}, {"list": ["a", None]}]})); assert all(x in q for x in ('"fps" must be', '"cast" must be', "is not a time", "two sides", "empty item")), q
+    q = " ".join(L.faults({"scenes": [{"vo": ["Hello", "there"]}, {"desk": [{"title": "Slack"}]}, {"picture": ["a.jpg", "b.jpg"], "behind": "Two"}, {"split": [{"picture": "x"}, {"say": "y"}]}, {"split": [{"say": "x", "vo": "x"}, {"say": "y"}]}]})); assert all(x in q for x in ('scene 1: "vo" must be text', "scene 2 (desk): every item", '"behind" needs one', '"picture" cannot be inside', 'beside "split"')), q
+    import feel; air = lambda x: [n for n, r in feel.AIR if re.search(r, x, re.I)]; assert not air("search: a seal by the window, in a raincoat") and air("two ships") == ["sea"] and air("a windy field") == ["wind", "night"]
+    flash = lambda *a: L.flashes(L.np.tile(L.np.repeat([20., 220.], a[0]), a[1])); assert flash(3, 5) is not None and flash(1, 5) is not None and flash(20, 5) is None and flash(3, 3) is None      # 5 in a second, also long ones; not 5 in 6 seconds, not 3
+    ok("odd files, odd names and wrong types are handled")
+    # a web page becomes a brief that the script accepts, in every script; the page of an error does not
+    import draft
+    with tempfile.TemporaryDirectory() as t:
+        H, d = ["Поиск по всем заметкам", "Работает без сети", "Общие папки для команды"], Path(t) / "film"; d.mkdir(); (Path(t) / "index.html").write_text('<meta charset="utf-8"><title>Acme - notes</title><meta name="description" content="Acme keeps the notes of your team in one place."><h1>Notes that write themselves</h1><svg><a href="/x"><text>x</text></a></svg><a href="http://">x</a><h2>Install it</h2><pre>curl -o- https://raw.githubusercontent.com/acme/acme/v1.2.3/install.sh | bash -s -- --yes</pre>' + "".join(f'<section style="min-height:700px"><h2>{h}</h2><p>Найдите любое слово меньше чем за секунду.</p></section>' for h in H), encoding="utf-8")
+        class Quiet(http.server.SimpleHTTPRequestHandler): log_message = lambda *a: None
+        web = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=t)); threading.Thread(target=web.serve_forever, daemon=True).start(); url = f"http://127.0.0.1:{web.server_port}/"
+        with L.sync_playwright() as pw:
+            B, _ = draft.draft(draft.capture(L.launch, pw, d, url), url, "studio", 90, "clear"); assert not L.faults(B), (L.faults(B), B); assert all(json.dumps(B, ensure_ascii=False).count(h) > 1 for h in H), ("each heading is shown and spoken", B["scenes"])
+            try: draft.capture(L.launch, pw, d, url + "missing"); raise AssertionError("the page of an error was used")
+            except SystemExit as e: assert "404" in str(e), e
+        web.shutdown()
+    ok("a web page becomes a valid brief")
     # the names of the realism kit, colours that stand out, pictures with a full range, characters in words
     kit = {t.id: [k.value for k in n.value.keys] for n in ast.parse((L.HERE / "engine/real.py").read_text(encoding="utf-8")).body if isinstance(n, ast.Assign) and isinstance(n.value, ast.Dict) for t in n.targets if isinstance(t, ast.Name)}; import grade, draw
     for k, v in (("set", kit["SETS"]), ("sky", kit["SKIES"]), ("grade", grade.GRADES)): assert L.REAL[k].split() == list(v), (k, v)
@@ -62,7 +80,8 @@ def run(L):
     e = L.HERE / "references/example.json"; assert not e.exists() or not L.faults(json.loads(e.read_text())); ok(f"{n} example scenes and {len(names)} formats are valid")
     # 3 the script and the engine know the same names
     with tempfile.TemporaryDirectory() as t:
-        d = Path(t) / "small"; d.mkdir(); (d / "brief.json").write_text(json.dumps({"name": "Small", "accent": "#5B4BFF", "scenes": [{"say": "It *works*."}, {"cards": ["zap:One", "bell:Two", "box:Three"]}, {"count": "42", "label": "good reasons"}, {"desk": ["Mail: One more", "Slack: Hello"], "say": "Now it is *calm*."}, {"logo": "The end.", "cta": "Go"}]}))
+        d = Path(t) / "small"; d.mkdir(); (d / "brief.json").write_text(json.dumps({"name": "Small", "accent": "#5B4BFF", "scenes": [{"say": "It *works*."}, {"cards": ["zap:One", "bell:Two", "box:Three"]}, {"count": "42", "label": "good reasons"}, {"desk": ["Mail: One more", "Slack: Hello"], "say": "Now it is *calm*."}, {"clip": "beep.mp4", "secs": 3, "sound": True}, {"logo": "The end.", "cta": "Go"}]}))
+        subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i", "color=black:s=320x180:r=30:d=3", "-f", "lavfi", "-i", "sine=5000:d=3:r=48000", "-vf", "drawbox=c=red:t=fill:enable='between(t,1.5,1.8)'", "-af", "volume=0:enable='not(between(t,1.5,1.8))'", str(d / "beep.mp4")], check=True)
         film, _ = L.load(d, no_url)
         with L.sync_playwright() as pw:
             s = L.Stage(pw, film, d, .25); q = s.page.evaluate("({K: Object.keys(K), WORLDS: Object.keys(WORLD), VIAS: Object.keys(VIA), LOOKS: Object.keys(LOOKS), MOVES: Object.keys(MOVES), AIRS: Object.keys(AIR), FXS: Object.keys(IN)})"); s.b.close()
@@ -73,9 +92,14 @@ def run(L):
         g = Path(t) / "long"; g.mkdir(); (g / "brief.json").write_text(json.dumps({"name": "Long", "accent": "#5B4BFF", "look": "night", "scenes": [{"list": [f"Line {i}", "Two"]} for i in range(24)]})); long, _ = L.load(g, no_url)
         with L.sync_playwright() as pw: s = L.Stage(pw, long, g, .25); q = "".join(x["tone"][0] for x in s.info["scenes"]); s.b.close()
         assert not re.search(r"(.)\1{3}", q), q; ok("no ground stays for more than three scenes: " + q)
+        g = Path(t) / "cuts"; g.mkdir(); (g / "brief.json").write_text(json.dumps({"name": "Cuts", "accent": "#5B4BFF", "scenes": [{"compare": ["a.png|Old", "b.png|New"]}, *({"say": v, "via": v} for v in L.VIAS)]})); [L.Image.new("RGB", (64, 36), c).save(g / f) for f, c in (("a.png", "red"), ("b.png", "blue"))]; cuts, _ = L.load(g, no_url); runs = lambda: {q[2].name for q in L.segments(cuts, g, s.info, .1, [20] * 99)}; px = lambda t: L.np.asarray(L.Image.open(io.BytesIO(s.shot(t))).convert("L"), L.np.int16)
+        with L.sync_playwright() as pw: s = L.Stage(pw, cuts, g, .1); V = s.page.evaluate("film.vias.map(v => [v.kind, v.to])"); jump = [k for k, end in V if abs(px(end + .01) - px(end - .01)).mean() > 3]; L.blender(s, cuts, g); old = runs(); L.Image.new("RGB", (64, 36), "green").save(g / "b.png"); new = runs(); s.b.close()
+        assert len(V) > 12 and not jump, (len(V), "the picture jumps when these cuts end", jump); ok(f"{len(V)} cuts end without a jump"); assert 0 < len(old - new) < len(old) / 2, "a picture that is replaced is drawn again, and only its scene"
         # 4 feelings follow the words
         import feel
         S = [{"start": i * 6.0, "end": i * 6.0 + 6} for i in range(5)]; got = feel.feelings([{"say": "Once there was a lighthouse"}, {"say": "Then a storm came and it was dark", "feel": "dark"}, {"say": "more"}, {"say": "And hope", "feel": "hope"}, {"logo": "end"}], S); assert "dark" in str(got) and "hope" in str(got), got; ok("music follows the feelings")
         # 5 a film comes out
         L.render(d, no_url); f = d / "draft.mp4"; m = L.probe(f); assert f.stat().st_size > 50_000 and m["audio"] and (d / "credits.txt").exists(), m; ok(f"a film of {m['dur']:.1f} s was drawn, scored and checked")
+        raw = lambda *a: subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", str(f), *a, "-"], capture_output=True, check=True).stdout; np = L.np; x = np.frombuffer(raw("-vf", "fps=30,scale=16:9", "-pix_fmt", "rgb24", "-f", "rawvideo"), "u1").reshape(-1, 144, 3).mean(1); a = np.frombuffer(raw("-ac", "1", "-ar", "16000", "-f", "f32le"), "f4")
+        tone = np.abs(np.convolve(a * np.exp(-2j * np.pi * 5000 * np.arange(len(a)) / 16000), np.ones(160) / 160, "same")); red, beep = np.argmax(x[:, 0] - x[:, 1] > 120) / 30, np.argmax(tone > tone.max() / 2) / 16000; assert red and abs(red - beep) < .07, ("picture and sound of a clip", red, beep); ok(f"a clip and its sound stay together: {abs(red - beep) * 1000:.0f} ms")
     print("all good")

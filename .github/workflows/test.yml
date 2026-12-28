@@ -31,9 +31,9 @@ jobs:
         run: uvx playwright install-deps chromium
       - name: self-test
         run: uv run --script skills/launch-film/launch.py test
-      - name: sheet of a film
-        run: uv run --script skills/launch-film/launch.py sheet films/teaser
+      - name: sheet of a film with a voice
+        run: uv run --script skills/launch-film/launch.py sheet films/gps
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sheet-${{ matrix.os }}
-          path: films/teaser/sheet.jpg
+          path: films/gps/sheet.jpg

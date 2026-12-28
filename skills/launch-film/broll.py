@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.10"
+# requires-python = ">=3.12"
 # dependencies = ["pillow", "numpy", "onnxruntime", "tokenizers<1"]
 # ///
 """Find one piece of free footage for a few plain words, without keys and without a language model.

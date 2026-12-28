@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.10"
+# requires-python = ">=3.12"
 # dependencies = ["playwright==1.65.3", "numpy", "pillow"]
 # ///
 """A launch film from a short brief. One script: photographs the product, draws, scores, checks, renders.
@@ -14,7 +14,7 @@
   launch.py strip acme 12.4           twelve frames around second 12.4, to look at one move
 """
 import argparse, atexit, base64, difflib, hashlib, io, json, math, mimetypes, os, platform, queue, re, shutil, subprocess, sys, tempfile, time, urllib.request
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
@@ -75,10 +75,10 @@ SHAPES = {                                                                  # wh
     "posts": lambda v: any(not (text(x) and re.match(r"[^:]{1,48}:\s+\S", x) or isinstance(x, dict) and text(x.get("by")) and text(x.get("text"))) for x in v) and 'every post is "Ada Lovelace: her words", or {"by": "", "role": "", "text": "", "img": ""}',
     "compare": lambda v: (len(v) != 2 or not all(map(text, v))) and 'needs two pictures: ["old.jpg|1950", "new.jpg|Today"]',
     "versus": lambda v: (len(v) != 2 or any(not isinstance(x, list) or len(x) != 2 for x in v)) and 'needs two sides, for example [["Before", "3 days"], ["Now", "20 minutes"]]',
-    **dict.fromkeys(("roll", "wall", "beat", "globe", "code", "chat"), lambda v: any(isinstance(x, dict) for x in v) and "every item of the list must be text"),
+    **dict.fromkeys(("roll", "wall", "beat", "globe", "code", "chat", "desk"), lambda v: any(isinstance(x, dict) for x in v) and "every item of the list must be text"),
     "collage": lambda v: len(v) > 6 and "holds up to 6 pictures", "timeline": lambda v: len(v) > 9 and "holds up to 9 events. Make two scenes of it"}
 
-TYPES = {**dict.fromkeys("say sub label title by role name cta url button tag text unit per behind vo img art with click zoom scroll accent value place frame side".split(), ((str, int, float), "text")), "take": (int, "a whole number"), "pace": ((int, float), "a number"), "then": (list, "a list: [...]"), "x": (list, "a list: [...]"), "notes": (dict, 'an object such as {"1988": "352"}')}
+TYPES = {**dict.fromkeys("say sub label title by role name cta url button tag text unit per behind vo img art with click zoom accent value place frame side".split(), ((str, int, float), "text")), "take": (int, "a whole number"), "pace": ((int, float), "a number"), "then": (list, "a list: [...]"), "x": (list, "a list: [...]"), "notes": (dict, 'an object such as {"1988": "352"}')}
 
 
 def plan(name):
@@ -104,6 +104,7 @@ def faults(B):
     if not isinstance(B.get("scenes"), list) or not B["scenes"]: return out + ['the brief has no "scenes": [...]']
     for i, s in enumerate(B["scenes"], 1):
         if not isinstance(s, dict): out.append(f"scene {i}: must be an object such as {{\"say\": \"...\"}}"); continue
+        if isinstance(s.get("vo"), (list, dict, bool)): out.append(f'scene {i}: "vo" must be text'); continue
         kinds = [k for k in KINDS if k in s and k != "say"] or [k for k in s if k == "say"] or [k for k in s if k == "vo"]
         if kinds == ["vo"]: continue                                        # only spoken words: they are shown too
         if len(kinds) != 1: out.append(f"scene {i}: " + (f'has {" and ".join(kinds)}; make them two scenes' if kinds else f'no known kind in {", ".join(s)}. Known: {", ".join(KINDS)}')); continue
@@ -122,11 +123,13 @@ def faults(B):
         one(w, "unknown feel", s.get("feel"), FEELS); one(w, "unknown move", s.get("move"), MOVES); [one(w, "unknown air", x, AIRS) for x in (s["air"] if isinstance(s.get("air"), list) else [s.get("air")])]
         if s.get("friend") and str(s["friend"]).split(":")[0] not in (B.get("cast") or {}): out.append(f'{w}: "friend" needs a name from "cast", for example "Pip: waves hello"')
         if s.get("live") and (k != "picture" or len(names(v)) > 1 or names(v)[0].startswith("search:")): out.append(f'{w}: "live" moves one drawn picture; a found photo is never made to do what did not happen')
+        if s.get("behind") and not wrong and len(names(v)) > 1: out.append(f'{w}: "behind" needs one picture')
         if "spot" in s and not (isinstance(s["spot"], list) and 1 < len(s["spot"]) < 4 and all(isinstance(x, (int, float)) and 0 <= x <= 1 for x in s["spot"][:2])): out.append(f'{w}: "spot" is [x, y] or [x, y, "label"], where x and y go from 0 to 1 over the picture')
         if styles: one(w, "unknown style", s.get("style"), styles.split())
         if k == "chart" and not wrong: out += [f"{w}: {x}" for x in chart_faults(v, s)]
         if k == "blender": out += real_faults(w, s); v == "logo" and not B.get("logo") and out.append(f'{w}: "logo" needs "logo" (a file) at the top of the brief'); "real" not in B and out.append(f'{w}: "blender" is only for a realistic film. Flat motion graphics do this better: "say", "beat", "cards", "chart", "screen", "logo". If the user asked for a realistic film, write "real": {{}} at the top of the brief')
-        if k == "split" and isinstance(v, list): out += [f"{w}: needs exactly two scenes"] if len(v) != 2 else [x.replace("scene 1", f"{w}, {n} half", 1) for q, n in zip(v, ("first", "second")) for x in faults({"scenes": [q]})]
+        if k == "split" and isinstance(v, list) and (no := [x for x in ("clip", "picture", "collage", "recap", "blender", "vo") if any(isinstance(q, dict) and x in q for q in v)]): out.append(f'{w}: "{no[0]}" cannot be inside a half. ' + ('Write "vo" beside "split"' if no[0] == "vo" else "Use it in a scene of its own"))
+        elif k == "split" and isinstance(v, list): out += [f"{w}: needs exactly two scenes"] if len(v) != 2 else [x.replace("scene 1", f"{w}, {n} half", 1) for q, n in zip(v, ("first", "second")) for x in faults({"scenes": [q]})]
         if not isinstance(s.get("hold", 0), (int, float)): out.append(f'{w}: "hold" is a number of seconds')
     return out
 
@@ -254,25 +257,22 @@ def load(d, a):
             if told and not s.get("say"): s["say"] = re.split(r"(?<=[.!?])\s+", told.strip())[0]
             NOTES.append(why + ("; the scene shows only its words" if s.get("say") else "; the scene was left out"))
     B["scenes"] = [s for s in B["scenes"] if s]
-    for s in (q for s in B["scenes"] for q in s.get("split", [])):
-        if s.get("screen") or s.get("img"): picture(s.get("screen") or s["img"])
-        if "clip" in s: die("a clip cannot be one half of a split scene; use it as a scene of its own")
     for i, s in enumerate(B["scenes"]):
         if "clip" in s: clips[i] = footage(d, s, W, H, min(fps, 30))
         if isinstance(q := s.get("blender"), str):
             if q.lower().endswith(SOLIDS): (d / q).is_file() or die(f'no 3D file "{q}" in {d}/. Put the file there')
             elif q == "home" and W < H and "phone" in site["shots"]: s["blender"] = "phone"; picture("phone")
             elif q != "logo": picture(q, re.search(r"\.(png|jpe?g|webp)$", q, re.I) is not None)
-        if "screen" in s:
-            if s["screen"] == "home" and W < H and "phone" in site["shots"]: s["screen"] = "phone"
-            picture(s["screen"]); s.get("with") and picture(s["with"])
-        if s.get("img"): s["img"] = shown.get(("card", s["img"]), {"file": s["img"]})["file"]; picture(s["img"])
-        for q in s.get("cards", []):
-            if isinstance(q, dict) and q.get("img"): q["img"] = shown.get(("card", q["img"]), {"file": q["img"]})["file"]; picture(q["img"])
-        for q in s.get("posts", []): isinstance(q, dict) and q.get("img") and picture(q["img"])
-        if "compare" in s: s["compare"] = ["|".join([shown.get(("card", f), {"file": f})["file"], *l]) for q in s["compare"] for f, *l in [[x.strip() for x in q.split("|")]]]; [picture(q.split("|")[0]) for q in s["compare"]]
+        if s.get("screen") == "home" and W < H and "phone" in site["shots"]: s["screen"] = "phone"
+        for h in [s, *s.get("split", [])]:
+            if "screen" in h: picture(h["screen"]); h.get("with") and picture(h["with"])
+            if h.get("img"): h["img"] = shown.get(("card", h["img"]), {"file": h["img"]})["file"]; picture(h["img"])
+            for q in h.get("cards", []):
+                if isinstance(q, dict) and q.get("img"): q["img"] = shown.get(("card", q["img"]), {"file": q["img"]})["file"]; picture(q["img"])
+            for q in h.get("posts", []): isinstance(q, dict) and q.get("img") and picture(q["img"])
+            if "compare" in h: h["compare"] = ["|".join([shown.get(("card", f), {"file": f})["file"], *l]) for q in h["compare"] for f, *l in [[x.strip() for x in q.split("|")]]]; [picture(q.split("|")[0]) for q in h["compare"]]
+            if "wall" in h: h["wall"] = [shown.get(("card", q), {"file": q})["file"] for q in h["wall"]]; [picture(q, False) for q in h["wall"]]
         if "collage" in s: cuts[i] = [{"src": "/p/" + q["file"], "w": q["w"], "h": q["h"], "label": x.partition("|")[2].strip(), "name": re.sub(r"^(draw|search):", "", x.partition("|")[0]).strip()} for x in names(s["collage"]) for q in [shown[("cut", x.partition("|")[0].strip(), printed(s, x))]]]; images.extend(q["src"] for q in cuts[i])
-        if "wall" in s: s["wall"] = [shown.get(("card", q), {"file": q})["file"] for q in s["wall"]]; [picture(q, False) for q in s["wall"]]
         if "picture" in s: pics[i] = [{**{k: v for k, v in q.items() if k not in ("file", "depth", "raw", "live")}, "src": "/p/" + q["file"], "depth": q.get("depth") and "/p/" + q["depth"], **({"mask": "/p/" + q["mask"]} if q.get("mask") else {}), **({"frames": {**m, "dir": "/p/" + m["dir"]}} if s.get("live") and (m := q.get("live", {}).get(moves(s))) else {}), **({"label": x.partition("|")[2]} if "|" in x else {}), **({"drawn": 1} if "raw" in q else {})} for x in names(s["picture"]) for q in [shown[("full", x.partition("|")[0].strip(), s.get("take", 1))]]]; images.extend(q["src"] for q in pics[i])
     if any(q.get("credit") for v in pics.values() for q in v): [q.setdefault("credit", "Drawing") for v in pics.values() for q in v if q.get("drawn")]          # among photos, a drawing says that it is one
     if look == "field": B.setdefault("world", "hills")
@@ -308,7 +308,7 @@ def footage(d, s, W, H, fps):
     if not (out / "ok").exists():
         out.mkdir(parents=True, exist_ok=True)
         subprocess.run(["ffmpeg", "-nostdin", "-y", "-v", "error", "-ss", str(a), "-t", str(dur), "-i", str(f), "-vf", f"fps={fps},scale={w}:{h}:flags=lanczos", "-q:v", "2", str(out / "%05d.jpg")], check=True); (out / "ok").touch()
-    return {"dir": f"/p/.cache/{out.name}", "n": len(list(out.glob("*.jpg"))), "w": w, "h": h, "fps": fps, "file": str(f), "from": a, "sound": bool(s.get("sound"))}
+    return {"dir": f"/p/.cache/{out.name}", "n": len(list(out.glob("*.jpg"))), "w": w, "h": h, "fps": fps, "file": str(f), "from": a, "sound": bool(s.get("sound")) and m["audio"]}
 
 
 # ---------- the page ----------
@@ -442,6 +442,7 @@ def report(bad):
 
 
 def strip(d, a):
+    if not re.fullmatch(r"\d*\.?\d+", a.at or "1"): die(f"strip needs one time in seconds, for example: launch.py strip {d.name} 12.4")
     film, _ = load(d, a); n = 12; step = a.step; a.at = float(a.at or 1)
     with sync_playwright() as pw: s = Stage(pw, film, d, .3 if film["size"][0] > film["size"][1] else .22); blender(s, film, d); at = [max(0, a.at + (i - n // 2) * step) for i in range(n)]; ahead(s, film, d, at); fr = [(s.shot(t), f"{t:.2f}") for t in at]; s.b.close()
     print(tile(fr, 4 if film["size"][0] > film["size"][1] else 6, 480 if film["size"][0] > film["size"][1] else 236, d / "strip.jpg").name)
@@ -500,18 +501,19 @@ def art(d, B, W, H):
             q = x[7:].strip(); r = subprocess.run([uv(), "run", "-q", "--script", str(HERE / "broll.py"), q, "--image", "--dir", str(d / "pictures")], capture_output=True, text=True)
             if r.returncode: die((r.stderr or r.stdout).strip().splitlines()[-1])
             print(r.stderr.strip(), end="\n" * bool(r.stderr.strip())); f = Path(r.stdout.strip().splitlines()[-1]); c = json.loads(f.with_suffix(".json").read_text()); w, h = Image.open(f).size; got[k] = {"file": f"pictures/{f.name}", "w": w, "h": h, "credit": c["credit"]}
-        elif not x.startswith("draw:") and re.search(r"\.(jpe?g|png|webp|gif)$", x, re.I) and not (d / x).is_file(): die(f'no picture "{x}" in {d}/. Put the file there')
+        elif not x.startswith("draw:") and re.search(r"\.(jpe?g|png|webp|gif|svg|heic|avif|tiff?|bmp)$", x, re.I) and not (d / x).is_file(): die(f'no picture "{x}" in {d}/. Put the file there')
         elif not x.startswith("draw:") and (d / x).is_file(): w, h = picture_size(d / x); got[k] = {"file": x, "w": w, "h": h}
         else: items[k] = {"id": json.dumps(k, ensure_ascii=False), "text": x.removeprefix("draw:").strip(), "kind": k[0], "take": k[2] if k[0] == "full" else 1}
-    for s in (s for s in B["scenes"] if isinstance(s.get("cards"), list)): s["cards"] = [{"img": q.partition("|")[0].strip(), "title": q.partition("|")[2].strip()} if card(q) else q for q in s["cards"]]       # "draw: words|Title"
+    every = [q for s in B["scenes"] for q in [s, *s.get("split", [])]]
+    for s in (s for s in every if isinstance(s.get("cards"), list)): s["cards"] = [{"img": q.partition("|")[0].strip(), "title": q.partition("|")[2].strip()} if card(q) else q for q in s["cards"]]       # "draw: words|Title"
     for s in B["scenes"]:
         if "picture" in s: [want(("full", x.partition("|")[0].strip(), s.get("take", 1)), x.partition("|")[0].strip()) for x in names(s["picture"])]; len(names(s["picture"])) == 1 and deep.append(("full", names(s["picture"])[0].partition("|")[0].strip(), s.get("take", 1))); s.get("behind") and masks.append(deep[-1])
         if "collage" in s:
             for x in names(s["collage"]): k = ("cut", x.partition("|")[0].strip(), printed(s, x)); want(k, k[1]); cut.append(k)
         if s.get("live") and deep[-1] in got: NOTES.append(f'"live" moves drawn pictures only: {deep[-1][1]} stays still')
         elif s.get("live"): x = deep[-1][1]; secs = s.get("hold") or (.9 + .4 * len(re.sub(r"<[\d.]+>|\^", " ", str(s["vo"])).split()) if s.get("vo") else 4.5); live.append({"id": json.dumps(("full", x, s.get("take", 1)), ensure_ascii=False), "words": moves(s), "n": min(81, max(41, 4 * round(3 * secs) + 1))})
-        for x in [s.get("img"), *(q.get("img") for q in s.get("cards", []) if isinstance(q, dict)), *(s.get("wall") or []), *(q.partition("|")[0].strip() for q in s.get("compare") or [])]: card(x) and want(("card", x), x)
         for x in {f"{m[1]}:{m[2]}" for m in re.finditer(r"\[([A-Z][A-Za-z0-9]*):([^\]]+)\]", json.dumps(s, ensure_ascii=False)) if m[1] in cast} | ({str(s["friend"])} if s.get("friend") else set()): n, _, how = x.partition(":"); items[("pose", x)] = {"id": json.dumps(("pose", x), ensure_ascii=False), "text": f"{n} {how.strip() or 'stands and smiles'}", "kind": "pose"}
+    for x in [x for s in every for x in [s.get("img"), *(q.get("img") for q in s.get("cards", []) if isinstance(q, dict)), *(s.get("wall") or []), *(q.partition("|")[0].strip() for q in s.get("compare") or [])]]: card(x) and want(("card", x), x)
     for x in dict.fromkeys(x for s in [B, *B["scenes"]] for x in own_ground(s)): want(("full", x, 1), x)
     if items or deep or cut:
         o = d / ".cache/draw"; o.mkdir(parents=True, exist_ok=True); (o / "jobs.json").write_text(json.dumps({"style": B.get("style"), "cast": cast, "seed": int(B.get("seed", 7)), "size": [W, H], "items": list(items.values()), "live": live, "cut": [{"id": json.dumps(["cut out", *k[1:]]), "from": items[k]["id"] if k in items else got[k]["file"], "print": k[2]} for k in dict.fromkeys(cut)], **{n: [items[k]["id"] if k in items else got[k]["file"] for k in ks] for n, ks in (("depth", deep), ("mask", masks))}}, ensure_ascii=False))
@@ -539,13 +541,14 @@ def segments(film, d, I, scale, cost):
     that was rendered before is used again: change one scene and only that scene and its neighbours are drawn."""
     h = hashlib.sha256(); S = I["scenes"]; fps = film["fps"]; seg = d / ".cache/seg"; seg.mkdir(parents=True, exist_ok=True); own = {}
     h.update(" ".join(FAST).encode())
-    for f in sorted((HERE / "engine").rglob("*")): f.suffix in (".js", ".html", ".woff2") and h.update(f.read_bytes())
-    h.update(json.dumps([{k: v for k, v in film.items() if k not in ("brief", "clips", "shots", "images", "icons", "fontFile", "recap", "voice", "pictures", "poses", "blends", "drawing")}, {k: v for k, v in film["brief"].items() if k != "scenes"}, scale], sort_keys=True).encode())
+    for f in sorted((HERE / "engine").rglob("*")): f.suffix in (".js", ".html", ".woff2", ".json", ".webp") and h.update(f.read_bytes())
+    h.update(json.dumps([{k: v for k, v in film.items() if k not in ("brief", "clips", "shots", "images", "icons", "fontFile", "recap", "voice", "pictures", "cuts", "poses", "blends", "drawing")}, {k: v for k, v in film["brief"].items() if k != "scenes"}, scale], sort_keys=True).encode())
     if film.get("fontFile"): h.update((d / film["fontFile"]).read_bytes())
     def pictures(v):
-        if isinstance(v, str): f = film["shots"].get(v); return [hashlib.sha256((d / f["src"][3:]).read_bytes()).hexdigest()] if f else []
+        if isinstance(v, str): x = v.partition("|")[0].strip(); f = d / (film["shots"][x]["src"][3:] if x in film["shots"] else x); return [hashlib.sha256(f.read_bytes()).hexdigest()] if re.search(r"\.(png|jpe?g|webp|gif|svg)$", f.name, re.I) and f.is_file() else []
         return [x for q in (v.values() if isinstance(v, dict) else v if isinstance(v, list) else []) for x in pictures(q)]
-    for i, s in enumerate(S): own[i] = [s["own"], pictures(film["brief"]["scenes"][i]), film["clips"].get(i, {}).get("dir"), film["blends"].get(i), film["voice"].get(i), film["pictures"].get(i), [v["src"] for k, v in film["poses"].items() if k in json.dumps(film["brief"]["scenes"][i], ensure_ascii=False)]]
+    h.update(repr(pictures({k: v for k, v in film["brief"].items() if k != "scenes"})).encode())
+    for i, s in enumerate(S): own[i] = [s["own"], pictures(film["brief"]["scenes"][i]), film["clips"].get(i, {}).get("dir"), film["blends"].get(i), film["voice"].get(i), film["pictures"].get(i), film["cuts"].get(i), [v["src"] for k, v in film["poses"].items() if k in json.dumps(film["brief"]["scenes"][i], ensure_ascii=False)]]
     out = []
     for i, s in enumerate(S):
         a, b = round(s["start"] * fps), round(s["end"] * fps); slow = s["heavy"] or s["kind"] in ("globe", "recap", "wall", "picture") or "particles" in s["picks"] or s["world"] in ("waves", "dots"); n = max(1, round((b - a) / (24 if slow else 45))); k = h.copy(); k.update(json.dumps([own.get(i - 1), own[i], own.get(i + 1), [own[j] for j in s["shows"]], b - a], sort_keys=True).encode()); k = k.hexdigest()[:20]
@@ -565,9 +568,9 @@ def render(d, a):
     out = Path(a.out) if a.out else d / ("draft.mp4" if a.draft else "film-plain.mp4" if a.plain else "film.mp4" if size == film["brief"].get("size", "16:9") else f"film-{size.replace(':', 'x')}.mp4")
     segs = segments(film, d, I, scale, cost); jobs = sorted({q[2]: q for q in segs if not q[2].exists()}.values(), key=lambda q: (q[4], -q[3] * (q[1] - q[0]))); J = max(1, min(a.jobs or max(2, cores * 3 // 4), 48, len(jobs)))
     print(f'{I["duration"]:.1f} s, {n} frames, {len(I["scenes"])} scenes; {sum(q[1] - q[0] for q in jobs)} frames to draw with {J if jobs else 0} browsers', flush=True)
-    ctx = mp.get_context("spawn"); todo, done = ctx.Queue(), ctx.Queue(); [todo.put(q[:3]) for q in jobs]; [todo.put(None) for _ in range(J)]; crew = [ctx.Process(target=worker, args=(film, d, scale, todo, done), daemon=True) for _ in range(J if jobs else 0)]
-    with tempfile.TemporaryDirectory(dir=d, prefix=".parts-") as tmp, ctx.Pool(1) as pool:
-        tmp = Path(tmp); snd = pool.apply_async(score.soundtrack, (I, tune, film, str(d), str(tmp / "sound.wav"))); [p.start() for p in crew]; res = []
+    ctx = mp.get_context("spawn"); todo, done = ctx.Queue(), ctx.Queue(); todo.cancel_join_thread(); [todo.put(q[:3]) for q in jobs]; [todo.put(None) for _ in range(J)]; crew = [ctx.Process(target=worker, args=(film, d, scale, todo, done), daemon=True) for _ in range(J if jobs else 0)]
+    with tempfile.TemporaryDirectory(dir=d, prefix=".parts-") as tmp, ProcessPoolExecutor(1, ctx) as pool:
+        tmp = Path(tmp); snd = pool.submit(score.soundtrack, I, tune, film, str(d), str(tmp / "sound.wav")); [p.start() for p in crew]; res = []
         while len(res) < len(jobs):
             try: r = done.get(timeout=5)
             except queue.Empty:
@@ -576,7 +579,7 @@ def render(d, a):
                 die("the browsers stopped before the film was complete")
             if r[0] is None: [p.terminate() for p in crew]; die(r[1])
             res.append(r)
-        note = snd.get(); [p.join(20) for p in crew]; (tmp / "list").write_text("".join(in_list(q[2]) for q in segs))
+        note = snd.result(); [p.join(20) for p in crew]; (tmp / "list").write_text("".join(in_list(q[2]) for q in segs))
         subprocess.run(["ffmpeg", "-nostdin", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(tmp / "list"), "-i", str(tmp / "sound.wav"), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-t", f"{n / fps:.4f}", "-movflags", "+faststart", str(out)], check=True)
     [shutil.rmtree(p, ignore_errors=True) for p in d.glob(".parts-*") if time.time() - p.stat().st_mtime > 3600]; keep = {q[2] for q in segs}; [f.unlink() for f in (d / ".cache/seg").glob("*.mp4") if f not in keep and time.time() - f.stat().st_mtime > 2 * 86400]
     credits(film, d, out); subtitles(film, I, out); print(f"{out.name}  {out.stat().st_size / 1e6:.0f} MB in {time.time() - t0:.0f} s ({sum(r[0] for r in res)} pictures drawn); {note}")
@@ -608,9 +611,14 @@ def subtitles(film, I, out):
     if C: out.with_suffix(".srt").write_text("\n".join(f"{k}\n{clock(a)} --> {clock(min([b, *(x[0] for x in C[k:k + 1])]))}\n{w}\n" for k, (a, b, w) in enumerate(C, 1)))
 
 
+def flashes(lum):
+    """the first of more than 3 flashes in 30 frames: such light can hurt people with epilepsy. A flash is a jump up and then a jump down, however long the light stays"""
+    j = [(i, v) for i, v in enumerate(np.diff(lum)) if abs(v) > 25]; up = [i for (_, u), (i, v) in zip(j, j[1:]) if u > 0 > v]; return next((a for a, b in zip(up, up[3:]) if b - a <= 30), None)
+
+
 def check(f, I=None, film=None):
     """Look at the finished file, not at the plan."""
-    bad = []; m = probe(f); W, H = 96, 54; raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", str(f), "-vf", f"fps=30,scale={W}:{H}:flags=area", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"], capture_output=True).stdout
+    bad = []; m = probe(f) or die(f"{f} is not a film"); W, H = 96, 54; raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", str(f), "-vf", f"fps=30,scale={W}:{H}:flags=area", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"], capture_output=True).stdout
     x = np.frombuffer(raw, "u1").reshape(-1, H, W, 3).astype(np.float32); d = np.abs(np.diff(x, axis=0)).mean((1, 2, 3)); flat = x.std((1, 2)).mean(1)
     if I and abs(m["dur"] - I["duration"]) > .1: bad.append(f'the file is {m["dur"]:.2f} s long, the plan was {I["duration"]:.2f} s')
     run = 0; empty = []
@@ -619,8 +627,7 @@ def check(f, I=None, film=None):
     run = best = at = 0
     for i, v in enumerate(d[:-45]): run = run + 1 if v < .1 else 0; best, at = (run, i) if run > best else (best, at)
     if best > 45: bad.append(f"nothing moves for {best / 30:.1f} s before {at / 30:.1f} s")
-    lum = x.mean((1, 2, 3)); fl = [i for i in range(1, len(lum) - 1) if (lum[i] - lum[i - 1]) * (lum[i + 1] - lum[i]) < -400 and abs(lum[i] - lum[i - 1]) > 25]
-    if any(sum(abs(q - p) <= 30 for q in fl) > 3 for p in fl): bad.append(f"it flashes more than 3 times in one second near {fl[0] / 30:.1f} s")
+    if (t := flashes(x.mean((1, 2, 3)))) is not None: bad.append(f"it flashes more than 3 times in one second near {t / 30:.1f} s")
     e = subprocess.run(["ffmpeg", "-nostdin", "-i", str(f), "-af", "ebur128=peak=true", "-f", "null", "-"], capture_output=True, text=True).stderr; tail = e[e.rfind("Summary"):]
     lu, tp = (float(re.search(r, tail)[1]) if re.search(r, tail) else -99 for r in (r"I:\s+(-?[\d.]+) LUFS", r"Peak:\s+(-?[\d.]+) dBFS"))
     if m["audio"] and not -15.5 <= lu <= -12.5 and lu > -60: bad.append(f"loudness is {lu} LUFS, wanted -14")
@@ -638,7 +645,7 @@ def new(d, url, a):
     if not url: B = {"name": d.name.replace("-", " ").title(), "accent": "#4F5BE8", "look": look, "scenes": [{"say": "Say the one thing that *matters*."}, {"prompt": "What the user types", "button": "Go"}, {"cards": ["zap:First benefit", "shield-check:Second benefit", "users:Third benefit"]}, {"logo": "One line people repeat", "cta": "Try it"}]}
     else:
         with sync_playwright() as pw: S = draft.capture(launch, pw, d, url)
-        B, secs = draft.draft(S, url, look, a.secs, d.name, a.voice); slug = lambda x: re.sub(r"[^a-z0-9]", "", x.lower().replace(".", "dot").replace("+", "plus"))
+        B, secs = draft.draft(S, url, look, a.secs, a.voice); slug = lambda x: re.sub(r"[^a-z0-9]", "", x.lower().replace(".", "dot").replace("+", "plus"))
         for s in B["scenes"]:
             if "hub" in s: s["hub"] = [next((f"brand:{g}:{x}" for g in (slug(x), slug(x) + "dotjs") if slug(x) and brand_sign(g, d)), x) for x in s["hub"]]                 # a known name brings its sign
     if a.format: rules, F = plan(a.format); B = {k: v for k, v in B.items() if k != "scenes"} | F | ({"voice": a.voice} if a.voice else {})
@@ -662,9 +669,9 @@ def history(add=None):
 
 
 def outside(d):
-    """Files that the brief names but that are not in the film folder: [(file, the name it gets beside the film)]"""
+    """Files that the brief names but that far() does not send with the film folder: [(file, the name it gets beside the film)]"""
     f = d / "brief.json"; B = json.loads(f.read_text()) if f.exists() else {}
-    names = [B.get("voice"), B.get("music")] + [s.get("clip") for s in B.get("scenes", []) if isinstance(s, dict)]; out = [(p, waits(n)) for n in names if isinstance(n, str) and "." in n and not n.startswith("search:") and (p := beside(d, n)) and d not in Path(os.path.abspath(p)).parents]
+    names = [B.get("voice"), B.get("music")] + [s.get("clip") for s in B.get("scenes", []) if isinstance(s, dict)]; out = [(p, waits(n)) for n in names if isinstance(n, str) and "." in n and not n.startswith("search:") and (p := beside(d, n)) and (d not in Path(os.path.abspath(p)).parents or re.match(r"(film|draft).*\.mp4$|source\.", p.name))]
     return out + [(c, w + ".txt") for p, w in out if (c := p.parent / "credits.txt").is_file()]
 
 

@@ -39,6 +39,7 @@ def probe(f):
     j = json.loads(ask("-show_streams", "-show_format", "-of", "json") or "{}"); S = j.get("streams", []); v = next((s for s in S if s["codec_type"] == "video"), None)
     if not v: return None
     fps = next((a / b for k in ("avg_frame_rate", "r_frame_rate") for a, b in [map(int, v.get(k, "0/0").split("/"))] if a and b), 30); w, h = v["width"], v["height"]
+    if (r := re.fullmatch(r"([1-9]\d*):([1-9]\d*)", v.get("sample_aspect_ratio", ""))): w = round(w * int(r[1]) / int(r[2]))      # the pixels of a DV or HDV camera are not square
     if abs(int(next((s["rotation"] for s in v.get("side_data_list", []) if "rotation" in s), 0))) % 180 == 90: w, h = h, w
     dur = float(j["format"].get("duration") or v.get("duration") or max((float(x) for x in re.findall(r"^[\d.]+", ask("-show_entries", "packet=pts_time", "-of", "csv=p=0"), re.M)), default=0))      # a recording made in a browser does not say how long it is
     return {"w": w, "h": h, "dur": dur, "fps": min(fps, 120), "audio": any(s["codec_type"] == "audio" for s in S)}
@@ -47,7 +48,9 @@ def probe(f):
 def picture_size(f):
     """width and height as a browser shows them: a phone writes how its photo is turned beside the picture"""
     from PIL import Image
-    with Image.open(f) as im: return im.size[::-1] if im.getexif().get(0x112, 1) in (5, 6, 7, 8) else im.size
+    try:
+        with Image.open(f) as im: return im.size[::-1] if im.getexif().get(0x112, 1) in (5, 6, 7, 8) else im.size
+    except OSError: sys.exit(f"launch.py: {f} is not a picture that can be read. Use jpg, png or webp")
 
 
 def in_filter(p):

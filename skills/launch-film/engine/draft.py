@@ -43,7 +43,7 @@ GRAB = r"""() => {
   const hexOf = c => { const v = col(c); return v && Math.max(...v) - Math.min(...v) > 60 ? '#' + v.map(x => x.toString(16).padStart(2, '0')).join('') : null; };
   const grad = [...document.querySelectorAll('h1,h1 *,h2,h2 *')].filter(vis).map(e => getComputedStyle(e)).filter(s => (s.webkitBackgroundClip || s.backgroundClip) === 'text' && s.backgroundImage.includes('gradient(')).map(s => (s.backgroundImage.match(/(?:rgba?|hsla?|oklch|oklab|lch|lab|color)\([^()]*\)|#[0-9a-f]{3,8}\b/gi) || []).map(hexOf).filter(Boolean)).find(q => q.length > 1 && q[0] !== q.at(-1));
   const ic = [...document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]')].map(l => ({ href: l.href, s: /svg/.test(l.type + l.href) ? 900 : l.rel.includes('apple') ? 500 : parseInt(l.sizes?.value) || 16 })).sort((a, b) => b.s - a.s)[0];
-  return { title: document.title, site: meta('og:site_name'), about: meta('description') || meta('og:description'), theme: meta('theme-color'), accent: best && best[0], grad: grad && [grad[0], grad.at(-1)], icon: ic && ic.href, dark: (c => c && c[0] + c[1] + c[2] < 200)(col(getComputedStyle(document.body).backgroundColor)), texts, height: document.documentElement.scrollHeight, sections, quotes, stats, links: [...document.querySelectorAll('a[href]')].map(a => ({ t: tidy(a.innerText), u: a.href.split('#')[0], nav: !!a.closest('header,nav') })).filter(a => a.t && a.t.length < 40 && new URL(a.u).host === location.host && new URL(a.u).pathname.length > 1) };
+  return { title: document.title, site: meta('og:site_name'), about: meta('description') || meta('og:description'), theme: meta('theme-color'), accent: best && best[0], grad: grad && [grad[0], grad.at(-1)], icon: ic && ic.href, dark: (c => c && c[0] + c[1] + c[2] < 200)(col(getComputedStyle(document.body).backgroundColor)), texts, height: document.documentElement.scrollHeight, sections, quotes, stats, links: [...document.links].filter(a => a.host === location.host && a.pathname.length > 1).map(a => ({ t: tidy(a.innerText), u: a.href.split('#')[0], nav: !!a.closest('header,nav') })).filter(a => a.t && a.t.length < 40) };
 }"""
 TIDY = r"""() => { for (const e of document.querySelectorAll('body *')) { const s = getComputedStyle(e); if ((s.position === 'fixed' || s.position === 'sticky') && /cookie|consent|gdpr|we value your privacy/i.test(e.innerText || '') && (e.innerText || '').length < 1500) e.style.setProperty('display', 'none', 'important'); }
   for (const e of document.querySelectorAll('iframe[title*="chat" i],iframe[id*="intercom" i],#intercom-container,.intercom-lightweight-app')) e.remove(); }"""
@@ -61,8 +61,9 @@ def capture(launch, pw, d, url):
     o = d / "site"; o.mkdir(exist_ok=True); shots = {}; b = launch(pw, ["--hide-scrollbars"])
     for name, vw, vh, k, mob in (("home", 1440, 900, 2, False), ("phone", 390, 844, 3, True)):
         c = b.new_context(viewport={"width": vw, "height": vh}, device_scale_factor=k, is_mobile=mob, reduced_motion="reduce"); p = c.new_page()
-        try: p.goto(url, wait_until="load", timeout=45000)
+        try: r = p.goto(url, wait_until="load", timeout=45000)
         except BrowserError as e: raise SystemExit(f"launch.py: cannot open {url}: {str(e).splitlines()[0]}")
+        if r and r.status >= 400: raise SystemExit(f"launch.py: {url} answers with the error {r.status}")
         try: p.wait_for_load_state("networkidle", timeout=6000)
         except BrowserError: pass
         hh = min(p.evaluate("document.documentElement.scrollHeight"), 6400 if not mob else 3400)
@@ -148,7 +149,7 @@ def spoken(q, name, about, told):
     k = next(iter(q)); tidy = lambda s: re.sub(r"\s*&\s*", " and ", re.sub(r"\b[\w-]+:(?=\S)", "", clean(s))); end = lambda s: s if s[-1:] in ".!?" else s + "."; of = lambda x: tidy(x["title"] if isinstance(x, dict) else x)
     def new(s):
         """not said yet, also not as the first half of a longer sentence"""
-        h = re.sub(r"[^a-z0-9]", "", s.lower()); old = any(h == o or min(len(h), len(o)) > 18 and (h.startswith(o) or o.startswith(h)) for o in told); told.add(h); return h and not old
+        h = re.sub(r"[\W_]+", "", s.lower()); old = any(h == o or min(len(h), len(o)) > 18 and (h.startswith(o) or o.startswith(h)) for o in told); told.add(h); return h and not old
     if k == "chapter": t = ["Meet " + end(name) if q[k] == name else end(tidy(q[k])), end(tidy(q.get("sub") or "."))]
     elif k == "screen": t = [end(tidy(q["say"] if "say" in q else about if not q.get("zoom") and size(about) <= 26 else "."))]
     elif k in ("say", "feature"): t = [end(tidy(q[k])), end(tidy(q.get("sub") or q.get("text") or "."))]
@@ -160,9 +161,9 @@ def spoken(q, name, about, told):
     return " ".join(x for x in t if len(x) > 1 and (x.startswith("Meet ") or new(x))) or None
 
 
-def draft(S, url, look, secs, fallback, voice=None):
+def draft(S, url, look, secs, voice=None):
     """a brief of about `secs` seconds: hook, the product, one chapter for each good section, everything again, the end card"""
-    pick = lambda k, lo, hi: [q["t"] for q in S["texts"] if q["k"] in k and lo <= size(q["t"]) <= hi]; host = urlparse(url).netloc.removeprefix("www."); about = clean(S["about"]); repo = re.match(r"https?://github\.com/([\w.-]+)/([\w.-]+)/?$", url); key = lambda x: re.sub(r"[^a-z0-9]", "", x.lower())
+    pick = lambda k, lo, hi: [q["t"] for q in S["texts"] if q["k"] in k and lo <= size(q["t"]) <= hi]; host = urlparse(url).netloc.removeprefix("www."); about = clean(S["about"]); repo = re.match(r"https?://github\.com/([\w.-]+)/([\w.-]+)/?$", url); key = lambda x: re.sub(r"[\W_]+", "", x.lower())
     names = [x for x in [clean(S["site"]), *map(clean, re.split(r"\s[|\-–—·:]\s|: ", S["title"]))] if x and len(x) <= 24]; name = next((x for x in names if key(x) == key(host.split(".")[0])), None) or (names or [host.split(".")[0].title()])[0]
     cta = next((x for x in pick(("a", "button"), 1, 4) if re.search(r"\b(start|try|get|sign up|download|install|book|join|buy|demo)\b", x, re.I) and " with " not in x), None); logo = S.get("logo")
     if repo: name, host, cta, logo = repo[2], f"github.com/{repo[1]}/{repo[2]}", "Get it on GitHub", None; about = re.sub(r"\s+-\s+[\w.-]+/[\w.-]+$", "", about)
@@ -229,4 +230,4 @@ def draft(S, url, look, secs, fallback, voice=None):
     sc = [q for i, (_, q) in enumerate(L) if not ("chapter" in q and i + 1 < len(L) and any(k in L[i + 1][1] for k in ("chapter", "recap")))]
     for q in sc:
         if "code" in q: q["code"] = ["$ " + re.sub(r"^\s*\$\s*", "", l) for l in q["code"] if l.strip() and len(l) < 64 and not l.strip().startswith("#")][:4]
-    return {"name": name, "url": host, "accent": S.get("grad") or S["accent"] or (S["theme"] if re.fullmatch(r"#[0-9a-fA-F]{6}", S["theme"]) else "#4F5BE8"), "look": "night" if S["dark"] and look != "night" and sum(map(ord, name)) % 2 else look, **({"logo": "site/" + logo} if logo else {}), **({"voice": voice} if voice else {}), "scenes": sc}, long()
+    return {"name": name, "url": host, "accent": S.get("grad") or S["accent"] or (S["theme"] if re.fullmatch(r"#[0-9a-fA-F]{6}", S["theme"]) else "#4F5BE8"), "look": "night" if S["dark"] and look != "night" and sum(map(ord, name)) % 2 else look, **({"logo": "site/" + logo} if logo else {}), **({"voice": voice} if voice else {}), "scenes": [q for q in sc if q.get("code") != []]}, long()

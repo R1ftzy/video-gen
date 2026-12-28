@@ -12,17 +12,18 @@ function engine() {
   const p = new THREE.PMREMGenerator(R); ENV = p.fromScene(new RoomEnvironment(), .03).texture; return R;
 }
 export function stage(cv, T, fov = 26) {
-  engine(); const g = cv.getContext('2d'), sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(fov, W / H, .05, 120), marks = []; sc.environment = ENV; sc.environmentIntensity = T.dark ? .55 : .8;
+  engine(); const g = cv.getContext('2d'), sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(fov, cv.width / cv.height, .05, 120), marks = []; sc.environment = ENV; sc.environmentIntensity = T.dark ? .55 : .8;
   const key = new THREE.DirectionalLight(0xffffff, T.dark ? 2.2 : 1.6); key.position.set(-3, 6, 5); const rim = new THREE.PointLight(rgb(T.a), T.dark ? 60 : 22, 0, 2); rim.position.set(3.4, 2.2, -3.2); sc.add(key, rim);
   return {
     sc, cam, T,
     /* follow points of an object so the shutter knows how fast it moves on screen */
     track(obj, pts) { marks.push(() => { const q = pts.map(p => obj.localToWorld(p.clone()).project(cam)); const xs = q.map(v => (v.x + 1) / 2 * W), ys = q.map(v => (1 - v.y) / 2 * H), l = Math.min(...xs), t = Math.min(...ys), r = Math.max(...xs), b = Math.max(...ys); return { left: l, top: t, right: r, bottom: b, width: r - l, height: b - t }; }); marks.els = marks.map(f => ({ getBoundingClientRect: f })); },
-    shoot() { sc.updateMatrixWorld(true); cam.updateMatrixWorld(true); R.render(sc, cam); g.clearRect(0, 0, W, H); g.drawImage(R.domElement, 0, 0, W, H); if (marks.els) put.push(...marks.els.map(e => ({ getBoundingClientRect: (r => () => r)(e.getBoundingClientRect()) , key: e }))); },
+    shoot() { sc.updateMatrixWorld(true); cam.updateMatrixWorld(true); R.render(sc, cam); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(R.domElement, 0, 0, cv.width, cv.height); if (marks.els) put.push(...marks.els); },
   };
 }
 const metal = (hex, rough = .36) => new THREE.MeshStandardMaterial({ color: hex, metalness: .92, roughness: rough });
-const picture = (img, aspect) => { const x = new THREE.Texture(img); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; x.wrapS = x.wrapT = THREE.ClampToEdgeWrapping; const part = Math.min(1, img.naturalWidth / aspect / img.naturalHeight); x.repeat.set(1, part); x.offset.set(0, 1 - part); x.needsUpdate = true; return { x, part }; };
+/* the top of a long page; a picture that is wider than the screen gets black bars, as on a real device */
+const picture = (img, aspect) => { const w = img.naturalWidth, hh = img.naturalHeight, bars = w / aspect / hh > 1.04, x = bars ? paint(w, Math.round(w / aspect), g => { g.fillRect(0, 0, w, w); g.drawImage(img, 0, (w / aspect - hh) / 2); }) : new THREE.Texture(img); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; x.wrapS = x.wrapT = THREE.ClampToEdgeWrapping; const part = bars ? 1 : Math.min(1, w / aspect / hh); x.repeat.set(1, part); x.offset.set(0, 1 - part); x.needsUpdate = true; return { x, part }; };
 const paint = (w, hh, draw) => { const c = h('canvas', { width: w, height: hh }); draw(c.getContext('2d')); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; return x; };
 const roundShape = (w, hh, r) => { const s = new THREE.Shape(), x = -w / 2, y = -hh / 2; s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.absarc(x + w - r, y + r, r, -Math.PI / 2, 0); s.lineTo(x + w, y + hh - r); s.absarc(x + w - r, y + hh - r, r, 0, Math.PI / 2); s.lineTo(x + r, y + hh); s.absarc(x + r, y + hh - r, r, Math.PI / 2, Math.PI); s.lineTo(x, y + r); s.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5); return s; };
 const flat = (w, hh, r) => { const g = new THREE.ShapeGeometry(roundShape(w, hh, r), 10), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / w + .5, p.getY(i) / hh + .5); return g; };
@@ -78,7 +79,7 @@ const shapesOf = d => { const p = new THREE.ShapePath(), n = d.match(/[MLHVQCZ]|
 /* o: {lines: [[{s, acc}]], font, color, accent, side} */
 export async function solidText(st, o) {
   GLYPHS ||= await (await fetch('glyphs.json')).json(); const F = GLYPHS[o.font] || GLYPHS.Geist, { sc, cam, T } = st, k = 1 / F.u, root = new THREE.Group(), L = [], lh = 1.02; sc.add(root);
-  const cx = document.createElement('canvas').getContext('2d'); cx.font = `700 100px ${o.font}`; const adv = (a, b) => (cx.measureText(a + b).width - cx.measureText(b).width) / 100;
+  const cx = document.createElement('canvas').getContext('2d'); cx.font = `700 100px ${GLYPHS[o.font] ? o.font : 'Geist'}`; const adv = (a, b) => (cx.measureText(a + b).width - cx.measureText(b).width) / 100;
   const front = c => { const k = rgb(c), dim = .2126 * k.r + .7152 * k.g + .0722 * k.b < .05; return new THREE.MeshPhysicalMaterial({ color: k, metalness: .1, roughness: dim ? .6 : .36, clearcoat: dim ? .15 : .45, clearcoatRoughness: .3 }); }, mats = { a: [front(o.accent), new THREE.MeshStandardMaterial({ color: rgb(o.accent === o.color ? o.under : T.deepA), metalness: .3, roughness: .4 })], b: [front(o.color), new THREE.MeshStandardMaterial({ color: rgb(o.under), metalness: .3, roughness: .45 })] }, geo = {}; let widest = 0;
   o.lines.forEach((words, li) => {
     let x = 0; const row = []; words.forEach((w, wi) => { [...w.s].forEach((ch, i) => { const q = F.g[ch] || F.g['?'], next = w.s[i + 1]; if (q[1]) { geo[ch] ||= (() => { const e = new THREE.ExtrudeGeometry(shapesOf(q[1]), { depth: 150 * F.u / 1000, bevelEnabled: true, bevelThickness: 13 * F.u / 1000, bevelSize: 7 * F.u / 1000, bevelSegments: 3, curveSegments: 7 }); e.scale(k, k, k); e.computeBoundingBox(); return e; })(); const m = new THREE.Mesh(geo[ch], w.acc ? mats.a : mats.b), g = new THREE.Group(), bb = geo[ch].boundingBox; m.position.set(-(bb.min.x + bb.max.x) / 2, -.36, -.075); g.add(m); g.userData = { x: x + (bb.min.x + bb.max.x) / 2, y: 0, i: L.length }; root.add(g); L.push(g); row.push(g); st.track(m, [bb.min.clone(), bb.max.clone()]); } x += (next ? adv(ch, next) : adv(ch, ' ')) - .012; }); if (wi < words.length - 1 && !words[wi + 1].glue) x += .23; });
