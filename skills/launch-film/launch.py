@@ -661,7 +661,8 @@ def render(d, a):
             with sync_playwright() as pw: s = Stage(pw, film, d, .25); bad = audit(s, film, d) + s.errors; s.b.close()
         note = snd.result(); [p.join(20) for p in crew]; (tmp / "list").write_text("".join(in_list(q[2]) for q in segs))
         subprocess.run(["ffmpeg", "-nostdin", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(tmp / "list"), "-i", str(tmp / "sound.wav"), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-t", f"{n / fps:.4f}", "-movflags", "+faststart", str(out)], check=True)
-    [shutil.rmtree(p, ignore_errors=True) for p in d.glob(".parts-*") if time.time() - p.stat().st_mtime > 3600]; keep = {q[2] for q in segs}; [f.unlink() for f in (d / ".cache/seg").glob("*.mp4") if f not in keep and time.time() - f.stat().st_mtime > 2 * 86400]
+    old = lambda p, secs: time.time() - p.stat().st_mtime > secs; [shutil.rmtree(p, ignore_errors=True) for p in d.glob(".parts-*") if old(p, 3600)]; keep = {q[2] for q in segs}; [f.unlink() for f in (d / ".cache/seg").glob("*.mp4") if f not in keep and old(f, 2 * 86400)]
+    keep = {Path(q["dir"]).name for q in (*film["clips"].values(), *film["blends"].values())}; [shutil.rmtree(p, ignore_errors=True) for k in ("clip", "blend") for p in (d / ".cache").glob(k + "-*") if p.name not in keep and old(p, 2 * 86400)]      # frames of places and footage take the most room
     credits(film, d, out); subtitles(film, I, out); print(f"{out.name}  {out.stat().st_size / 1e6:.0f} MB in {time.time() - t0:.0f} s ({sum(r[0] for r in res)} pictures drawn); {note}")
     found = check(out, I, film)
     said = {i: q["voice"]["t"] for i, q in enumerate(I["scenes"]) if q.get("voice")}

@@ -134,7 +134,9 @@ def run(L):
         import feel
         S = [{"start": i * 6.0, "end": i * 6.0 + 6} for i in range(5)]; got = feel.feelings([{"say": "Once there was a lighthouse"}, {"say": "Then a storm came and it was dark", "feel": "dark"}, {"say": "more"}, {"say": "And hope", "feel": "hope"}, {"logo": "end"}], S); assert "dark" in str(got) and "hope" in str(got), got; ok("music follows the feelings")
         # 5 a film comes out
-        L.render(d, no_url); f = d / "draft.mp4"; m = L.probe(f); assert f.stat().st_size > 50_000 and m["audio"] and (d / "credits.txt").exists(), m; ok(f"a film of {m['dur']:.1f} s was drawn, scored and checked")
+        used = [*(d / ".cache").glob("clip-*")]; gone = [d / ".cache" / k for k in ("clip-0", "blend-0")]; [o.mkdir() for o in gone]; [L.os.utime(o, (0, 0)) for o in used + gone]
+        L.render(d, no_url); assert used and [o.exists() for o in used + gone] == [True] * len(used) + [False, False], "old frames of places and footage are deleted, and only these"
+        f = d / "draft.mp4"; m = L.probe(f); assert f.stat().st_size > 50_000 and m["audio"] and (d / "credits.txt").exists(), m; ok(f"a film of {m['dur']:.1f} s was drawn, scored and checked")
         raw = lambda *a: subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", str(f), *a, "-"], capture_output=True, check=True).stdout; np = L.np; x = np.frombuffer(raw("-vf", "fps=30,scale=16:9", "-pix_fmt", "rgb24", "-f", "rawvideo"), "u1").reshape(-1, 144, 3).mean(1); a = np.frombuffer(raw("-ac", "1", "-ar", "16000", "-f", "f32le"), "f4")
         tone = np.abs(np.convolve(a * np.exp(-2j * np.pi * 5000 * np.arange(len(a)) / 16000), np.ones(160) / 160, "same")); red, beep = np.argmax(x[:, 0] - x[:, 1] > 120) / 30, np.argmax(tone > tone.max() / 2) / 16000; assert red and abs(red - beep) < .07, ("picture and sound of a clip", red, beep); ok(f"a clip and its sound stay together: {abs(red - beep) * 1000:.0f} ms")
     print("all good")
