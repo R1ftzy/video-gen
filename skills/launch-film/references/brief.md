@@ -75,7 +75,7 @@ Decide this one time for each film.
 | `code` | lines; `$ ` is typed, `✓ ` is a result | `title`, `say` |
 | `keys` | the keys of a shortcut: `["cmd", "K"]` | `say` |
 | `doc` | a page of text. The camera goes to the `==marked==` words | `title`, `from` |
-| `cards` | 2 to 6 of `"icon:Text"` or `{"title", "text", "icon", "img"}` | `say`; `style`: `row` `carousel` `grid` `bento`. When every card has a tall `img` (phone screenshots, posters), the cards take the shape of the pictures |
+| `cards` | 2 to 6 of `"icon:Text"` or `{"title", "text", "icon", "img", "accent"}` | `say`; `style`: `row` `carousel` `grid` `bento`. `accent`: `"#17A34A"` gives one card its own colour (good, fair, stop). When every card has a tall `img` (phone screenshots, posters), the cards take the shape of the pictures |
 | `feature` | `"icon:Title"` | `text`, `img` |
 | `list` | lines with a check mark | `say` |
 | `flow`, `layers`, `hub` | steps; layers from top to bottom; things around the product | `say` |

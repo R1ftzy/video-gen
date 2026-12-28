@@ -71,6 +71,7 @@ KINDS = {                                                                   # ki
 text = lambda x: isinstance(x, str) and x.strip()
 def own_ground(s): x = s.get("world"); return [x] if text(x) and re.search(r"^(draw|search):\s*\S|\.(jpe?g|png|webp)$", x, re.I) else []      # a picture as the ground
 SHAPES = {                                                                  # what a list must look like; each gives the fault in words, or nothing
+    "cards": lambda v: any(isinstance(x, dict) and (set(x) - {"title", "text", "icon", "img", "accent"} or "accent" in x and not re.fullmatch(r"#[0-9a-fA-F]{6}", str(x["accent"]))) for x in v) and 'every card is "icon:Text", or {"title": "", "text": "", "icon": "", "img": "", "accent": "#17A34A"}',
     "race": lambda v: len(v) < 2 and "needs two or more names" or min(v.values()) <= 0 and "every number must be more than 0",
     "form": lambda v: any(not text(x) or not re.match(r"\s*[^:]{1,48}:\s+\S", x) for x in v) and 'every line is "label: value", for example "Plan: {Free|*Team*|Pro}" or "Reminders: on"',
     "table": lambda v: (len(v) < 2 or any(not isinstance(r, list) or len(r) != len(v[0]) for r in v) or not 2 <= len(v[0]) <= 5) and 'needs rows of the same length, 2 to 5 cells. The first row names the columns: [["", "Acme", "Others"], ["Works offline", true, false]]',
@@ -474,7 +475,7 @@ def sheet(d, a):
 
 def claims(B):
     """Numbers in the copy: the script cannot know if they are true, so it lists them."""
-    txt = json.dumps([{k: v for k, v in s.items() if k in ("say", "sub", "count", "label", "value", "versus", "cards", "list", "beat", "logo", "wall", "chapter", "flow", "layers", "quote", "chat", "hub", "prompt", "feature", "text", "notes", "timeline", "race", "table", "bill", "now", "posts", "doc")} for s in B["scenes"]], ensure_ascii=False); txt = re.sub(r"(pictures|broll)/[\w.-]+", "", txt); n = sorted({x.strip() for x in re.findall(r"[₹$€£]?\d(?:[\d,.]*\d)?\s?(?:%|x|×|k|M|B|\+)?(?![\w#])", txt)})
+    txt = json.dumps([{k: v for k, v in s.items() if k in ("say", "sub", "count", "label", "value", "versus", "cards", "list", "beat", "logo", "wall", "chapter", "flow", "layers", "quote", "chat", "hub", "prompt", "feature", "text", "notes", "timeline", "race", "table", "bill", "now", "posts", "doc")} for s in B["scenes"]], ensure_ascii=False); txt = re.sub(r"(pictures|broll)/[\w.-]+|#[0-9a-fA-F]{6}\b", "", txt); n = sorted({x.strip() for x in re.findall(r"[₹$€£]?\d(?:[\d,.]*\d)?\s?(?:%|x|×|k|M|B|\+)?(?![\w#])", txt)})
     return [f"confirm these numbers are true: {', '.join(n)}"] if n else []
 
 
