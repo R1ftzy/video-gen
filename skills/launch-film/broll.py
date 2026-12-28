@@ -61,7 +61,7 @@ def commons(q, n=20):
                "author": plain((m.get("Artist") or {}).get("value", "")) or "Wikimedia Commons", "licence": lic, "licence_url": (m.get("LicenseUrl") or {}).get("value", ""), "page": v.get("descriptionurl", "")}
 
 
-def commons_pictures(q, n=20, wide=2560):
+def commons_pictures(q, n=40, wide=2560):
     u = "https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode({"action": "query", "format": "json", **pick(q, "bitmap", n), "prop": "imageinfo", "iiprop": "url|size|extmetadata|mime", "iiurlwidth": wide, "maxlag": 5})
     for p in sorted((get(u).get("query") or {}).get("pages", {}).values(), key=lambda p: p.get("index", 99)):
         v = (p.get("imageinfo") or [{}])[0]; m = v.get("extmetadata") or {}; lic = (m.get("LicenseShortName") or {}).get("value", "")
@@ -73,7 +73,7 @@ def commons_pictures(q, n=20, wide=2560):
 def still(it): return next((x["href"].replace("http://", "https://").replace(" ", "%20") for k in ("~small", "~medium", "~thumb", "") for x in it.get("links") or [] if k in x["href"] and re.search(r"\.(jpe?g|png)$", x["href"], re.I)), "")
 
 
-def nasa_pictures(q, n=30):
+def nasa_pictures(q, n=100):
     for it in get("https://images-api.nasa.gov/search?" + urllib.parse.urlencode({**({"nasa_id": q[3:]} if q.startswith("id:") else {"q": q}), "media_type": "image", "page_size": n}))["collection"]["items"]:
         d = it["data"][0]; by = d.get("secondary_creator") or d.get("photographer") or f'NASA {d.get("center", "")}'.strip()
         def files(i=d["nasa_id"]):
@@ -177,6 +177,15 @@ def look(q, cs):
     return sorted(cs, key=lambda c: -c["fit"])
 
 
+def mixed(found, n=32):
+    """the n best by words, but not more than two with the same title: an event with 60 photos would leave no place for others"""
+    seen = {}; out = []
+    for x in found:
+        t = re.sub(r"[\W\d_]+", " ", x[2]["title"].lower()).strip()[:50]; seen[t] = seen.get(t, 0) + 1
+        if x[1] > 0 and seen[t] <= 2: out.append(x)
+    return out[:n]
+
+
 def board(cs, out):
     """numbered stills of the candidates in one picture: one look is enough to choose"""
     from PIL import Image, ImageDraw, ImageFont
@@ -215,7 +224,7 @@ def main():
         found = sorted({(c["source"], c["id"]): (h, s, c) for h, s, c in sorted(found, key=lambda x: x[1])}.values(), key=lambda x: -x[1])
         if len([1 for h, s, c in found if s > 0]) >= 16 or found and found[0][1] >= 99: break
     if found and found[0][1] < 99:                                          # the words chose who may come, the pictures choose who wins
-        few = [x for x in found if x[1] > 0][:24]; look(ask, [c for _, _, c in few]); found = sorted(((c["fit"], s - 3 * h + 60 * c["fit"], c) for h, s, c in few), key=lambda x: -x[1])
+        few = mixed(found); look(ask, [c for _, _, c in few]); found = sorted(((c["fit"], s - 3 * h + 60 * c["fit"], c) for h, s, c in few), key=lambda x: -x[1])
     if a.list:
         cs = [c for h, s, c in found if s > 0][:12]; print(*(f'{k:2} {c["source"].split()[-1].lower()}:{c["id"]}  {c["date"] or "no date"}  {c["title"][:80]}  ({c["licence"][:18]}{f", {c['secs']:.0f} s" if c["secs"] else ""})' for k, c in enumerate(cs, 1)), *why, sep="\n")
         if cs: board(cs, top / "found.jpg"); print(f'{top / "found.jpg"} shows them by number. Write the one that you want: "{"picture" if a.image else "clip"}": "search: {cs[0]["source"].split()[-1].lower()}:{cs[0]["id"]}"')

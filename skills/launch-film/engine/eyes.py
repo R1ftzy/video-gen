@@ -6,7 +6,7 @@ HOME = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "launc
 FROM = "https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX/resolve/dedd1e35000301332db9d8d769b3c0f9d5af72ad/"
 # what nobody wants to see between two scenes
 # measured: the word file at a quarter of its size chooses the same pictures as the full one, the picture file only at half its size
-POOR = ["a title card with large text", "a logo on a plain background", "a diagram, a chart or a map", "a screenshot of a computer program", "a person who talks to the camera in an interview", "a blurry, dark picture of poor quality", "an empty black frame", "war, weapons, an accident or people who are hurt"]
+POOR = ["a title card with large text", "a logo on a plain background", "a diagram, a chart or a map", "a screenshot of a computer program", "a person who talks to the camera in an interview", "a blurry, dark picture of poor quality", "an empty black frame", "people who pose in suits at a ceremony", "war, weapons, an accident or people who are hurt"]
 _n = {}
 
 

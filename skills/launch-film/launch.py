@@ -275,7 +275,7 @@ def load(d, a):
 
 def search(d, s, tall):
     """"clip": "search: words" becomes a file in broll/; returns why not, if nothing suits"""
-    q = s["clip"][7:].strip(); r = subprocess.run([sys.executable, str(HERE / "broll.py"), q, "--dir", str(d / "broll"), "--secs", str(seconds(s.get("secs", 4))), *(["--portrait"] if tall else [])], capture_output=True, text=True)
+    q = s["clip"][7:].strip(); r = subprocess.run([uv(), "run", "-q", "--script", str(HERE / "broll.py"), q, "--dir", str(d / "broll"), "--secs", str(seconds(s.get("secs", 4))), *(["--portrait"] if tall else [])], capture_output=True, text=True)
     if r.returncode: return (r.stderr or r.stdout).strip().splitlines()[-1]
     print(r.stderr.strip(), end="\n" * bool(r.stderr.strip()))
     s["clip"] = "broll/" + Path(r.stdout.strip().splitlines()[-1]).name
@@ -471,7 +471,7 @@ def art(d, B, W, H):
     def want(k, x):
         if k in got or k in items: return
         if x.startswith("search:"):
-            q = x[7:].strip(); r = subprocess.run([sys.executable, str(HERE / "broll.py"), q, "--image", "--dir", str(d / "pictures")], capture_output=True, text=True)
+            q = x[7:].strip(); r = subprocess.run([uv(), "run", "-q", "--script", str(HERE / "broll.py"), q, "--image", "--dir", str(d / "pictures")], capture_output=True, text=True)
             if r.returncode: die((r.stderr or r.stdout).strip().splitlines()[-1])
             print(r.stderr.strip(), end="\n" * bool(r.stderr.strip())); f = Path(r.stdout.strip().splitlines()[-1]); c = json.loads(f.with_suffix(".json").read_text()); w, h = Image.open(f).size; got[k] = {"file": f"pictures/{f.name}", "w": w, "h": h, "credit": c["credit"]}
         elif not x.startswith("draw:") and re.search(r"\.(jpe?g|png|webp|gif)$", x, re.I) and not (d / x).is_file(): die(f'no picture "{x}" in {d}/. Put the file there')
