@@ -13,7 +13,7 @@
   launch.py test                      checks the skill itself: names, documents, and one small film
   launch.py strip acme 12.4           twelve frames around second 12.4, to look at one move
 """
-import argparse, base64, difflib, hashlib, io, json, mimetypes, os, queue, re, shutil, subprocess, sys, tempfile, time, urllib.request
+import argparse, base64, difflib, hashlib, io, json, mimetypes, os, platform, queue, re, shutil, subprocess, sys, tempfile, time, urllib.request
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
@@ -22,12 +22,13 @@ sys.path.insert(0, str(HERE / "engine"))
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from playwright.sync_api import sync_playwright, Error as BrowserError
+from rig import cores, in_list, nvenc, picture_size, probe, seconds, uv, WIN
 from far import beside, far, far_host, leave, waits
 
 SIZES = {"16:9": (1920, 1080), "9:16": (1080, 1920), "1:1": (1080, 1080), "4:5": (1080, 1350)}
 LOOKS = ["studio", "paper", "night", "vivid", "mono"]; ASKED = ["story"]      # looks that are used only when the brief asks
 SPARE = "check arrow-up arrow-right plus paperclip mic lock".split()
-UA = {"User-Agent": "launch-film/1.0"}
+UA = {"User-Agent": "launch-film/1.0"}; mimetypes.add_type("text/javascript", ".js"); mimetypes.add_type("image/webp", ".webp"); mimetypes.add_type("font/woff2", ".woff2")      # Windows takes these from its registry, where they can be missing or wrong
 FAST = ["--enable-begin-frame-control", "--run-all-compositor-stages-before-draw", "--disable-threaded-animation", "--disable-threaded-scrolling", "--disable-checker-imaging",
         "--disable-image-animation-resync", "--enable-surface-synchronization", "--font-render-hinting=none", "--disable-lcd-text", "--force-color-profile=srgb", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist",
         "--disable-gpu-rasterization"]                                     # without this a part of an earlier scene stays on the screen now and then
@@ -70,6 +71,9 @@ def faults(B):
         if got is None or str(got) in right: return
         near = difflib.get_close_matches(str(got), right, 1, .6); out.append(f'{where}: {what} "{got}"' + (f', did you mean "{near[0]}"?' if near else f'. Known: {", ".join(right)}' if right else " is not possible here"))
     for k in B: one("brief", "unknown field", k, TOP)
+    for ks, t, what in (("name url icon logo font voice music style size look type world fx", str, "text"), ("fps seed", int, "a whole number"), ("bpm speed", (int, float), "a number"), ("cast", dict, 'an object such as {"Pip": "a small round robot"}'), ("scenes", list, "a list of scenes")):
+        out += [f'brief: "{k}" must be {what}' for k in ks.split() if B.get(k) is not None and (not isinstance(B[k], t) or isinstance(B[k], bool))]
+    if out: return out                                                      # what follows trusts these types
     one("brief", "unknown look", B.get("look"), LOOKS + ASKED + ["auto"]); one("brief", "unknown size", B.get("size"), list(SIZES)); one("brief", "unknown type", B.get("type"), FONTS); one("brief", "unknown world", B.get("world"), WORLDS); one("brief", "unknown fx", B.get("fx"), FXS)
     out += [f'cast: "{x}" must begin with a capital letter' for x in B.get("cast") or {} if not re.fullmatch(r"[A-Z][A-Za-z0-9]*", x)]
     if left := [f"{w}: write {m[0]}" for w, q in [("brief", {k: v for k, v in B.items() if k != "scenes"}), *((f"scene {i}", s) for i, s in enumerate(B.get("scenes") or [], 1))] for m in [re.search(r"<<.*?>>", json.dumps(q, ensure_ascii=False))] if m]: return left + ["(only the first open place of each scene is listed)"]
@@ -82,6 +86,11 @@ def faults(B):
         k = kinds[0]; v = s[k]; form, own, styles = KINDS[k]; w = f"scene {i} ({k})"
         if form == "either" and not (isinstance(v, (str, list)) and v) or form == "list" and (not isinstance(v, list) or not v) or form == "words" and not (isinstance(v, (str, int, float)) and str(v).strip() or k == "say" and isinstance(v, list) and v): out.append(f"{w}: needs " + ("a list: [...]" if form == "list" else "words" if form == "words" else "words, or a list of pictures"))
         for q in s: one(w, "unknown field", q, [k, "style", *own.split(), *ANY] if styles else [k, *own.split(), *ANY])
+        if isinstance(v, list) and any(x in (None, "", [], {}) for x in v): out.append(f"{w}: the list has an empty item")
+        if k == "versus" and isinstance(v, list) and len(v) != 2: out.append(f'{w}: needs two sides, for example [["Before", "3 days"], ["Now", "20 minutes"]]')
+        for q in ("from", "to", "secs"):
+            try: q in s and seconds(s[q])
+            except ValueError as e: out.append(f'{w}: "{q}": {e}')
         one(w, "unknown tone", s.get("tone"), ["light", "tint", "dark", "accent"]); one(w, "unknown world", s.get("world"), WORLDS); one(w, "unknown via", s.get("via"), VIAS); one(w, "unknown fx", s.get("fx"), FXS)
         one(w, "unknown feel", s.get("feel"), FEELS); one(w, "unknown move", s.get("move"), MOVES); [one(w, "unknown air", x, AIRS) for x in (s["air"] if isinstance(s.get("air"), list) else [s.get("air")])]
         if s.get("friend") and str(s["friend"]).split(":")[0] not in (B.get("cast") or {}): out.append(f'{w}: "friend" needs a name from "cast", for example "Pip: waves hello"')
@@ -180,7 +189,7 @@ def load(d, a):
         s = site["shots"].get(name)
         if s: shots[name] = {**s, "src": "/p/site/" + s["file"]}
         elif (d / name).is_file() and mimetypes.guess_type(name)[0] in ("image/png", "image/jpeg", "image/webp", "image/svg+xml", "image/gif"):
-            w, h = Image.open(d / name).size if not name.endswith(".svg") else (1600, 1000); k = 2 if w > 2200 else 1; shots[name] = {"src": "/p/" + name, "w": w / k, "h": h / k, "texts": []}
+            w, h = picture_size(d / name) if not name.endswith(".svg") else (1600, 1000); k = 2 if w > 2200 else 1; shots[name] = {"src": "/p/" + name, "w": w / k, "h": h / k, "texts": []}
         else: return die(f'no picture "{name}". Captured: {", ".join(site["shots"]) or "none (launch.py new URL)"}; or give a file inside {d}/') if must else False
         images.append(shots[name]["src"]); return True
     shown, poses = art(d, B, W, H); said = speech(d, B); own = {id(s): said[i] for i, s in enumerate(B["scenes"]) if i in said}
@@ -218,7 +227,7 @@ def load(d, a):
 
 def search(d, s, tall):
     """"clip": "search: words" becomes a file in broll/; returns why not, if nothing suits"""
-    q = s["clip"][7:].strip(); r = subprocess.run([sys.executable, str(HERE / "broll.py"), q, "--dir", str(d / "broll"), "--secs", str(s.get("secs", 4)), *(["--portrait"] if tall else [])], capture_output=True, text=True)
+    q = s["clip"][7:].strip(); r = subprocess.run([sys.executable, str(HERE / "broll.py"), q, "--dir", str(d / "broll"), "--secs", str(seconds(s.get("secs", 4))), *(["--portrait"] if tall else [])], capture_output=True, text=True)
     if r.returncode: return (r.stderr or r.stdout).strip().splitlines()[-1]
     print(r.stderr.strip(), end="\n" * bool(r.stderr.strip()))
     s["clip"] = "broll/" + Path(r.stdout.strip().splitlines()[-1]).name
@@ -228,8 +237,8 @@ def footage(d, s, W, H, fps):
     """Cut the wanted seconds out of a video and store them as frames the page can draw."""
     src = s["clip"]; f = beside(d, src)
     if not f: die(f"no video {src}")
-    a, b = float(s.get("from", 0)), s.get("to"); dur = float(b) - a if b else float(s.get("secs", 4)); m = probe(f); dur = min(dur, m["dur"] - a)
-    if dur < .5: die(f"{f.name}: nothing between {a} and {b}, the file is {m['dur']:.1f} s long")
+    a, b = seconds(s.get("from", 0)), s.get("to"); dur = seconds(b) - a if b else seconds(s.get("secs", 4)); m = probe(f) or die(f"{f} has no picture"); dur = min(dur, m["dur"] - a)
+    if dur < .5: die(f"{f.name}: nothing to show from {a:g} s" + (f" to {seconds(b):g} s" if b else "") + f", the file is {m['dur']:.1f} s long")
     r = m["w"] / m["h"]; w = W if s.get("frame") != "card" else min(W, 1500); w = max(w, round(H * r)) if s.get("frame") != "card" else w; w = min(w, m["w"], 2400) // 2 * 2; h = round(w / r) // 2 * 2
     out = d / ".cache" / f"clip-{stable(f.resolve(), f.stat().st_mtime, a, dur, w, h, fps):08x}"
     if not (out / "ok").exists():
@@ -238,22 +247,13 @@ def footage(d, s, W, H, fps):
     return {"dir": f"/p/.cache/{out.name}", "n": len(list(out.glob("*.jpg"))), "w": w, "h": h, "fps": fps, "file": str(f), "from": a, "sound": bool(s.get("sound"))}
 
 
-def probe(f):
-    j = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", str(f)], capture_output=True, text=True).stdout or "{}")
-    v = next((s for s in j.get("streams", []) if s["codec_type"] == "video"), None)
-    if not v: die(f"{f} has no picture")
-    n, k = map(int, v["avg_frame_rate"].split("/")); w, h = v["width"], v["height"]
-    if abs(int(next((s.get("rotation", 0) for s in v.get("side_data_list", []) if "rotation" in s), 0))) % 180 == 90: w, h = h, w
-    return {"w": w, "h": h, "dur": float(j["format"]["duration"]), "fps": n / max(k, 1), "audio": any(s["codec_type"] == "audio" for s in j["streams"])}
-
-
 # ---------- the page ----------
 def launch(pw, args):
     if sys.platform == "darwin" and FAST[0] in args: die("Chromium on macOS cannot draw frame by frame. Put the SSH name of a Linux computer in ~/.config/launch-film/host, then the work runs there")
     for again in (False, True):
         try: return pw.chromium.launch(args=args)
         except BrowserError as e:
-            if "install-deps" in str(e) or "shared libraries" in str(e): die(f"Chromium needs some system libraries on the computer {os.uname().nodename}. Run this there one time:  uvx playwright install-deps chromium")
+            if "install-deps" in str(e) or "shared libraries" in str(e): die(f"Chromium needs some system libraries on the computer {platform.node()}. Run this there one time:  uvx playwright install-deps chromium")
             if again or "playwright install" not in str(e): raise
             subprocess.run([sys.executable, "-m", "playwright", "install", "chromium"], check=True)
 
@@ -362,7 +362,7 @@ def encode(s, film, lo, hi, out, scale):
         b = io.BytesIO(); Image.fromarray(GAM[(acc / n * 4095 + .5).astype(np.uint16)]).save(b, "JPEG", quality=96); ff.stdin.write(b.getvalue())
     ff.stdin.close()
     if ff.wait(): raise RuntimeError("ffmpeg could not write the frames")
-    tmp.rename(out); return sum(N)
+    tmp.replace(out); return sum(N)
 
 
 def worker(film, d, scale, todo, done):
@@ -392,7 +392,7 @@ def art(d, B, W, H):
             if r.returncode: die((r.stderr or r.stdout).strip().splitlines()[-1])
             print(r.stderr.strip(), end="\n" * bool(r.stderr.strip())); f = Path(r.stdout.strip().splitlines()[-1]); c = json.loads(f.with_suffix(".json").read_text()); w, h = Image.open(f).size; got[k] = {"file": f"pictures/{f.name}", "w": w, "h": h, "credit": c["credit"]}
         elif not x.startswith("draw:") and re.search(r"\.(jpe?g|png|webp|gif)$", x, re.I) and not (d / x).is_file(): die(f'no picture "{x}" in {d}/. Put the file there')
-        elif not x.startswith("draw:") and (d / x).is_file(): w, h = Image.open(d / x).size; got[k] = {"file": x, "w": w, "h": h}
+        elif not x.startswith("draw:") and (d / x).is_file(): w, h = picture_size(d / x); got[k] = {"file": x, "w": w, "h": h}
         else: items[k] = {"id": json.dumps(k, ensure_ascii=False), "text": x.removeprefix("draw:").strip(), "kind": "card" if k[0] == "card" else "full", "take": k[2] if k[0] == "full" else 1}
     for s in (s for s in B["scenes"] if isinstance(s.get("cards"), list)): s["cards"] = [{"img": q.partition("|")[0].strip(), "title": q.partition("|")[2].strip()} if card(q) else q for q in s["cards"]]       # "draw: words|Title"
     for s in B["scenes"]:
@@ -402,8 +402,8 @@ def art(d, B, W, H):
         for x in [s.get("img"), *(q.get("img") for q in s.get("cards", []) if isinstance(q, dict)), *(s.get("wall") or [])]: card(x) and want(("card", x), x)
         for x in {f"{m[1]}:{m[2]}" for m in re.finditer(r"\[([A-Z][A-Za-z0-9]*):([^\]]+)\]", json.dumps(s, ensure_ascii=False)) if m[1] in cast} | ({str(s["friend"])} if s.get("friend") else set()): n, _, how = x.partition(":"); items[("pose", x)] = {"id": json.dumps(("pose", x), ensure_ascii=False), "text": f"{n} {how.strip() or 'stands and smiles'}", "kind": "pose"}
     if items or deep:
-        o = d / ".cache/draw"; o.mkdir(parents=True, exist_ok=True); (o / "jobs.json").write_text(json.dumps({"style": B.get("style"), "cast": cast, "seed": int(B.get("seed", 7)), "size": [W, H], "items": list(items.values()), "live": live, "depth": [items[k]["id"] if k in items else got[k]["file"] for k in deep]}, ensure_ascii=False)); uv = os.environ.get("UV") or shutil.which("uv") or die("pictures need uv (docs.astral.sh/uv)")
-        if subprocess.run([uv, "run", "-q", "--script", str(HERE / "draw.py"), str(d)]).returncode: sys.exit(1)
+        o = d / ".cache/draw"; o.mkdir(parents=True, exist_ok=True); (o / "jobs.json").write_text(json.dumps({"style": B.get("style"), "cast": cast, "seed": int(B.get("seed", 7)), "size": [W, H], "items": list(items.values()), "live": live, "depth": [items[k]["id"] if k in items else got[k]["file"] for k in deep]}, ensure_ascii=False))
+        if subprocess.run([uv(), "run", "-q", "--script", str(HERE / "draw.py"), str(d)]).returncode: sys.exit(1)
         R = json.loads((o / "out.json").read_text())
         for k, q in items.items(): got[k] = R[q["id"]]
         for k in deep: k in items or got[k].update(R[got[k]["file"]])
@@ -416,8 +416,8 @@ def speech(d, B):
     for s in B["scenes"]:
         if s.get("vo") and not any(k in s for k in KINDS): line = re.fullmatch(r"[\d\s-]+", str(s["vo"])); s["talk" if line else "say"] = True if line else re.sub(r"<[\d.]+>|\^", "", s["vo"]).strip()
     if not any(s.get("vo") for s in B["scenes"]): return {}
-    o = d / ".cache/voice"; o.mkdir(parents=True, exist_ok=True); (o / "brief.json").write_text(json.dumps(B, ensure_ascii=False)); uv = os.environ.get("UV") or shutil.which("uv") or die("the voice needs uv (docs.astral.sh/uv)")
-    if subprocess.run([uv, "run", "-q", "--script", str(HERE / "voice.py"), str(d)]).returncode: sys.exit(1)
+    o = d / ".cache/voice"; o.mkdir(parents=True, exist_ok=True); (o / "brief.json").write_text(json.dumps(B, ensure_ascii=False))
+    if subprocess.run([uv(), "run", "-q", "--script", str(HERE / "voice.py"), str(d)]).returncode: sys.exit(1)
     q = json.loads((o / "voice.json").read_text()); NOTES.extend(q["notes"]); return {int(k): v for k, v in q["scenes"].items()}
 
 
@@ -445,7 +445,7 @@ def render(d, a):
     import score
     film, tune = load(d, a); t0 = time.time(); scale = .5 if a.draft else 1; fps = film["fps"]
     with sync_playwright() as pw: s = Stage(pw, film, d, scale if any("recap" in q for q in film["brief"]["scenes"]) else .25); recap(s, film, d); I = s.info; bad = s.page.evaluate("audit()") + s.errors; cost = s.page.evaluate("film.scenes.map(s => s.cost || 20)"); s.b.close()
-    n = round(I["duration"] * fps); cores = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count() or 4; size = a.size or film["brief"].get("size", "16:9")
+    n = round(I["duration"] * fps); size = a.size or film["brief"].get("size", "16:9")
     out = Path(a.out) if a.out else d / ("draft.mp4" if a.draft else "film-plain.mp4" if a.plain else "film.mp4" if size == film["brief"].get("size", "16:9") else f"film-{size.replace(':', 'x')}.mp4")
     segs = segments(film, d, I, scale, cost); jobs = sorted({q[2]: q for q in segs if not q[2].exists()}.values(), key=lambda q: -q[3] * (q[1] - q[0])); J = max(1, min(a.jobs or max(2, cores * 3 // 4), 48, len(jobs)))
     print(f'{I["duration"]:.1f} s, {n} frames, {len(I["scenes"])} scenes; {sum(q[1] - q[0] for q in jobs)} frames to draw with {J if jobs else 0} browsers', flush=True)
@@ -459,13 +459,13 @@ def render(d, a):
                 die("the browsers stopped before the film was complete")
             if r[0] is None: [p.terminate() for p in crew]; die(r[1])
             res.append(r)
-        note = snd.get(); [p.join(20) for p in crew]; (tmp / "list").write_text("".join(f"file '{q[2]}'\n" for q in segs))
+        note = snd.get(); [p.join(20) for p in crew]; (tmp / "list").write_text("".join(in_list(q[2]) for q in segs))
         subprocess.run(["ffmpeg", "-nostdin", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(tmp / "list"), "-i", str(tmp / "sound.wav"), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-t", f"{n / fps:.4f}", "-movflags", "+faststart", str(out)], check=True)
     [shutil.rmtree(p, ignore_errors=True) for p in d.glob(".parts-*") if time.time() - p.stat().st_mtime > 3600]; keep = {q[2] for q in segs}; [f.unlink() for f in (d / ".cache/seg").glob("*.mp4") if f not in keep and time.time() - f.stat().st_mtime > 2 * 86400]
     credits(film, d, out); subtitles(film, I, out); print(f"{out.name}  {out.stat().st_size / 1e6:.0f} MB in {time.time() - t0:.0f} s ({sum(r[0] for r in res)} pictures drawn); {note}")
     found = check(out, I, film)
     said = {i: q["voice"]["t"] for i, q in enumerate(I["scenes"]) if q.get("voice")}
-    if said and not a.draft: (d / ".cache/voice/at.json").write_text(json.dumps(said)); subprocess.run([os.environ.get("UV") or shutil.which("uv"), "run", "-q", "--script", str(HERE / "voice.py"), str(d), "--heard", str(out)])
+    if said and not a.draft: (d / ".cache/voice/at.json").write_text(json.dumps(said)); subprocess.run([uv(), "run", "-q", "--script", str(HERE / "voice.py"), str(d), "--heard", str(out)])
     report(NOTES + bad + [e for r in res for e in r[1]] + found + claims(film["brief"]))
 
 

@@ -19,12 +19,12 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent; sys.path[:0] = [str(HERE), str(HERE / "engine")]
 import numpy as np
+from rig import cores, probe
 from far import beside
 
 SR = 48000
 CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "launch-film/voice"
 die = lambda m: sys.exit(f"voice.py: {m}")
-cores = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count() or 4
 NOTES = []
 # name: (model voice, speed, extra air after a sentence in seconds, what it suits); about 185 words a minute for a launch, 160 for a story
 VOICES = {
@@ -38,7 +38,7 @@ def model_file(name):
     f = CACHE / name
     if not f.exists():
         f.parent.mkdir(parents=True, exist_ok=True); tmp = f.with_suffix(".part"); print(f"fetching {name} (once)", flush=True)
-        urllib.request.urlretrieve(FILES[name], tmp); tmp.rename(f)
+        urllib.request.urlretrieve(FILES[name], tmp); tmp.replace(f)
     return f
 
 
@@ -165,8 +165,8 @@ def shows(s): return isinstance(s, dict) and ("talk" in s or bool(s.get("corner"
 
 def pictures(v, q, key, out):
     """the frames of the speaker for these words, and where the face is in each stretch"""
-    os.environ["OPENCV_LOG_LEVEL"] = "ERROR"; import clip, cv2
-    m = clip.probe(v); w = min(m["w"], 1920) // 2 * 2; h = round(m["h"] * w / m["w"]) // 2 * 2; fps = 30; pad = .6; o = out / f"pic-{key}"; meta = o / "ok.json"
+    os.environ["OPENCV_LOG_LEVEL"] = "ERROR"; import cv2
+    m = probe(v) or die(f"{v.name} has no picture, so the speaker cannot be shown"); w = min(m["w"], 1920) // 2 * 2; h = round(m["h"] * w / m["w"]) // 2 * 2; fps = 30; pad = .6; o = out / f"pic-{key}"; meta = o / "ok.json"
     if meta.exists(): return json.loads(meta.read_text())
     o.mkdir(exist_ok=True); runs = q["runs"]; n = 0; R = []; dw = 640; dh = round(h * dw / w) // 2 * 2; det = cv2.FaceDetectorYN.create(str(HERE / "engine/face.onnx"), "", (dw, dh), .65, .3, 40)
     for i, (s, e) in enumerate(runs):
@@ -186,11 +186,11 @@ def make(d):
     src = beside(d, name)
     if src:
         import clip, soundfile as sf
-        cd = out / f"src-{src.stat().st_size}"; cd.mkdir(exist_ok=True); W = clip.listen(src, cd, None); L = clip.lines(W)
+        W = clip.listen(src, out, None); L = clip.lines(W)
     elif name not in VOICES and not re.fullmatch(r"[a-z]{2}_[a-z]+", str(name)): die(f'no voice "{name}". Use a recording in {d.name}/, or one of: {", ".join(VOICES)}')
     voice, speed, air, _ = VOICES.get(name, (name, 1.0, 0, "")); speed = float(B.get("speed", speed))
     for i, s in enumerate(B["scenes"]):
-        if not s.get("vo"): continue
+        if not str(s.get("vo") or "").strip(): continue
         key = hashlib.sha256(json.dumps([s["vo"], src and src.stat().st_size, voice, speed, air, 6]).encode()).hexdigest()[:16]; wav, meta = out / f"{key}.wav", out / f"{key}.json"
         if not (wav.exists() and meta.exists()):
             if src: x, q = cut_out(src, s["vo"], d, W, L); rms = np.sqrt(np.mean(x[np.abs(x) > .01] ** 2)); sf.write(wav, (x * .1 / rms).clip(-.98, .98), SR, subtype="PCM_16"); q["src"] = str(src)

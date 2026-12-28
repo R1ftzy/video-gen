@@ -17,6 +17,7 @@ def objects(text):
 
 
 def run(L):
+    import rig
     ok = lambda what: print("ok ", what, flush=True); no_url = argparse.Namespace(seed=1, size=None, draft=True, out=None, jobs=4, secs=90)
     # 1 mistakes are named
     for bad, word in (({"say": "x", "colour": "red"}, "unknown field"), ({"screen": "home", "style": "flatt"}, "flat"), ({"say": "x", "via": "blurr"}, "blur"), ({"sya": "x"}, "no known kind"), ({"picture": "search: moon", "live": True}, "drawn"), ({"picture": "a", "spot": [3]}, "spot"), ({"say": "<<the hook>>"}, "write <<the hook>>")):
@@ -31,9 +32,16 @@ def run(L):
         except SystemExit as e: assert word in str(e), e
         finally: sys.platform = real
     ok("searches are read right"); import clip; A, B = ({"size": 1, "moves": {k: 4 if (k < 60) == first else .5 for k in range(120)}} for first in (True, False)); xs, new = clip.speaker([[(A, .3), (B, .7)]] * 40, [False] * 40); assert (xs[0], xs[-1], sum(new)) == (.3, .7, 2), xs; import voice; W = "Three hundred sixteen parts in nineteen fifty-nine, up two point four percent since the sixties.".split(); T, share = voice.align(W, [(0, 1, "316"), (1, 1.4, "parts"), (1.4, 1.6, "in"), (1.6, 2.6, "1959,"), (2.6, 3, "up"), (3, 4, "2.4%"), (4, 4.4, "since"), (4.4, 4.6, "the"), (4.6, 5, "60s.")], 5); assert share == 1 and T[5][0] == 1.6 and voice.align(["In", "316"], [(0, 1, "In"), (1, 2, "316")], 2)[1] == 1 and [x[2] for x in voice.spoken([(0, 1, "motion"), (1, 2, "studio,"), (2, 3, "reels"), (3, 4, "3D.")], ["motionstudio", "reels3d"])] == ["motionstudio", "reels3d"], (share, T); ok("a clip follows the person who speaks, and figures are read as they are spoken")
-    subprocess.run([sys.executable, "-c", "import multiprocessing as mp, os, sys, time; sys.path.insert(0, sys.argv[1]); import far; mp.get_context('fork').Process(target=lambda: (far.leave(), time.sleep(60))).start(); time.sleep(.5); os._exit(1)", str(L.HERE / "engine")], stdout=subprocess.PIPE, timeout=10); ok("no worker stays behind when the main program is stopped")      # a worker that stays keeps the pipe open: timeout
+    if not rig.WIN: subprocess.run([sys.executable, "-c", "import multiprocessing as mp, os, sys, time; sys.path.insert(0, sys.argv[1]); import far; mp.get_context('fork').Process(target=lambda: (far.leave(), time.sleep(60))).start(); time.sleep(.5); os._exit(1)", str(L.HERE / "engine")], stdout=subprocess.PIPE, timeout=10); # a worker that stays keeps the pipe open: timeout
     with tempfile.TemporaryDirectory() as t:  # two lines of subtitles are never on the screen together
         L.subtitles({"voice": {0: {"words": [(0, 1, "One."), (1.05, 2, "Two.")]}}}, {"scenes": [{"voice": {"t": 3}}]}, Path(t) / "a.mp4"); assert "00:00:03,000 --> 00:00:04,050\nOne.\n\n2\n00:00:04,050 --> 00:00:05,150\nTwo." in (Path(t) / "a.srt").read_text()
+    # files that people really have: a browser recording without a length, a turned phone photo, names with ' and ,
+    assert (rig.seconds("1:12"), rig.seconds(4), rig.seconds("1:00:02.5")) == (72, 4, 3602.5)
+    with tempfile.TemporaryDirectory(prefix="it's a, test [1]") as t:
+        t = Path(t); w = t / "rec.webm"; ff = lambda *a, **k: subprocess.run(["ffmpeg", "-nostdin", "-y", "-v", "error", *map(str, a)], check=True, **k); w.write_bytes(ff("-f", "lavfi", "-i", "testsrc=d=1:r=25:s=320x180", "-c:v", "libvpx", "-f", "webm", "pipe:1", stdout=subprocess.PIPE).stdout); m = rig.probe(w); assert .9 < m["dur"] < 1.1 and round(m["fps"]) == 25 and not m["audio"], m
+        im = Image.new("RGB", (80, 60)); e = im.getexif(); e[0x112] = 6; im.save(t / "phone.jpg", exif=e); assert rig.picture_size(t / "phone.jpg") == (60, 80)
+        (t / "a.ass").write_text("[Script Info]\n[V4+ Styles]\n[Events]\n"); (t / "list").write_text(rig.in_list(w) * 2); ff("-f", "concat", "-safe", "0", "-i", t / "list", "-vf", f"subtitles={rig.in_filter(t / 'a.ass')}", t / "two.mp4"); assert rig.probe(t / "two.mp4")["dur"] > 1.8
+    q = " ".join(L.faults({"fps": "60", "cast": ["Pip"], "scenes": [{"say": "x"}]}) + L.faults({"scenes": [{"clip": "a.mp4", "from": "two"}, {"versus": ["a"]}, {"list": ["a", None]}]})); assert all(x in q for x in ('"fps" must be', '"cast" must be', "is not a time", "two sides", "empty item")), q; ok("odd files, odd names and wrong types are handled")
     # 2 the documents show only what works
     n = 0
     for f in (L.HERE / "SKILL.md", *(L.HERE / "references").glob("*.md")):

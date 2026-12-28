@@ -43,7 +43,7 @@ def get(url, head={}, tries=4):
             if e.code not in (429, 503) or k == tries - 1: raise
             r = None; wait = min(30, int(e.headers.get("Retry-After") or wait) if str(e.headers.get("Retry-After") or "0").isdigit() else wait)
         finally: LAST[host] = time.time()
-        if r is not None and not (isinstance(r, dict) and "error" in r): f.parent.mkdir(parents=True, exist_ok=True); f.write_text(json.dumps(r)); return r
+        if r is not None and not (isinstance(r, dict) and "error" in r): f.parent.mkdir(parents=True, exist_ok=True); t = f.with_suffix(f".{os.getpid()}"); t.write_text(json.dumps(r)); t.replace(f); return r
         if k < tries - 1: time.sleep(max(wait, 4))
     raise RuntimeError((r or {}).get("error", {}).get("info", "the source is busy")[:80])
 

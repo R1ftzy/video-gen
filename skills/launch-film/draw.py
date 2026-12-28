@@ -52,7 +52,7 @@ def setup(move=False):
     m = HOME / "models"; m.mkdir(parents=True, exist_ok=True); src = HOME / "src"; need = {**MODELS, **(MOVE if move else {})}
     def get(q):
         f = m / q[0]; f.parent.mkdir(exist_ok=True)
-        if not f.exists(): subprocess.run(["curl", "-fsSL", "--retry", "5", "-C", "-", "-o", f"{f}.part", q[1]], check=True); Path(f"{f}.part").rename(f)
+        if not f.exists(): subprocess.run(["curl", "-fsSL", "--retry", "5", "-C", "-", "-o", f"{f}.part", q[1]], check=True); Path(f"{f}.part").replace(f)
         print("ready", q[0], flush=True)
     with ThreadPoolExecutor(4) as ex: list(ex.map(get, need.items()))
     if not (HOME / "sd").exists():
@@ -71,7 +71,7 @@ def paint(prompt, w, h, out, refs=(), seed=7, threads=8):
     if r.returncode or not tmp.exists(): raise RuntimeError("the picture was not drawn: " + " ".join((r.stderr + r.stdout).split()[-40:]))
     from PIL import Image; from broll import unframe
     with Image.open(tmp) as im: cut = unframe(im); cut is im or cut.save(tmp)      # the model sometimes draws a margin of paper
-    tmp.rename(out); print(f"drawn in {time.time() - t:.0f} s: {prompt[:90]}", file=sys.stderr, flush=True); return out
+    tmp.replace(out); print(f"drawn in {time.time() - t:.0f} s: {prompt[:90]}", file=sys.stderr, flush=True); return out
 
 
 _net = None

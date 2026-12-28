@@ -12,19 +12,11 @@ import argparse, json, os, re, subprocess, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent; sys.path.insert(0, str(HERE / "engine"))
+from rig import cores, in_filter, probe, WIN
 from far import far, far_host, leave
 
 SIZES = {"9:16": (1080, 1920), "1:1": (1080, 1080), "4:5": (1080, 1350), "16:9": (1920, 1080)}
 die = lambda m: sys.exit(f"clip.py: {m}")
-cores = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count() or 4
-
-
-def probe(f):
-    j = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", str(f)], capture_output=True, text=True).stdout or "{}"); v = next((s for s in j.get("streams", []) if s["codec_type"] == "video"), None)
-    if not v or not any(s["codec_type"] == "audio" for s in j["streams"]): die(f"{f} needs a picture and a sound")
-    n, k = map(int, v["avg_frame_rate"].split("/")); w, h = v["width"], v["height"]
-    if abs(int(next((s["rotation"] for s in v.get("side_data_list", []) if "rotation" in s), 0))) % 180 == 90: w, h = h, w
-    return {"w": w, "h": h, "dur": float(j["format"]["duration"]), "fps": min(60, n / max(k, 1))}
 
 
 def loud(e):
@@ -34,7 +26,7 @@ def loud(e):
 
 def listen(v, d, lang):
     """[[start, end, word], ...], kept in words.json so a talk is heard once"""
-    f = d / "words.json"
+    s = v.stat(); f = d / f"words-{s.st_size:x}-{int(s.st_mtime):x}.json"            # a new recording with the same name is heard again
     if f.exists(): return json.loads(f.read_text())
     os.environ.setdefault("HF_HUB_VERBOSITY", "error"); import numpy as np; from faster_whisper import BatchedInferencePipeline, WhisperModel
     snd = np.frombuffer(subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", str(v), "-vn", "-ac", "1", "-ar", "16000", "-f", "f32le", "-"], capture_output=True).stdout, np.float32)
@@ -156,7 +148,7 @@ def captions(W, sp, size, accent, title, f):
 
 def make(job):
     v, m, W, a, b, title, d, size, fit, plain, accent, no = job; os.environ["OPENCV_LOG_LEVEL"] = "ERROR"; import cv2, numpy as np
-    sp = spans(W, a, b); w, h = size; fps = m["fps"]; note = []; cw = min(m["w"], m["h"] * w / h); wide = m["w"] / m["h"] > w / h * 1.05; paths, faces = follow(v, m, sp, cw) if wide and not fit else ([[(0, .5, True)]] * len(sp), 1)
+    sp = spans(W, a, b); w, h = size; fps = min(60, m["fps"]); note = []; cw = min(m["w"], m["h"] * w / h); wide = m["w"] / m["h"] > w / h * 1.05; paths, faces = follow(v, m, sp, cw) if wide and not fit else ([[(0, .5, True)]] * len(sp), 1)
     if wide and not fit and faces < .3: fit = True; note.append("few faces: shown whole, on a soft ground")
     name = f"{no:02}-{re.sub(r'[^a-z0-9]+', '-', (title or ' '.join(q[2] for q in W[a:a + 5])).lower()).strip('-')[:44]}"; out = d / f"{name}.mp4"; tmp = d / ".cache"; tmp.mkdir(exist_ok=True); ass, wav = tmp / f"{name}.ass", tmp / f"{name}.wav"; dur = captions(W, sp, size, accent, title, ass)
     snd = [np.frombuffer(subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{s:.3f}", "-t", f"{e - s:.3f}", "-i", str(v), "-vn", "-ac", "2", "-ar", "48000", "-f", "f32le", "-"], capture_output=True).stdout, np.float32).reshape(-1, 2).copy() for s, e, _ in sp]
@@ -164,7 +156,7 @@ def make(job):
     pcm = np.concatenate(snd).tobytes(); raw = ["ffmpeg", "-hide_banner", "-nostdin", "-y", "-f", "f32le", "-ar", "48000", "-ac", "2", "-i", "-", "-af"]; gain = 0
     for _ in range(2): e = subprocess.run([*raw, f"highpass=f=70,volume={gain:.2f}dB,alimiter=limit=-1.8dB:level=false,ebur128", "-f", "null", "-"], input=pcm, capture_output=True).stderr.decode(); gain += max(-30, min(30, -14 - loud(e)))                    # the limiter takes a little away, so measure twice
     subprocess.run([*raw, f"highpass=f=70,volume={gain:.2f}dB,alimiter=limit=-1.8dB:level=false", "-ar", "48000", str(wav)], input=pcm, check=True, capture_output=True)
-    vf = "null" if plain else f"subtitles={ass}:fontsdir={HERE / 'engine/fonts'}"; ff = subprocess.Popen(["ffmpeg", "-nostdin", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w}x{h}", "-r", f"{fps:.5f}", "-i", "-", "-i", str(wav), "-vf", vf + ",scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", str(out)], stdin=subprocess.PIPE)
+    vf = "null" if plain else f"subtitles={in_filter(ass)}:fontsdir={in_filter(HERE / 'engine/fonts')}"; ff = subprocess.Popen(["ffmpeg", "-nostdin", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w}x{h}", "-r", f"{fps:.5f}", "-i", "-", "-i", str(wav), "-vf", vf + ",scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", str(out)], stdin=subprocess.PIPE)
     H = min(m["h"], 1920) // 2 * 2; Wd = round(m["w"] * H / m["h"]) // 2 * 2; total = 0
     for (s, e, _), path in zip(sp, paths):
         dec = subprocess.Popen(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{s:.3f}", "-t", f"{e - s:.3f}", "-i", str(v), "-vf", f"fps={fps:.5f},scale={Wd}:{H}", "-pix_fmt", "bgr24", "-f", "rawvideo", "-"], stdout=subprocess.PIPE); k = 0; want = round((e - s) * fps); f = None
@@ -193,7 +185,7 @@ def main():
     if not v.is_file(): die(f"no file {a.video}")
     if not re.fullmatch(r"#[0-9a-fA-F]{6}", a.accent): die("--accent must be like #FFD84D")
     if host: src = "source" + v.suffix.lower(); rest = [f"{d.name}/{src}" if x == a.video else x for x in sys.argv[1:] if x != "--here"]; sys.exit(far(host, "clip.py", [*rest, "--dir", d.name], d, [(v, src)]))
-    d.mkdir(parents=True, exist_ok=True); m = probe(v); W = listen(v, d, a.lang); S = lines(W)
+    d.mkdir(parents=True, exist_ok=True); m = probe(v); m and m["audio"] or die(f"{v.name} needs a picture and a sound"); W = listen(v, d, a.lang); S = lines(W)
     if not a.pick:
         print(f"{m['dur'] / 60:.0f} minutes, {len(S)} lines. Choose with numbers, for example: clip.py VIDEO 12-19 40-47"); [print(f"{i} {int(W[x][0] // 60)}:{int(W[x][0] % 60):02} " + " ".join(q[2] for q in W[x:y + 1])) for i, (x, y) in enumerate(S, 1)]; return
     jobs = []
