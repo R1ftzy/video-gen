@@ -186,6 +186,33 @@ K.collage = (s, c) => {
   };
 };
 
+/* ---- giant letters are windows. A picture, or lines of text that run, fill the frame; then the camera comes out of one letter and the word stands there. Without "img" and "text" the lines are what this film says ---- */
+K.mask = (s, c) => {
+  const T = c.T, b = text(s.mask), cap = s.say ? caption(s.say, c, { fx: 'blur' }) : null, pic = s.img && FILM.shots[s.img], cv = h('canvas', { width: W, height: H }), g = cv.getContext('2d'), im = pic && h('img', { src: pic.src, style: { display: 'none' } }); c.cam.append(b.el, cv, im || ''); b.el.style.fontWeight = film.look.heavy || Math.max(700, film.look.wt); b.el.style.lineHeight = 1;
+  b.em = fit(b.el, base() * (b.n > 1 ? .34 : .46), W * (P ? .9 : .82), H * (cap ? .52 : .66)); place(b, W / 2, H * (cap ? .44 : .5)); if (cap) { c.cam.append(cap.el); cap.place(base() * .06, W * (P ? .84 : .66), H * .2); place(cap, W / 2, b.box.y + b.box.h + 46 * U, .5, 0); }
+  const L = b.words.map(w => { const cs = getComputedStyle(w.i), r = w.i.getBoundingClientRect(), font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; g.font = font; g.letterSpacing = cs.letterSpacing; const m = g.measureText(w.tok.s), lh = parseFloat(cs.lineHeight); return { s: w.tok.s, font, ls: cs.letterSpacing, x: r.left, y: r.top + (lh - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent }; });
+  const spot = b.words.map(solidSpot).reduce((a, q) => q.r > a.r ? q : a), z0 = Math.hypot(W, H) / 2 / spot.r * 1.15; b.el.style.visibility = 'hidden';
+  /* the lines: one tile that repeats */
+  const FS = 37 * U, lh = FS * 1.52, tile = h('canvas'), rows = []; if (!pic) {
+    const say = s.text ? String(s.text).split(/\n|(?<=[.!?])\s+/) : FILM.brief.scenes.flatMap(q => [q.vo, q.say, q.text, q.sub].filter(x => typeof x === 'string')), q = tile.getContext('2d'), font = `560 ${FS}px ${getComputedStyle(film.stage).fontFamily}`, wide = W * .97; q.font = font;
+    let row = ''; for (const w of (say.length ? say : [s.mask]).map(plain).join(' ').split(/\s+/)) { if (row && q.measureText(row + ' ' + w).width > wide) { rows.push(row); row = ''; } row += (row ? ' ' : '') + w; } rows.push(row); const once = rows.length; while (rows.length < H / lh + 1) rows.push(...rows.slice(0, once));
+    tile.width = Math.ceil(wide + 60 * U); tile.height = Math.ceil(rows.length * lh); q.font = font; q.fillStyle = '#fff'; rows.forEach((x, i) => q.fillText(x, 0, (i + .75) * lh)); }
+  /* one colour while the lines fill the frame, a run from the brand colour to white when the word stands */
+  const { x: bx, w: bw } = b.box, { H: hu, C: ch } = T.set, mid = [.8, Math.min(ch, .13)], runs = T.dark ? [[.78, .14], [.9, .08], [.98, .012]] : [[.5, .15], [.6, .16], [.7, .15]], grad = k => { const q = g.createLinearGradient(bx, 0, bx + bw, 0); runs.forEach(([l, x], i) => q.addColorStop(i / 2, css([lerp(T.dark ? mid[0] : .62, l, k), Math.min(ch, lerp(mid[1], x, k)), hu]))); return q; };
+  const at = c.cue([s.mask], () => c.lead + Math.max(.85, c.beat * 2))(0), t0 = Math.max(.45, at - .3), t1 = t0 + .8, Z = t => Math.log(z0) * (1 - E.io(seg(t, t0, t1))) - .012 * Math.max(0, t - t1); if (cap) cap.time(t1 + .05); const end = Math.max(t1 + 1.25, cap ? cap.done + .8 : 0);
+  return {
+    need: end, words: b.n + (cap ? cap.n : 0), energy: 1.7, solid: () => spot, settle: () => end - .1, cues: [[.02, 'whoosh3', -22], [t0 - .05, 'whoosh_long', -16], [t1 - .12, 'impact', -14]],
+    draw(t) {
+      const k = E.io(seg(t, t0, t1)), z = Math.exp(Z(t)), sx = lerp(W / 2, spot.x, k), sy = lerp(H / 2, spot.y, k); extraSpeed = Math.max(extraSpeed, Math.abs(Z(t + 1 / film.fps) - Z(t)) * W * .5);
+      g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.setTransform(z, 0, 0, z, sx - spot.x * z, sy - spot.y * z); g.fillStyle = grad(k); for (const q of L) { g.font = q.font; g.letterSpacing = q.ls; g.fillText(q.s, q.x, q.y); }
+      g.globalCompositeOperation = 'source-atop'; g.setTransform(1, 0, 0, 1, 0, 0);
+      if (pic) { const full = Math.max(W / pic.w, H / pic.h), last = Math.max(bw * 1.06 / pic.w, b.box.h * 1.1 / pic.h), q = lerp(full * (1.06 + .02 * t), last, k), cx = lerp(W / 2, b.box.cx, k), cy = lerp(H / 2, b.box.cy, k); g.drawImage(im, cx - pic.w * q / 2, cy - pic.h * q / 2, pic.w * q, pic.h * q); }
+      else { const f = lerp(1, P ? .5 : .4, k), pat = g.createPattern(tile, 'repeat'); pat.setTransform(new DOMMatrix([f, 0, 0, f, sx - W * .47 * f, sy - H * .5 * f - t * 46 * U * f])); g.globalAlpha = T.dark ? .95 : .6; g.fillStyle = pat; g.fillRect(0, 0, W, k ? H : Math.floor(E.out(seg(t, 0, .55)) * (H / lh + 1)) * lh); g.globalAlpha = 1; }
+      cap?.play(t);
+    },
+  };
+};
+
 /* ---- three more charts: ranked rows, parts of a whole, and so many out of so many ---- */
 const CHART = {
   rows(s, c, v, cap) {

@@ -49,10 +49,17 @@ const WORLD = {
     e.style.webkitMaskImage = 'radial-gradient(closest-side, #000 10%, transparent 82%)'; box.append(e); g.style.transform = `translate(${W / 2}px,${H * 1.05}px)`;
     return (t, pulse) => { e.style.transform = `rotate(${f2(t * 5)}deg)`; e.style.opacity = f2(.75 + .25 * pulse); };
   },
+  /* wide discs, one in the other, that breathe with the beat */
   rings(box, T, key) {
-    const n = 7, m = Math.max(W, H) * .62, g = blob(box, alpha(T.raw, T.dark ? .45 : .34), Math.max(W, H) * 1.05), rs = [...Array(n)].map(() => { const e = h('div', { style: { width: m, height: m, left: (W - m) / 2, top: (H - m) / 2, borderRadius: '50%', border: `${2 * U}px solid ${T.a}` } }); box.append(e); return e; });
-    g.style.transform = `translate(${W / 2}px,${H / 2}px)`;
-    return t => rs.forEach((e, i) => { const u = (i / n + t * .09) % 1; e.style.transform = `scale(${f2(.25 + 1.9 * u)})`; e.style.opacity = f2(.5 * Math.sin(Math.PI * u) * (T.dark ? 1 : .8)); });
+    const m = Math.max(W, H), on = T.name === 'accent', c = on ? null : [T.dark ? T.raw[0] : clamp(T.raw[0] + .12, .56, .84), T.raw[1], T.raw[2]], deep = T.dark || on, under = WORLD.bloom(box, T, key), rs = [[1.04, .16], [.78, .3], [.57, .9]].map(([k, o], i) => { const e = h('div', { style: { width: m * k, height: m * k, left: (W - m * k) / 2, top: (H - m * k) / 2, borderRadius: '50%', background: on ? `rgba(255,255,255,${.12 + .08 * i})` : deep ? css(c, .1 + .04 * i) : i === 2 ? alpha(rgb2lch([1, 1, 1]), o) : css(c, o) } }); box.append(e); return e; });
+    return (t, pulse) => { under(t, pulse); rs.forEach((e, i) => { e.style.transform = `scale(${f2(spring(t - .1 * (2 - i), 1.1, .8) * (1 + .03 * wobble(t, key + i, .1) + .022 * pulse) + .001)})`; }); };
+  },
+  /* the colour stands at the foot of the frame like water and breathes; on a strong ground it fills the frame and leaves white at the top */
+  bloom(box, T, key) {
+    const on = T.name === 'accent', c = on ? null : [clamp(T.dark ? T.raw[0] * .86 : T.raw[0] + .12, .56, .84), T.raw[1], T.raw[2]], a = q => on ? T.bg.replace('rgb(', 'rgba(').replace(')', `,${q})`) : css(c, q), [cy, ry, rx, core] = on ? [1.3, 1.46, 1.21, .48] : T.dark ? [1.05, .85, .62, 0] : [1.3, .88, 1.36, 0], n = 10, k = P ? 1.5 : 1;
+    const stops = [...Array(n + 1)].map((_, i) => { const u = 1 - i / n; return `${a(f2(Math.min(.999, u * u * (3 - 2 * u))))} ${f2(100 * (core + (1 - core) * i / n))}%`; }).join(','); if (on) box.append(h('div', { style: { inset: 0, background: T.set.light.bg } }));
+    const e = h('div', { style: { left: -W * .3, top: -H * .3, width: W * 1.6, height: H * 1.6, background: `radial-gradient(ellipse ${f2(rx * W * k)}px ${f2(ry * H)}px at 50% ${f2(H * (cy + .3))}px, ${stops})` } }); box.append(e);
+    return (t, pulse) => { e.style.transform = `translate(${f2(W * (-.03 + .075 * wobble(t, key, .07)))}px,${f2(H * (.03 * wobble(t, key + 'y', .09) + (on ? -.05 : .16) * (1 - E.out(seg(t, 0, 1.3))) - .012 * pulse))}px)`; };
   },
   /* a field of dots seen from low above, with slow swell */
   waves(box, T, key) {

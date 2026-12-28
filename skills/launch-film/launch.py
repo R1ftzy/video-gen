@@ -27,7 +27,7 @@ from rig import cores, in_list, nvenc, nvidia, picture_size, probe, seconds, uv,
 from far import beside, far, far_host, leave, waits
 
 SIZES = {"16:9": (1920, 1080), "9:16": (1080, 1920), "1:1": (1080, 1080), "4:5": (1080, 1350)}
-LOOKS = ["studio", "flat", "paper", "night", "swiss", "vivid", "pastel", "mono"]; ASKED = ["story", "terminal", "zine"]      # looks that are used only when the brief asks
+LOOKS = ["studio", "bloom", "flat", "paper", "night", "swiss", "vivid", "pastel", "mono"]; ASKED = ["story", "terminal", "zine"]      # looks that are used only when the brief asks
 SPARE = "check x arrow-up arrow-right plus paperclip mic lock".split()
 CAPS = {w: i for i, ws in {"command:cmd": "cmd command ⌘", "option:option": "option opt ⌥", "arrow-big-up:shift": "shift ⇧", "corner-down-left:enter": "enter return ↵ ⏎", "arrow-right-to-line:tab": "tab ⇥", "delete:delete": "backspace ⌫", "arrow-up:": "up ↑", "arrow-down:": "down ↓", "arrow-left:": "left ←", "arrow-right:": "right →"}.items() for w in ws.split()}      # keys that have a sign
 UA = {"User-Agent": "launch-film/1.0"}; mimetypes.add_type("text/javascript", ".js"); mimetypes.add_type("image/webp", ".webp"); mimetypes.add_type("font/woff2", ".woff2")      # Windows takes these from its registry, where they can be missing or wrong
@@ -40,9 +40,9 @@ die = lambda m: sys.exit(f"launch.py: {m}")
 
 
 # ---------- the brief ----------
-WORLDS = "plain glow horizon grid dots aurora rays rings waves beams silk".split()
-VIAS = "cut fade flash blur zoom push flood stairs dive iris stack slit mosaic whip carry ink tear dots".split()
-FXS = "blur rise zoom wave glow block decode snap".split()
+WORLDS = "plain bloom glow horizon grid dots aurora rays rings waves beams silk".split()
+VIAS = "cut fade flash blur zoom push flood stairs dive iris stack slit mosaic whip carry ink tear dots tide".split()
+FXS = "blur rise zoom wave glow neon block decode snap".split()
 FONTS = "Geist Instrument Bricolage Hanken Serif".split()
 BIG = "solid giant rows particles"
 TOP = "name url accent look icon logo type font world fx warm music bpm seed size fps voice speed captions style cast real scenes".split()
@@ -59,7 +59,7 @@ KINDS = {                                                                   # ki
     "say": ("words", "sub", "center center2 follow left " + BIG), "beat": ("list", "pace", ""), "count": ("words", "label", ""), "roll": ("list", "say", ""), "prompt": ("words", "say button then", ""),
     "screen": ("words", "say click zoom scroll tag frame with url", "flat laptop spin glide"), "cards": ("list", "say", "row carousel grid bento"), "list": ("list", "say", ""), "chart": ("list", "say type value x mark axis notes unit", ""),
     "timeline": ("list", "say", ""), "race": ("numbers", "say unit", ""), "form": ("list", "say button", ""), "table": ("list", "say", ""), "doc": ("words", "title from", ""), "keys": ("list", "say", ""), "bill": ("numbers", "say unit per now", ""),
-    "logos": ("list", "say", ""), "posts": ("list", "say", ""), "compare": ("list", "say", ""), "collage": ("either", "say print", "disc strip rays"),
+    "logos": ("list", "say", ""), "posts": ("list", "say", ""), "compare": ("list", "say", ""), "collage": ("either", "say print", "disc strip rays"), "mask": ("words", "say text img", ""),
     "hub": ("list", "say", ""), "versus": ("list", "", "replace both"), "switch": ("words", "say", ""), "chat": ("list", "say", ""), "code": ("list", "say title", ""), "wall": ("list", "say", "tilt tunnel"), "clip": ("words", "say from to secs frame sound", ""),
     "blender": ("words", "say " + " ".join([*REAL, *REAL01]), ""), "logo": ("words", "cta url", ""), "chapter": ("words", "sub accent", BIG), "flow": ("list", "say", ""), "layers": ("list", "say", ""), "globe": ("list", "say", ""), "feature": ("words", "text art img", ""),
     "quote": ("words", "by role img", ""), "recap": ("true", "say", ""), "talk": ("true", "say name role", "full card"), "split": ("list", "", "")}

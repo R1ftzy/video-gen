@@ -67,14 +67,14 @@ function tones(accent, warm, two, own) {                                 // acce
     return { bg: css(bg), ink: css(ink), dim: css([lerp(bg[0], ink[0], .62), ink[1], H]), faint: css([lerp(bg[0], ink[0], .3), Math.min(.075, Math.max(ink[1], C * .4)), H]), line: css([lerp(bg[0], ink[0], .13), ink[1] * .6, h2]), card: css(card), sunk: css([lerp(bg[0], ink[0], .05), ink[1] * .5, h2]),
       a: css(a), onA: css(onA), soft: css([lerp(bg[0], a[0], .16), C * (lumOf(bg) < .2 ? .35 : .22), H]), deepA: css(fitC([clamp(a[0] - .14), C, a[2]])), hot: css(fitC([clamp(a[0] + .1), C, (a[2] + 18) % 360])), raw: a, dark: lumOf(bg) < .2, ...o };
   };
-  const white = warm ? [.972, .012, 85] : [.985, Math.min(.004, C), H], black = [.155, Math.min(k * .18, .024), H], bright = [...Array(19)].map((_, i) => fitC([.74 + i * .01, C, H])).filter(q => q[0] <= Math.max(.74, L)).reduce((a, q) => q[1] > a[1] + .002 ? q : a), big = own?.(H, C).accent || (C < .03 && L < .4 ? [.17, 0, 0] : sunny(H) && C > .08 ? bright : fitC([clamp(L, .5, .74), C, H]));
-  const G = { light: { bg: white, ink: [.2, .02, H], card: [1, 0, 0] }, tint: { bg: warm ? [.955, Math.min(k * .1, .017), h2] : [.945, Math.min(k * .22, .038), h2], ink: [.2, .03, H], card: [.995, 0, 0] }, dark: { bg: black, ink: [.97, .008, H], card: [.225, Math.min(k * .22, .03), H] } }, O = own?.(H, C) || {}, T = {};
+  const white = warm ? [.972, .012, 85] : [.985, Math.min(.004, C), H], black = [.155, Math.min(k * .18, .024), H], bright = [...Array(19)].map((_, i) => fitC([.74 + i * .01, C, H])).filter(q => q[0] <= Math.max(.74, L)).reduce((a, q) => q[1] > a[1] + .002 ? q : a), big = own?.(H, C).accent || (sunny(H) && C > .08 ? bright : fitC([clamp(L, .5, .74), C, H]));
+  const G = { light: { bg: white, ink: [.2, .02, H], card: [1, 0, 0] }, tint: { bg: [.945, Math.min(k * .22, .038), h2], ink: [.2, .03, H], card: [.995, 0, 0] }, dark: { bg: black, ink: [.97, .008, H], card: [.225, Math.min(k * .22, .03), H] } }, O = own?.(H, C) || {}, T = {};
   for (const n in G) { const g = { ...G[n], ...O[n] }, deep = lumOf(g.bg) < .2; T[n] = make(g.bg, g.ink, g.card, readable([deep ? Math.max(L, .66) : L, C, H], g.bg, deep ? 5 : 3.1)); T[n].gr = g.bg; }
   const inkA = ratio(big, [.99, 0, 0]) >= 2.9 ? [.995, 0, H] : [.15, .03, H], lightInk = inkA[0] > .5;
   T.accent = make(big, inkA, lightInk ? [1, 0, 0] : [.995, 0, 0], inkA, {});
   T.accent.onA = css(big); T.accent.soft = css([clamp(big[0] + (lightInk ? .07 : -.07)), C * .9, H]); T.accent.dark = lightInk; if (!lightInk) T.accent.raw = [.985, .035, H];        // light on a bright ground is always light, never the colour of dark ink
   T.accent.dim = css([lerp(big[0], inkA[0], .75), C * .35, H]); T.accent.line = css([lerp(big[0], inkA[0], .28), C * .8, H]); T.accent.faint = css([lerp(big[0], inkA[0], .42), C * .7, H]); T.accent.sunk = css([lerp(big[0], inkA[0], .1), C * .95, H]);
-  if (own) { const q = two ? lch(two) : pop(H); if (ratio(fitC(q), big) > 2) Object.assign(T.accent, { a: css(q), raw: q, onA: css(ratio(q, [.17, .03, H]) > 4 ? [.17, .03, H] : [.99, 0, 0]) }); }      // a flat theme has two colours on its strong ground
+  if (own && !O.calm) { const q = two ? lch(two) : pop(H); if (ratio(fitC(q), big) > 2) Object.assign(T.accent, { a: css(q), raw: q, onA: css(ratio(q, [.17, .03, H]) > 4 ? [.17, .03, H] : [.99, 0, 0]) }); }      // a flat theme has two colours on its strong ground
   for (const k in T) { T[k].name = k; T[k].set = T; T[k].face = T[k]; T[k].lit = T[k].a; T[k].onLit = T[k].onA; }
   T.accent.face = T.light; T.accent.lit = T.light.ink; T.accent.onLit = 'rgb(255,255,255)';        // face: the colours on a card, which is white on an accent ground; lit: something switched on, which must differ from both
   for (const k of ['light', 'tint', 'dark']) T[k].a2 = two ? css(readable(lch(two), T[k].gr, lumOf(T[k].gr) < .2 ? 5 : 2.4)) : T[k].a; T.accent.a2 = T.accent.a; T.two = two && lch(two);
@@ -131,7 +131,7 @@ function parse(str) {
     if (/\s/.test(s[i])) { i++; glue = false; continue; }
     let m;
     const rest = s.slice(i), open = i === 0 || /[\s("'“‘\-–—\/]/.test(s[i - 1]);
-    if (m = /^\{([^{}]+)\}/.exec(rest)) { add({ k: 'slot', opts: m[1].split('|') }, glue); i += m[0].length; glue = true; continue; }
+    if (m = /^\{([^{}]+)\}/.exec(rest)) { add({ k: 'slot', opts: m[1].replace(/\*/g, '').split('|') }, glue); i += m[0].length; glue = true; continue; }
     if (m = /^\(\(([^()]+)\)\)/.exec(rest)) { add({ k: 'w', s: m[1].replace(/\s+/g, '\u00a0'), ring: 1 }, glue); i += m[0].length; glue = true; continue; }      // circled by pen
     if (m = /^\[\[([^\[\]]+)\]\]/.exec(rest)) { add({ k: 'w', s: m[1].replace(/\s+/g, '\u00a0'), sel: 1 }, glue); i += m[0].length; glue = true; continue; }      // a cursor draws a selection box around it
     if (m = /^\[([^\[\]]+)\]/.exec(rest)) { const q = /^([a-z0-9:.\/_-]+):(.*)$/i.exec(m[1]), who = FILM.poses?.[m[1]]; add(who ? { k: 'pose', s: '', pose: who } : { k: 'pill', icon: q ? q[1] : null, s: q ? q[2] : m[1] }, glue); i += m[0].length; glue = true; continue; }
@@ -224,6 +224,8 @@ const IN = {
   zoom(w, t, em) { const p = E.expo(seg(t, 0, .42)); set(w.i, { s: 1 + .55 * (1 - p), b: .12 * em * (1 - seg(t, 0, .2)), o: seg(t, 0, .1) }); },
   wave(w, t, em) { set(w.i, { o: t > 0 ? 1 : 0 }); w.letters?.forEach((l, i) => { const u = t - i * .022, p = spring(u, 2.4, .62); set(l, { y: .7 * em * (1 - p), r: 14 * (1 - p), o: seg(u, 0, .09) }); }); },
   glow(w, t, em) { set(w.i, { o: t > 0 ? 1 : 0 }); w.letters?.forEach((l, i) => { const u = t - i * .03, p = E.out(seg(u, 0, .3)); set(l, { y: .12 * em * (1 - p), o: p, b: .05 * em * (1 - p) }); l.style.textShadow = u > 0 && u < 1.1 ? `0 0 ${f2(.35 * em)}px color-mix(in srgb, var(--a) ${f2(90 * (1 - seg(u, .1, 1.1)))}%, transparent)` : ''; }); },
+  /* letter after letter lights up and cools down to its own colour */
+  neon(w, t, em) { set(w.i, { o: t > 0 ? 1 : 0 }); w.letters?.forEach((l, i) => { const u = t - i * .024, hot = E.out(seg(u, 0, .12)) * (1 - E.io(seg(u, .14, .8))), q = 1 - E.out5(seg(u, 0, .42)); set(l, { y: .2 * em * q, r: 5 * q, o: E.out(seg(u, 0, .2)) }); l.style.color = hot > .01 ? `color-mix(in oklch, var(--hot) ${f2(100 * hot)}%, currentcolor)` : ''; l.style.textShadow = hot > .01 ? `0 0 ${f2(.3 * em)}px color-mix(in srgb, var(--hot) ${f2(85 * hot)}%, transparent)` : ''; }); },
   block(w, t, em) { const p = E.expo(seg(t, 0, .2)); w.cover ||= w.el.appendChild(h('span.cover')); const q = E.io(seg(t, .2, .46)); set(w.i, { o: t > .14 ? 1 : 0 }); w.cover.style.clipPath = `inset(0 ${f2(100 * (1 - p))}% 0 ${f2(100 * q)}%)`; w.cover.style.visibility = t > 0 && q < 1 ? '' : 'hidden'; if (t > 0 && t < .5) extraSpeed = Math.max(extraSpeed, 14 * U); },
   /* a figure hops into the line, lands soft, and hops again now and then */
   poseIn(w, t, em, beat) { const p = spring(t, 1.7, .55), u = Math.max(0, t - 1.1), n = Math.floor(u / (beat * 4)), k = u - n * beat * 4, J = beat * 1.1, j = t > 1.1 && k < J ? Math.sin(Math.PI * k / J) : 0, land = t > 1.1 && k >= J ? Math.exp(-9 * (k - J)) * Math.sin(26 * (k - J)) : 0, sq = (t > 0 && t < 1.1 ? (1 - p) * .35 : 0) + .1 * land; set(w.i, { y: -.62 * em * j - 1.1 * em * Math.max(0, 1 - E.out(seg(t, 0, .26))), sx: 1 + sq - .05 * j, sy: 1 - sq + .07 * j + .012 * Math.sin(t * 5), o: seg(t, 0, .06) }); },
@@ -231,7 +233,7 @@ const IN = {
   decode(w, t, em) { set(w.i, { o: t > 0 ? 1 : 0 }); w.letters?.forEach((l, i) => { if (!l.c) { l.c = l.textContent; l.style.width = getComputedStyle(l).width; l.style.textAlign = 'center'; l.style.whiteSpace = 'nowrap'; } const u = t - i * .03, on = u > 0, right = u > .3; const G = /[a-zA-Z0-9]/.test(l.c) && !/[iljtfrI1]/.test(l.c) ? '0<>#&X7KA+=Z' : '/1|:!;'; l.textContent = right || !on ? l.c : G[Math.floor(rand(l.c, i, Math.floor(u * 20)) * G.length)]; l.style.opacity = on ? right ? 1 : .55 : 0; l.style.color = on && !right ? 'var(--a)' : ''; }); },
   snap(w, t) { set(w.i, { o: t >= 0 ? 1 : 0 }); },
 };
-const wantsLetters = fx => fx === 'wave' || fx === 'glow' || fx === 'decode';
+const wantsLetters = fx => fx === 'wave' || fx === 'glow' || fx === 'neon' || fx === 'decode';
 /* one frame of a whole block; out: seconds since the block started to leave (<0: still here) */
 function playText(b, t, fx, em, out = -1, beat = .5) {
   for (const w of b.words) {
@@ -254,7 +256,11 @@ function slot(w, u, beat) {
   [...w.col.children].forEach((c, k) => { c.style.opacity = f2(clamp(1.35 - Math.abs(k - pos) * 1.5)); });
 }
 const slotTime = (b, beat) => Math.max(0, ...b.words.filter(w => w.col).map(w => w.at + .35 + (w.tok.opts.length - 1) * Math.max(beat * 2, .8) + .3));
-const measureSlots = b => { for (const w of b.words) if (w.col) { w.widths = [...w.col.children].map(c => c.getBoundingClientRect().width + 1); w.i.style.width = w.widths[0] + 'px'; } };
+/* a picker is as wide as the word it shows; the lines are broken for its widest word and stay so */
+const measureSlots = b => {
+  if (!b.words.some(w => w.col)) return; const rows = [...b.el.querySelectorAll(':scope>.g')].map(e => { const r = e.getBoundingClientRect(); return [e, r.top + r.height / 2]; }); rows.forEach(([e, y], i) => { if (i && y - rows[i - 1][1] > b.em * .6) e.before(h('br')); }); b.el.style.whiteSpace = 'nowrap';
+  for (const w of b.words) if (w.col) { w.widths = [...w.col.children].map(c => c.getBoundingClientRect().width + 1); w.i.style.width = w.widths[0] + 'px'; }
+};
 /* a line of supporting text used by many scenes */
 function caption(str, c, o = {}) {
   const fx = o.fx || c.film.fx2, b = text(str, { letters: wantsLetters(fx), cls: o.cls || 'cap' });

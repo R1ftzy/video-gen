@@ -93,6 +93,7 @@ K.count = (s, c) => {
       const p0 = E.out5(seg(t, -.05, t1)); aim(c.cam, camera(t, [[-1, { z: 1.12 }], [t1 - .1, { z: 1 }, 1.4]], T));
       for (const d of D) { const p = E.out5(seg(t, -.1 + d.k * .03, dur(d))), e = d.col.firstChild; [...d.col.children].forEach((x, j) => { x.style.transform = `translateY(${f2(-d.R * p)}em)`; x.style.visibility = Math.abs(j - d.R * p) < 1.2 ? '' : 'hidden'; }); if (Math.abs(d.w0 - d.w1) > 1) d.col.style.width = f2(lerp(d.w0, d.w1, clamp(d.R * p - d.R + 1))) + 'px'; if (p < 1) { put.push(e); extraSpeed = Math.max(extraSpeed, Math.abs(d.R * fs * (E.out5(seg(t + 1 / film.fps, -.1 + d.k * .03, dur(d))) - p))); } }
       set(num, { s: .92 + .08 * E.expo(seg(t, 0, .5)) + .035 * Math.exp(-9 * Math.max(0, t - t1)) * (t > t1), o: seg(t, 0, .1) });
+      if (film.fx === 'neon') { const hot = 100 * (1 - E.io(seg(t, t1 - .25, t1 + .7))); num.style.color = `color-mix(in oklch, var(--hot) ${f2(hot)}%, var(--a))`; num.style.textShadow = hot > 1 ? `0 0 ${f2(fs * .2)}px color-mix(in srgb, var(--hot) ${f2(hot * .7)}%, transparent)` : ''; }
       if (rg) rg.children[1].style.strokeDashoffset = f2(len * (1 - Math.min(1, +pct[1] / 100) * p0)); ticks.forEach((e, i) => { const on = i / nT <= p0; e.style.background = on ? c.T.a : c.T.faint; e.style.transform = `scaleY(${f2(1 + 1.1 * Math.exp(-Math.abs(i / nT - p0) * 22) * (p0 < .999))})`; e.style.opacity = f2(seg(t, i * .004, i * .004 + .15)); });
       lab?.play(t);
     },

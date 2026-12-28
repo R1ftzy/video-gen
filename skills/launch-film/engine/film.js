@@ -6,7 +6,7 @@ const DEEP = '#111';
 const LOOKS = {
   studio: { tones: ['light', 'dark', 'accent'], hue: [0, 32, -34, 64], acts: [{ light: 'plain', dark: 'horizon', accent: 'aurora' }, { light: 'glow', dark: 'plain', accent: 'plain' }, { light: 'plain', dark: 'glow', accent: 'silk' }, { light: 'glow', dark: 'silk', accent: 'aurora' }],
     font: 'Geist', wt: 600, wt2: 560, ls: '-.052em', rd: 1, rb: 1, fx: ['blur', 'zoom'], via: ['zoom', 'push', 'blur', 'stairs', 'stack', 'slit', 'mosaic'] },
-  paper: { warm: 1, tones: ['tint', 'accent', 'dark'], hue: [0, 40, -28, 90], acts: [{ tint: 'plain', dark: 'glow', accent: 'plain' }, { tint: 'glow', dark: 'plain', accent: 'aurora' }],
+  paper: { warm: 1, tones: ['tint', 'accent', 'dark'], hue: [0, 40, -28, 90], acts: [{ tint: 'plain', dark: 'glow', accent: 'plain' }, { tint: 'glow', dark: 'plain', accent: 'silk' }],
     font: 'Instrument', wt: 600, wt2: 550, ls: '-.045em', rd: .7, rb: .55, fx: ['rise', 'block'], via: ['stairs', 'push', 'blur', 'slit', 'stack', 'whip'] },
   night: { tones: ['dark', 'light', 'accent'], hue: [0, 38, -42, 72], acts: [{ dark: 'glow', light: 'plain', accent: 'aurora' }, { dark: 'plain', light: 'glow', accent: 'plain' }, { dark: 'horizon', light: 'plain', accent: 'silk' }, { dark: 'silk', light: 'glow', accent: 'aurora' }],
     font: 'Geist', wt: 560, wt2: 520, ls: '-.05em', rd: 1.1, rb: 1.6, fx: ['glow', 'blur'], via: ['blur', 'zoom', 'push', 'slit', 'mosaic', 'stack'] },
@@ -16,6 +16,9 @@ const LOOKS = {
   story: { warm: 1, tones: ['dark', 'tint', 'accent'], hue: [0], acts: [{ dark: 'glow' }, { dark: 'aurora' }, { dark: 'silk' }],
     font: 'Iserif', small: 'Instrument', big: 1.2, rest: .5, wt: 400, wt2: 400, ls: '-.022em', rd: .6, rb: .8, fx: ['blur'], soft: 'fade', via: ['ink', 'tear', 'zoom', 'blur'] },
   mono: { tones: ['light', 'dark', 'accent'], hue: [0], acts: [{}], font: 'Hanken', wt: 700, wt2: 600, ls: '-.055em', rd: .5, rb: .4, fx: ['block', 'rise', 'decode'], via: ['push', 'stairs', 'slit', 'whip'] },
+  /* white, and the colour of the brand that rises from below; a deep and a full version of the same colour; light letters that glow while they arrive; the marked word is heavy and runs into a brighter tone */
+  bloom: { own: (H, C) => ({ calm: 1, light: { bg: [.994, 0, H], ink: [.19, .012, H] }, tint: { bg: [.975, Math.min(C, .012), H], ink: [.19, .012, H] }, dark: H > 15 && H < 125 ? { bg: [.2, Math.min(C * .22, .03), H], card: [.27, Math.min(C * .28, .04), H] } : { bg: [.335, Math.min(C * .52, .085), H], card: [.4, Math.min(C * .55, .09), H] } }), two: ([L, C, H]) => [clamp(L + .1, .7, .86), C, H - 4], tones: ['light', 'dark', 'accent'], hue: [0, 0, 28, -30], acts: [{ light: 'bloom', tint: 'bloom', dark: 'bloom', accent: 'bloom' }], end: 'rings',
+    font: 'Geist', wt: 440, wt2: 440, heavy: 720, ls: '-.048em', rd: 1.05, rb: 1.4, fx: ['neon'], via: ['tide', 'zoom', 'blur', 'push', 'tide', 'slit'] },
   /* flat themes: solid colours, no light and no soft shadows. own: their grounds, from the hue and the strength of the accent; sh: the edge of cards and buttons */
   flat: { own: (H, C) => ({ light: { bg: [.975, .012, H] }, tint: { bg: [.9, Math.min(C, .07), H] }, dark: { bg: [.235, Math.min(C, .075), H], card: [.31, Math.min(C, .09), H] } }), sh: 'none', tones: ['accent', 'light', 'dark'], hue: [0, 46, -50, 130], acts: [{}],
     font: 'Hanken', wt: 800, wt2: 660, ls: '-.055em', rd: 1, rb: 1.3, fx: ['rise', 'zoom', 'block'], via: ['push', 'stairs', 'mosaic', 'slit', 'whip', 'dots'] },
@@ -81,6 +84,10 @@ const VIA = {
     const n = P ? 5 : 9, g = W / n, m = Math.ceil(H / g), far = Math.hypot(W, H); let d = '';
     for (let y = 0; y < m; y++) for (let x = 0; x < n; x++) { const cx = (x + .5) * g, cy = (y + .5) * H / m, w = Math.hypot(cx - v.x, cy - v.y) / far * .42 + .08 * rand(v.b.key, x, y), r = (g / 2 + 1) * E.io(seg(u, -.4 + w, -.14 + w)); if (r > .3) d += `M${f2(cx - r)} ${f2(cy - r)}h${f2(2 * r)}v${f2(2 * r)}h${f2(-2 * r)}z`; }
     b.root.style.clipPath = `path("${d || 'M0 0'}")`; extraSpeed = Math.max(extraSpeed, 16 * U); } },
+  /* the colour of the film rises like water until it fills the frame, and sinks again in the next scene */
+  tide: { pre: .46, post: .62, sound: [[-.42, 'whoosh_long', -19]], draw(u, a, b, v) {
+    const col = b.tn.set.accent.bg, y = u < 0 ? lerp(1, -.8, seg(u, -.46, 0) ** 1.7) : lerp(-.8, 1, 1 - (1 - seg(u, 0, .62)) ** 2.2); v.disc ||= b.root.appendChild(h('div', { style: { position: 'absolute', left: 0, top: 0, width: W, height: H * 1.8, zIndex: 70, background: `linear-gradient(transparent, ${col.replace('rgb(', 'rgba(').replace(')', ',.55)')} 22%, ${col} 44%)` } }));
+    v.disc.style.transform = `translateY(${f2(H * y)}px)`; b.bg.style.opacity = u < 0 ? 0 : 1; set(a.wrap, { y: -H * .06 * E.in(seg(u, -.46, 0)) }); set(b.wrap, { y: H * .05 * (1 - E.out5(seg(u, .05, .62))), o: u < 0 ? 0 : 1 }); } },
   /* a fast pan that is cut in the middle */
   whip: { pre: .18, post: 0, tail: .5, sound: [[-.14, 'whoosh2', -15]], draw(u, a, b, v) {
     const [x, y] = v.dir, p = E.in(seg(u, -.18, 0)), q = 1 - E.expo(seg(u, 0, .5)); if (u < 0) { b.root.style.visibility = 'hidden'; set(a.wrap, { x: -x * W * .5 * p, y: -y * H * .5 * p }); } else set(b.wrap, { x: x * W * .42 * q, y: y * H * .42 * q }); } },
@@ -106,10 +113,10 @@ function compile() {
   const B = FILM.brief, [w, hh] = FILM.size; W = w; H = hh; U = Math.min(W, H) / 1080; P = H > W * 1.05;
   document.documentElement.style.fontSize = 10 * U + 'px';
   const stage = document.getElementById('film'), look = { ...LOOKS[FILM.look], ...(B.type === 'Serif' ? { font: 'Iserif', small: 'Instrument', big: 1.2, wt: 400, wt2: 400, ls: '-.022em' } : B.type ? { font: B.type, small: 0, big: 1 } : {}) }, seed = FILM.seed, warm = look.warm || B.warm, home = rgb2lch(hex2rgb(B.accent));
-  const ton = (a, two) => tones(a, warm, two, look.own); TONES = ton(B.accent, B.accent2); stage.classList.toggle('duo', !!B.accent2); stage.classList.toggle('flat', !!look.sh);
+  const ton = (a, two) => tones(a, warm, two, look.own); const two = B.accent2 || look.two?.(home); TONES = ton(B.accent, two); stage.classList.toggle('duo', !!two); stage.classList.toggle('heavy', !!look.heavy); stage.classList.toggle('flat', !!look.sh);
   film = { look, seed, beat: FILM.beat, fps: FILM.fps, scenes: [], vias: [], brief: B, mem: {}, stage };
   film.fx = B.fx || look.fx[Math.floor(rand(seed, 'fx') * look.fx.length)]; film.fx2 = film.fx === 'rise' ? 'rise' : 'blur';
-  for (const [k, v] of Object.entries({ '--font': FILM.font || look.font, '--small': FILM.font || look.small || look.font, '--wt': look.wt, '--wt2': look.wt2, '--ls': look.ls, '--rd': look.rd, '--rb': look.rb, '--sh': look.sh || 'none' })) stage.style.setProperty(k, v);
+  for (const [k, v] of Object.entries({ '--font': FILM.font || look.font, '--small': FILM.font || look.small || look.font, '--wt': look.wt, '--wt2': look.wt2, '--heavy': look.heavy || look.wt, '--ls': look.ls, '--rd': look.rd, '--rb': look.rb, '--sh': look.sh || 'none' })) stage.style.setProperty(k, v);
   const specs = B.scenes, n = specs.length, seen = {}; const many = specs.filter(s => 'chapter' in s).length > 1; let run = 0, prev = null, act = 0, set_ = TONES, chapters = 0;
   specs.forEach((s, i) => {
     const kind = kindOf(s);
@@ -117,7 +124,7 @@ function compile() {
     if (kind === 'chapter') { act = ++chapters; const dH = hueOf(home[2], many ? look.hue[act % look.hue.length] : 0); set_ = s.accent ? ton(s.accent) : dH ? ton([home[0], home[1], home[2] + dH], TONES.two && [TONES.two[0], TONES.two[1], TONES.two[2] + dH]) : TONES; }
     else if (kind === 'logo' || kind === 'recap') { act = 0; set_ = TONES; }                    // the end belongs to the brand
     const id = hash(JSON.stringify(s)), key = `${seed}-${id}${seen[id] = (seen[id] || 0) + 1}`, [base, alt, third] = look.tones; let tone = s.tone;   // the key comes from the scene itself: other scenes can come and go
-    if (!tone) { tone = i === 0 ? base : kind === 'chapter' ? (chapters % 2 && prev !== 'accent' ? 'accent' : prev === alt ? base : alt) : kind === 'logo' ? (prev === alt ? base : alt) : /^(versus|switch)$/.test(kind) ? base : run >= 2 ? (prev === alt ? base : rand(key, 'tone') < .35 && kind === 'say' ? third : alt) : prev === base ? base : prev === alt && run < 2 && rand(key, 'stay') < .3 ? alt : base; }
+    if (!tone) { tone = i === 0 ? base : kind === 'chapter' ? (chapters % 2 && prev !== 'accent' ? 'accent' : prev === alt ? base : alt) : kind === 'logo' ? (prev === alt ? base : alt) : kind === 'mask' ? 'dark' : /^(versus|switch)$/.test(kind) ? base : run >= 2 ? (prev === alt ? base : rand(key, 'tone') < .35 && kind === 'say' ? third : alt) : prev === base ? base : prev === alt && run < 2 && rand(key, 'stay') < .3 ? alt : base; }
     run = tone === prev ? run + 1 : 1; prev = tone;
     const T = set_[tone], root = h('section.scene', { style: toneVars(T) });
     const bg = h('div.bg'), wrap = h('div.wrap'), cam = h('div.cam', { style: { width: W, height: H } }), picks = {}; wrap.append(cam); root.append(bg, wrap); stage.append(root);
@@ -133,7 +140,7 @@ function compile() {
         const t = fillIn(at); return j => c.v0 + t[j] - .1;
       } };
     if (kind !== 'say' && !(kind === 'chapter' && !s.sub) && !(kind === 'count' && !/%/.test(s.count))) bg.dataset.low = 1;
-    const wn = kind === 'picture' && (FILM.pictures[i] || []).length < 2 ? 'plain' : s.world || B.world && tone === base && B.world || look.acts[act % look.acts.length][tone] || 'plain', paint = (WORLD[wn] || WORLD.plain)(bg, T, key);
+    const wn = kind === 'picture' && (FILM.pictures[i] || []).length < 2 ? 'plain' : s.world || B.world && tone === base && B.world || kind === 'logo' && look.end || look.acts[act % look.acts.length][tone] || 'plain', paint = (WORLD[wn] || WORLD.plain)(bg, T, key);
     let sc; HEAR = c.vo ? { v: c.vo, t0: c.v0, k: 0, alone: ['say', 'chapter', 'versus', 'quote', 'chart'].includes(kind) ? 1 : ['list', 'cards', 'flow', 'layers', 'timeline', 'race', 'form', 'table', 'bill', 'posts', 'keys'].includes(kind) ? 2 : 0 } : null; const aside = s.friend && !['picture', 'clip', 'talk', 'split'].includes(kind) ? (P ? [W, H * .74] : [W * .8, H]) : null;      // the scene makes room for the figure beside it
     try { sc = aside ? beside(K[kind], s, c, aside) : K[kind](s, c); } catch (e) { throw Error(`scene ${i + 1} (${kind}): ${e.message}`); }
     film.scenes.push(Object.assign(sc, { i, kind, spec: s, root, bg, wrap, cam, tn: T, tone, act, paint, key, picks, wn, vo: c.vo, v0: c.v0 })); HEAR = null;
