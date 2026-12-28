@@ -268,7 +268,7 @@ Flat scenes are the standard, and they are right for most films. Blender works o
 ]}
 ```
 
-<img src="images/places.jpg" width="100%" alt="Ten places from Blender with flat words, cards and charts in front of them: sea, sunset, mountains, forest, winter, night, city, desk, gallery and stage">
+<img src="images/places.jpg" width="100%" alt="Ten places from Blender, with flat words, cards, charts, code and a logo in front of them: sea, sunset, mountains, forest, winter, night, city, desk, gallery and stage">
 
 | `world` | The place |
 |---|---|
