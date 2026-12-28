@@ -448,13 +448,13 @@ def chosen(text, n):
     return sorted({k for m in re.finditer(r"(\d+)(?:-(\d+))?", text) for k in range(max(1, int(m[1])) - 1, min(n, int(m[2] or m[1])))}) or die(f"the film has {n} scenes")
 
 
-def audit(s):
+def audit(s, least=1.9):
     """what the page finds wrong, and what the eye sees: words that do not stand out from what is really behind them"""
     bad = s.page.evaluate("audit()"); at = None
     for q in s.page.evaluate("film.words"):
         if at != q["t"]: at = q["t"]; im = LIN[np.asarray(Image.open(io.BytesIO(s.shot(at))).convert("RGB"))] @ np.float32([.2126, .7152, .0722])
         x0, y0, x1, y1 = (max(0, round(v * im.shape[1])) for v in q["box"]); p = im[y0:y1, x0:x1]; c = float(LIN[np.clip(q["rgb"], 0, 255)] @ [.2126, .7152, .0722])
-        if p.size > 11 and np.percentile((np.maximum(p, c) + .05) / (np.minimum(p, c) + .05), 70) < 1.9: bad.append(f'{q["of"]} is hard to see: its colour is close to what is behind it')
+        if p.size > 11 and np.percentile((np.maximum(p, c) + .05) / (np.minimum(p, c) + .05), 70) < least: bad.append(f'{q["of"]} is hard to see: its colour is close to what is behind it')
     return bad
 
 

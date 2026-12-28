@@ -103,6 +103,11 @@ def run(L):
             L.Image.new("RGB", (64, 36), c).save(g / f"{c}.png"); q = {"src": f"/p/{c}.png", "depth": f"/p/{c}.png", "w": 64, "h": 36}; story["brief"]["scenes"][:2] = [{"picture": "x"}, {"picture": "y"}]; story["pictures"] = {0: [q], 1: [q]}; story["images"] = [q["src"]]
             with L.sync_playwright() as pw: s = L.Stage(pw, story, g, .1); end += [s.info["scenes"][-1]["tone"], px(s.info["scenes"][-1]["end"] - .1).std() > 5]; s.b.close()
         assert end == ["light", True, "dark", True], end; ok("a story ends on its last picture, with words that can be read")
+        for c in ("white", "#8fdcea", "#f2c14e", "#101820"):                   # also a marked word in the colour of the picture
+            L.Image.new("RGB", (64, 36), c).save(g / "black.png"); story["brief"]["scenes"][0] = {"picture": "x", "say": "Know before you *swim*", "place": "center"}
+            with L.sync_playwright() as pw: s = L.Stage(pw, story, g, .1); bad = [x for x in L.audit(s, 3) if "scene 1" in x]; s.b.close()
+            assert not bad, (c, bad)
+        ok("words on a picture can be read on every colour")
         # 4 feelings follow the words
         import feel
         S = [{"start": i * 6.0, "end": i * 6.0 + 6} for i in range(5)]; got = feel.feelings([{"say": "Once there was a lighthouse"}, {"say": "Then a storm came and it was dark", "feel": "dark"}, {"say": "more"}, {"say": "And hope", "feel": "hope"}, {"logo": "end"}], S); assert "dark" in str(got) and "hope" in str(got), got; ok("music follows the feelings")
