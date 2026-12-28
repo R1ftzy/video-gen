@@ -123,6 +123,15 @@ function land(box, T, key, name, kind) {
     if (dots) { dq.clearRect(0, 0, W, H); if (t < 2.4) { const R0 = Math.hypot(W, H) * .62 * E.out(seg(t, .05, 1.9)), w = W * .13, k = 1 - seg(t, 1.1, 2.4); dq.beginPath(); for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const X = (x + .5) * g, Y = (y + .5) * g, d = Math.hypot(X - W / 2, (Y - H * .46) * 1.35), e = Math.exp(-(((d - R0) / w) ** 2)) * k * (.35 + .9 * Math.sin(x * .33 + Math.sin(y * .21 + t * 2) * 2.2 + t * 3) ** 2), r = g * .5 * clamp(e); if (r > .6 * U) { dq.moveTo(X + r, Y); dq.arc(X, Y, r, 0, TAU); } } dq.fill(); } }
   };
 }
+/* a place that Blender has drawn, for a film with "real". Behind cards and windows it is far out of focus; behind words it is sharp, under a veil that is strongest in the middle */
+function place3(box, T, i, shot, veil, kind) {
+  const low = !!box.dataset.low && !/^(logo|model)$/.test(kind), cv = h('canvas', { style: { left: 0, top: 0, width: W, height: H } }), g = cv.getContext('2d'), q = () => FILM.blends?.[shot], load = reel(q), ink = T.dark ? '6,9,16' : '255,255,255';
+  box.append(cv, kind === 'model' ? topShade() : h('div', { style: { inset: 0, background: low ? `rgba(${ink},${veil})` : `radial-gradient(ellipse 78% 72% at 50% 48%, rgba(${ink},${veil}), rgba(${ink},${f2(veil * .3)}))` } }));
+  return t => {
+    const b = q(), s = film.scenes[i]; if (!b) return; const k = clamp(picNo(t + s.t0 - s.roll, b.fps), 0, b.n - 1); if (film.dry) { film.dry.push([shot, k]); return; }
+    const [w, hh] = low ? [Math.round(W / 6), Math.round(H / 6)] : [b.w, b.h], e = low ? .05 : 0; if (cv.width !== w) { cv.width = w; cv.height = hh; if (low) g.filter = `blur(${f2(5 * U)}px)`; } return load(k).then(p => g.drawImage(p, -e * w, -e * hh, (1 + 2 * e) * w, (1 + 2 * e) * hh));
+  };
+}
 /* one small WebGL picture for all shader backgrounds; soft pictures do not need full size */
 let GLS;
 function shade(box, T, key, body, fn = '') {

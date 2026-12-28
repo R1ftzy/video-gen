@@ -406,15 +406,8 @@ K.clip = (s, c) => {
   return { need: q.n / q.fps + .05, words: s.say ? countWords(s.say) : 0, energy: 1.4, in: card ? fr : null, out: card ? fr : null, notes: (s.say && readTime(countWords(s.say)) > q.n / q.fps + .4) ? ['the clip is too short for its words'] : [], cues: [], draw(t, T) { aim(c.cam, camera(t, [[-1, { z: 1 }]], T, { drift: card ? .04 : .06 })); if (card) { const p = spring(t + .05, 1.1, .92); set(fr, { p: 2000 * U, y: H * .3 * (1 - p), rx: 18 * (1 - p), s: .93 + .07 * p, o: seg(t, 0, .1) }); } cap?.play(t); low?.play(t); const k = clamp(picNo(t, q.fps), 0, q.n - 1); return load(k).then(b => g.drawImage(b, 0, 0, q.w, q.h)); } };
 };
 
-/* ---- a thing in a real place, for a film that has "real": the page says what it is, when each word comes and in which colours; blend.py draws the frames ---- */
-K.blender = (s, c) => {
-  const v = s.blender, B = FILM.brief, T = c.T, kind = /\.(glb|gltf|obj|stl|ply|fbx|usdz)$/i.test(v) ? 'model' : v === 'logo' ? 'logo' : FILM.shots[v] ? 'device' : 'title', cap = topline(c, s.say), cv = h('canvas', { style: { left: 0, top: 0, width: '100%', height: '100%' } }), g = cv.getContext('2d'), load = reel(() => FILM.blends[c.i]);
-  c.bg.append(cv); if (cap && !/^(studio|stage)$/.test(s.set || B.real.set)) { c.bg.append(topShade()); onPicture(cap.el); }
-  const parts = kind === 'title' ? plain(v).split(/\s+/) : [''], soon = i => c.lead + .1 + i * .2, said = c.cue(parts, soon), cue = said.guess ? soon : said, at = parts.map((_, i) => Math.max(.02, cue(i))), last = at[at.length - 1], rgb = q => /(\d+),\s*(\d+),\s*(\d+)/.exec(q).slice(1).map(x => x / 255), material = s.material || B.real.material || (kind === 'title' ? 'chrome' : 'plastic');
-  return { need: Math.max(last + 1.6, kind === 'title' ? 0 : 3.8, cap ? readTime(cap.n) : 0), words: cap ? cap.n : 0, energy: 1.8, heavy: 1, settle: () => last + 1.1, cues: kind === 'title' ? at.map(t => [t + .08, 'thud', -15]) : [[c.lead, 'whoosh3', -18], [c.lead + .5, 'glass', -22]],
-    job: secs => ({ kind, secs, material, at, text: kind === 'title' ? v : '', font: FILM.font ? 'Own' : film.look.font, colours: { ground: rgb(T.bg), ink: rgb(T.ink), a: rgb(T.a), a2: B.accent2 ? rgb(T.a2) : null }, room: cap ? [.78, .5] : [.8, .64], up: cap ? -.1 : 0 }),
-    draw(t) { cap?.play(t); const q = FILM.blends?.[c.i]; if (!q) return; const k = clamp(picNo(t, q.fps), 0, q.n - 1); if (film.dry) { film.dry.push([c.i, k]); return; } if (cv.width !== q.w) { cv.width = q.w; cv.height = q.h; } return load(k).then(b => g.drawImage(b, 0, 0, q.w, q.h)); } };
-};
+/* ---- the user's own 3D file in a place of Blender, for a film that has "real" ---- */
+K.model = (s, c) => { const cap = topline(c, s.say); if (cap) onPicture(cap.el); return { need: Math.max(3.8, cap ? readTime(cap.n) : 0), words: cap ? cap.n : 0, energy: 1.8, settle: () => c.lead + 1.5, cues: [[c.lead, 'whoosh3', -18], [c.lead + .5, 'glass', -22]], draw(t) { cap?.play(t); } }; };
 
 /* ---- end card: name, one line, one action, then stillness ---- */
 K.logo = (s, c) => {

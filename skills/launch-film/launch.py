@@ -14,7 +14,7 @@
   launch.py strip acme 12.4           twelve frames around second 12.4, to look at one move
   launch.py gpu                       what an NVIDIA card does here; it is tried again
 """
-import argparse, atexit, base64, difflib, hashlib, io, json, math, mimetypes, os, platform, queue, re, shutil, subprocess, sys, tempfile, time, unicodedata, urllib.request
+import argparse, atexit, base64, difflib, hashlib, io, json, math, mimetypes, os, platform, queue, re, shutil, subprocess, sys, tempfile, time, urllib.request
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import unquote, urlparse
@@ -53,8 +53,10 @@ MOVES = "push pull left right up down orbit still draw".split()
 AIRS = "snow rain dust embers fireflies leaves petals bubbles stars fog oldfilm none".split()
 SOLIDS = (".glb", ".gltf", ".obj", ".stl", ".ply", ".fbx", ".usdz")          # 3D files that Blender reads
 ANY = "tone world via fx hold vo corner friend side feel".split()
-REAL = {"set": "studio stage gallery marble desk sunset day night snow", "material": "clay plastic paper wax glass chrome gold brushed neon concrete wood oak planks asphalt plaster leather denim steel rust sand brick", "floor": "paper gloss mirror marble wet water snow concrete wood oak planks asphalt plaster leather denim steel rust sand brick", "sky": "room loft day sunset dawn overcast night city street", "air": "dust embers snow confetti bubbles none", "grade": "none clean film teal warm cold vivid bleach noir", "beams": "top window none", "quality": "fast good best"}      # the realism kit: words
-REAL01 = {"haze": 1, "wear": 1, "blur": 1, "key": 4, "power": 4}                  # and numbers, from 0 to this
+SETS = {"sea": ("dark", .3), "sunset": ("dark", .3), "mountains": ("dark", .34), "forest": ("dark", .42), "winter": ("light", .5), "night": ("dark", .2), "city": ("dark", .3), "desk": ("dark", .42), "gallery": ("dark", .4), "stage": ("dark", 0)}      # places that Blender draws: the tone of the words on them, and how strong the veil behind the words is
+FLOOR = ["city", "desk", "gallery", "stage"]                               # the places where a 3D file of the user can stand
+REAL = {"air": "dust embers snow confetti bubbles none", "grade": "none clean film teal warm cold vivid bleach noir", "quality": "fast good best"}      # what a film may change in all its places: words
+REAL01 = {"haze": 1, "blur": 1, "key": 4, "power": 4}                       # and numbers, from 0 to this
 FEELS = "calm wonder sad dark hope triumph still".split()                                      # every scene takes these
 KINDS = {                                                                   # kind: (what its value is, its other fields, its styles)
     "picture": ("either", "say name role move air take place live spot behind", ""),
@@ -64,7 +66,7 @@ KINDS = {                                                                   # ki
     "timeline": ("list", "say", ""), "race": ("numbers", "say unit", ""), "form": ("list", "say button", ""), "table": ("list", "say", ""), "doc": ("words", "title from", ""), "keys": ("list", "say", ""), "bill": ("numbers", "say unit per now", ""),
     "logos": ("list", "say", ""), "posts": ("list", "say", ""), "compare": ("list", "say", ""), "collage": ("either", "say print", "disc strip rays"), "mask": ("words", "say text img", ""), "pin": ("list", "say", ""), "stick": ("list", "say set", ""),
     "hub": ("list", "say", ""), "versus": ("list", "", "replace both"), "switch": ("words", "say", ""), "chat": ("list", "say", ""), "code": ("list", "say title", ""), "wall": ("list", "say", "tilt tunnel"), "clip": ("words", "say from to secs frame sound", ""),
-    "blender": ("words", "say play " + " ".join([*REAL, *REAL01]), ""), "logo": ("words", "cta url", ""), "chapter": ("words", "sub accent", BIG), "flow": ("list", "say", ""), "layers": ("list", "say", ""), "globe": ("list", "say", ""), "feature": ("words", "text art img", ""),
+    "model": ("words", "say play", ""), "logo": ("words", "cta url", ""), "chapter": ("words", "sub accent", BIG), "flow": ("list", "say", ""), "layers": ("list", "say", ""), "globe": ("list", "say", ""), "feature": ("words", "text art img", ""),
     "quote": ("words", "by role img", ""), "recap": ("true", "say", ""), "talk": ("true", "say name role", "full card"), "split": ("list", "", "")}
 
 
@@ -97,6 +99,7 @@ def acts(lines):
 
 
 text = lambda x: isinstance(x, str) and x.strip()
+def worlds(B, s): return WORLDS + own_ground(s) + (list(SETS) if "real" in B or s.get("world") in SETS else [])      # faults() has its own words for a place without "real"
 def own_ground(s): x = s.get("world"); return [x] if text(x) and re.search(r"^(draw|search):\s*\S|\.(jpe?g|png|webp)$", x, re.I) else []      # a picture as the ground
 SHAPES = {                                                                  # what a list must look like; each gives the fault in words, or nothing
     "cards": lambda v: any(isinstance(x, dict) and (set(x) - {"title", "text", "icon", "img", "accent"} or "accent" in x and not re.fullmatch(r"#[0-9a-fA-F]{6}", str(x["accent"]))) for x in v) and 'every card is "icon:Text", or {"title": "", "text": "", "icon": "", "img": "", "accent": "#17A34A"}',
@@ -112,11 +115,6 @@ SHAPES = {                                                                  # wh
 TYPES = {**dict.fromkeys("say sub label title by role name cta url button tag text unit per behind vo img art with click zoom accent value place frame side".split(), ((str, int, float), "text")), "take": (int, "a whole number"), "pace": ((int, float), "a number"), "then": (list, "a list: [...]"), "x": (list, "a list: [...]"), "notes": (dict, 'an object such as {"1988": "352"}')}
 
 
-def not_solid(words, own):
-    """a letter that cannot become a 3D letter: Blender does not join or stack letters, and our fonts are Latin and Cyrillic"""
-    return next((c for c in unicodedata.normalize("NFC", words) if unicodedata.category(c) in ("Mn", "Mc") or unicodedata.bidirectional(c) in ("R", "AL") or not own and c.isalpha() and not unicodedata.name(c, "").startswith(("LATIN", "CYRILLIC"))), None)
-
-
 def plan(name):
     """the rules and the skeleton of one kind of film"""
     P = {m[1]: (m[2].strip(), json.loads(m[3])) for m in re.finditer(r"^## (\S+)\n(.*?)```json\n(.*?)```", (HERE / "references/formats.md").read_text(), re.S | re.M)}
@@ -130,13 +128,14 @@ def faults(B):
         if got is None or str(got) in right: return
         near = difflib.get_close_matches(str(got), right, 1, .6); out.append(f'{where}: {what} "{got}"' + (f', did you mean "{near[0]}"?' if near else f'. Known: {", ".join(right)}' if right else " is not possible here"))
     for k in B: one("brief", "unknown field", k, TOP)
-    for ks, t, what in (("name url icon logo font voice music style size look type world fx", str, "text"), ("fps seed", int, "a whole number"), ("bpm speed", (int, float), "a number"), ("cast", dict, 'an object such as {"Mira": "a young engineer, short black hair, a yellow raincoat"}'), ("said", dict, 'an object such as {"Weespy": "wee spy"}'), ("real", dict, 'an object such as {"set": "sunset", "grade": "film"}'), ("scenes", list, "a list of scenes")):
+    for ks, t, what in (("name url icon logo font voice music style size look type world fx", str, "text"), ("fps seed", int, "a whole number"), ("bpm speed", (int, float), "a number"), ("cast", dict, 'an object such as {"Mira": "a young engineer, short black hair, a yellow raincoat"}'), ("said", dict, 'an object such as {"Weespy": "wee spy"}'), ("real", dict, 'an object such as {"grade": "film"}'), ("scenes", list, "a list of scenes")):
         out += [f'brief: "{k}" must be {what}' for k in ks.split() if B.get(k) is not None and (not isinstance(B[k], t) or isinstance(B[k], bool))]
     if out: return out                                                      # what follows trusts these types
     for q in B.get("real") or {}: one('"real"', "unknown field", q, [*REAL, *REAL01])
-    out += real_faults('"real"', B.get("real") or {}); one("brief", "unknown look", B.get("look"), LOOKS + ASKED + ["auto"]); one("brief", "unknown size", B.get("size"), list(SIZES)); one("brief", "unknown type", B.get("type"), FONTS); one("brief", "unknown world", B.get("world"), WORLDS + own_ground(B)); one("brief", "unknown fx", B.get("fx"), FXS)
+    out += real_faults('"real"', B.get("real") or {}); one("brief", "unknown look", B.get("look"), LOOKS + ASKED + ["auto"]); one("brief", "unknown size", B.get("size"), list(SIZES)); one("brief", "unknown type", B.get("type"), FONTS); one("brief", "unknown world", B.get("world"), worlds(B, B)); one("brief", "unknown fx", B.get("fx"), FXS)
     out += [f'said: the sound of "{x}" must be text' for x, v in (B.get("said") or {}).items() if not isinstance(v, str)]
     out += [f'cast: "{x}" must begin with a capital letter' for x in B.get("cast") or {} if not re.fullmatch(r"[A-Z][A-Za-z0-9]*", x)]
+    if "real" not in B and (no := [x for s in [B, *(B.get("scenes") or [])] if isinstance(s, dict) for x in ("model", s.get("world")) if x in SETS or x == "model" and x in s]): out.append(f'"{no[0]}" is drawn by Blender, only for a realistic film. Flat grounds do more for all other films: "plain", "bloom", "hills". If the user asked for a realistic film, write "real": {{}} at the top of the brief')
     if left := [f"{w}: write {m[0]}" for w, q in [("brief", {k: v for k, v in B.items() if k != "scenes"}), *((f"scene {i}", s) for i, s in enumerate(B.get("scenes") or [], 1))] for m in [re.search(r"<<.*?>>", json.dumps(q, ensure_ascii=False))] if m]: return left + ["(only the first open place of each scene is listed)"]
     if not isinstance(B.get("scenes"), list) or not B["scenes"]: return out + ['the brief has no "scenes": [...]']
     for i, s in enumerate(B["scenes"], 1):
@@ -155,7 +154,7 @@ def faults(B):
         for q in ("from", "to", "secs") if k == "clip" else ():
             try: q in s and seconds(s[q])
             except ValueError as e: out.append(f'{w}: "{q}": {e}')
-        one(w, "unknown tone", s.get("tone"), ["light", "tint", "dark", "accent"]); one(w, "unknown world", s.get("world"), WORLDS + own_ground(s)); one(w, "unknown via", s.get("via"), VIAS); one(w, "unknown fx", s.get("fx"), FXS)
+        one(w, "unknown tone", s.get("tone"), ["light", "tint", "dark", "accent"]); one(w, "unknown world", s.get("world"), worlds(B, s)); one(w, "unknown via", s.get("via"), VIAS); one(w, "unknown fx", s.get("fx"), FXS)
         one(w, "unknown place", s.get("place"), ["center"]); one(w, "unknown side", s.get("side"), ["left", "right"]); one(w, "unknown frame", s.get("frame"), ["card"] if k == "clip" else ["phone", "browser"])
         one(w, "unknown feel", s.get("feel"), FEELS); one(w, "unknown move", s.get("move"), MOVES); [one(w, "unknown air", x, AIRS) for x in (s["air"] if isinstance(s.get("air"), list) else [s.get("air")])]
         if s.get("friend") and str(s["friend"]).split(":")[0] not in (B.get("cast") or {}): out.append(f'{w}: "friend" needs a name from "cast", for example "Mira: waves hello"')
@@ -165,9 +164,9 @@ def faults(B):
         if styles: one(w, "unknown style", s.get("style"), styles.split())
         if k == "stick": one(w, "unknown set", s.get("set"), PLACES)
         if k == "chart" and not wrong: out += [f"{w}: {x}" for x in chart_faults(v, s)]
-        if k == "blender" and text(v) and not re.search(r"\.\w{2,5}$", v) and (c := not_solid(v, B.get("font"))): out.append(f'{w}: "{c}" cannot be a 3D letter. Write this line with "say"')
-        if k == "blender": out += real_faults(w, s); v == "logo" and not B.get("logo") and out.append(f'{w}: "logo" needs "logo" (a file) at the top of the brief'); "real" not in B and out.append(f'{w}: "blender" is only for a realistic film. Flat motion graphics do this better: "say", "beat", "cards", "chart", "screen", "logo". If the user asked for a realistic film, write "real": {{}} at the top of the brief')
-        if k == "split" and isinstance(v, list) and (no := [x for x in ("clip", "picture", "collage", "recap", "blender", "vo") if any(isinstance(q, dict) and x in q for q in v)]): out.append(f'{w}: "{no[0]}" cannot be inside a half. ' + ('Write "vo" beside "split"' if no[0] == "vo" else "Use it in a scene of its own"))
+        if k == "model" and not wrong and not v.lower().endswith(SOLIDS): out.append(f'{w}: "model" shows your own 3D file: {" ".join(SOLIDS)}')
+        if k == "model" and s.get("world") in SETS: one(w, "no floor for a figure in", s["world"], FLOOR)
+        if k == "split" and isinstance(v, list) and (no := [x for x in ("clip", "picture", "collage", "recap", "model", "vo") if any(isinstance(q, dict) and x in q for q in v)]): out.append(f'{w}: "{no[0]}" cannot be inside a half. ' + ('Write "vo" beside "split"' if no[0] == "vo" else "Use it in a scene of its own"))
         elif k == "split" and isinstance(v, list): out += [f"{w}: needs exactly two scenes"] if len(v) != 2 else [x.replace("scene 1", f"{w}, {n} half", 1) for q, n in zip(v, ("first", "second")) for x in faults({"scenes": [q]})]
         if not isinstance(s.get("hold", 0), (int, float)): out.append(f'{w}: "hold" is a number of seconds')
     return out
@@ -299,10 +298,7 @@ def load(d, a):
     B["scenes"] = [s for s in B["scenes"] if s]
     for i, s in enumerate(B["scenes"]):
         if "clip" in s: clips[i] = footage(d, s, W, H, min(fps, 30))
-        if isinstance(q := s.get("blender"), str):
-            if q.lower().endswith(SOLIDS): (d / q).is_file() or die(f'no 3D file "{q}" in {d}/. Put the file there')
-            elif q == "home" and W < H and "phone" in site["shots"]: s["blender"] = "phone"; picture("phone")
-            elif q != "logo": picture(q, re.search(r"\.(png|jpe?g|webp)$", q, re.I) is not None)
+        if isinstance(q := s.get("model"), str) and not (d / q).is_file(): die(f'no 3D file "{q}" in {d}/. Put the file there')
         if "pin" in s and "home" in site["shots"]: picture("home")
         if s.get("screen") == "home" and W < H and "phone" in site["shots"]: s["screen"] = "phone"
         for h in [s, *s.get("split", [])]:
@@ -317,7 +313,7 @@ def load(d, a):
         if "picture" in s: pics[i] = [{**{k: v for k, v in q.items() if k not in ("file", "depth", "raw", "live")}, "src": "/p/" + q["file"], "depth": q.get("depth") and "/p/" + q["depth"], **({"mask": "/p/" + q["mask"]} if q.get("mask") else {}), **({"frames": {**m, "dir": "/p/" + m["dir"]}} if s.get("live") and (m := q.get("live", {}).get(moves(s))) else {}), **({"label": x.partition("|")[2]} if "|" in x else {}), **({"drawn": 1} if "raw" in q else {})} for x in names(s["picture"]) for q in [shown[("full", x.partition("|")[0].strip(), s.get("take", 1))]]]; images.extend(q["src"] for q in pics[i])
     if any(q.get("credit") for v in pics.values() for q in v): [q.setdefault("credit", "Drawing") for v in pics.values() for q in v if q.get("drawn")]          # among photos, a drawing says that it is one
     if look == "field": B.setdefault("world", "hills")
-    lands = {x: f"/engine/grounds/{x}.webp" if x in LANDS else "/p/" + shown[("full", x, 1)]["file"] for x in {B.get("world"), *(s.get("world") for s in B["scenes"])} if x in LANDS or x and x not in WORLDS}; images.extend(lands.values())
+    lands = {x: f"/engine/grounds/{x}.webp" if x in LANDS else "/p/" + shown[("full", x, 1)]["file"] for x in {B.get("world"), *(s.get("world") for s in B["scenes"])} if x in LANDS or x and x not in WORLDS and x not in SETS}; images.extend(lands.values())
     if B.get("logo"):
         if not (d / B["logo"]).is_file(): die(f'no logo file {d / B["logo"]}')
         icons[B["logo"]] = "/p/" + B["logo"]; images.append(icons[B["logo"]])
@@ -327,7 +323,7 @@ def load(d, a):
         font = "Own"
     import score
     voice = {i: own[id(s)] for i, s in enumerate(B["scenes"]) if id(s) in own}; tune = score.tune(B.get("music", "auto"), look, seed, B.get("bpm"), d, bool(voice))
-    return {"brief": B, "size": [W, H], "fps": fps, "look": look, "seed": seed, "beat": tune["beat"], "icons": icons, "images": images, "shots": shots, "clips": clips, "pictures": pics, "cuts": cuts, "acts": {i: acts(s["stick"]) for i, s in enumerate(B["scenes"]) if "stick" in s}, "lands": lands, "poses": poses, "voice": voice, "font": font, "fontFile": B.get("font")}, tune
+    return {"brief": B, "size": [W, H], "fps": fps, "look": look, "seed": seed, "beat": tune["beat"], "icons": icons, "images": images, "shots": shots, "clips": clips, "pictures": pics, "cuts": cuts, "acts": {i: acts(s["stick"]) for i, s in enumerate(B["scenes"]) if "stick" in s}, "lands": lands, "sets": SETS if "real" in B else {}, "poses": poses, "voice": voice, "font": font, "fontFile": B.get("font")}, tune
 
 
 def search(d, s, tall):
@@ -426,32 +422,32 @@ def gpu(kind):
     for what, on, way in (("3D and pictures", "gl" in q, f'{q.get("gl")}, {q.get("ms", [0])[0]} ms for a frame, the processor needs {q.get("ms", [0])[-1]}'), ("video files", "nvenc" in q, "NVENC"), ("drawing", ready, "CUDA"), ("Blender", True, "OptiX or CUDA")): print(f"  {what:16}", f"on the card ({way})" if on else "not ready. Run once: draw.py --setup" if what == "drawing" else "on the processor")
 
 
-BLENDER = None                                                              # the process that draws the Blender scenes of a film
+BLENDER = None                                                              # the process that draws the places of a film
 def blender(s, film, d, quick=True):
-    """The page says what each Blender scene holds, how long it is and in which colours; blend.py draws the frames into a folder
-    whose name says all of that. quick: a sheet or a draft gets small pictures. Returns the jobs that are not drawn yet."""
-    W, H = film["size"]; out, todo = {}, []; own = b"".join((HERE / f).read_bytes() for f in ("blend.py", "engine/real.py", "engine/grade.py")); fonts = {}; [fonts.setdefault(m[1], HERE / "engine" / m[2]) for m in re.finditer(r"font-family:(\w+);src:url\(([^)]+)\)(?!;font-style:italic)", (HERE / "engine/film.html").read_text(encoding="utf-8"))]
-    for i, j in s.page.evaluate("film.scenes.filter(q => q.job).map(q => [q.i, q.job(q.T)])"):
-        s_ = film["brief"]["scenes"][i]; j.update({k: v for k, v in {**(film["brief"].get("real") or {}), **s_}.items() if k in ("play", *REAL, *REAL01)}); fps = min(film["fps"], 30); k, spp = {"fast": (.67, 8), "good": (1, 32) if nvidia() else (.75, 16), "best": (1, 96)}[j.pop("quality", None) or "good"]; k, spp = (.5, 8) if quick else (k, spp); v = s_["blender"]; files = [d / film["fontFile"] if j["font"] == "Own" else fonts[j["font"]]]
-        j.update(size=[W, H], fps=fps, n=math.ceil(j["secs"] * fps), percent=round(100 * k), samples=spp, font=str(files[0]))
-        if j["kind"] == "device": q = film["shots"][v]; files.append(d / q["src"][3:]); j.update(screen=str(files[-1]))
-        if j["kind"] in ("model", "logo"): files.append(d / (v if j["kind"] == "model" else film["brief"]["logo"])); j.update(file=str(files[-1]))
-        o = d / ".cache" / ("blend-" + hashlib.sha256(own + json.dumps(j, sort_keys=True).encode() + b"".join(hashlib.sha256(f.read_bytes()).digest() for f in files)).hexdigest()[:16]); o.mkdir(parents=True, exist_ok=True); (o / "job.json").write_text(json.dumps({**j, "dir": str(o)}), encoding="utf-8")
-        out[i] = {"dir": f"/p/.cache/{o.name}", "n": j["n"], "fps": fps, "w": W if not quick else W // 2, "h": H if not quick else H // 2}; (o / "ok").exists() or todo.append(o / "job.json")
+    """The page says which places its scenes show and for how long; blend.py draws the frames into folders. The name of a folder says all
+    that its pictures depend on, but not how many there are: a film that becomes longer only needs the missing ones. quick: a sheet or a
+    draft gets small pictures. Returns the jobs that are not complete."""
+    out, todo, B, fps = {}, [], film["brief"], min(film["fps"], 30); Q = {"fast": (67, 8), "good": (100, 32) if nvidia() else (75, 16), "best": (100, 96)}; own = b"".join((HERE / f).read_bytes() for f in ("blend.py", "engine/real.py", "engine/grade.py")); hexa = lambda c: c and [int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    for key, j in s.page.evaluate("film.shoots"):
+        n = math.ceil(j.pop("secs") * fps) + 1; more = {k: v for k, v in (B.get("real") or {}).items() if v is not None}; percent, samples = Q[more.pop("quality", "good")]; mine = (d / j["file"]).read_bytes() if j.get("file") else b""
+        j = {k: v for k, v in j.items() if v} | more | {"size": film["size"], "fps": fps, "percent": 50 if quick else percent, "samples": 8 if quick else samples, "colours": {"a": hexa(B["accent"]), "a2": hexa(B.get("accent2"))}} | ({"file": str(d / j["file"])} if mine else {})
+        o = d / ".cache" / ("blend-" + hashlib.sha256(own + json.dumps(j, sort_keys=True).encode() + mine).hexdigest()[:16]); o.mkdir(parents=True, exist_ok=True); (o / "job.json").write_text(json.dumps({**j, "n": n, "dir": str(o)}), encoding="utf-8")
+        out[key] = {"dir": f"/p/.cache/{o.name}", "n": n, "fps": fps, **dict(zip("wh", (v // 2 if quick else v for v in film["size"])))}; all((o / f"{k + 1:05}.jpg").exists() for k in range(n)) or todo.append(o / "job.json")
     film["blends"] = out; s.page.evaluate("b => { FILM.blends = b }", out); return todo
 
 
 def ahead(s, film, d, times):
-    """a sheet needs few frames of a Blender scene: the page says which, and they are drawn at the same time"""
+    """a sheet needs few frames of a place: the page says which, and they are drawn at the same time"""
+    if not film.get("blends"): return
     want = {}; [want.setdefault(i, set()).add(k) for i, k in s.page.evaluate("async ts => { film.dry = []; for (const t of ts) await seek(t); const d = film.dry; film.dry = null; return d }", times)]
-    def one(i): o = d / film["blends"][i]["dir"][3:]; k = [str(k) for k in want[i] if not (o / f"{k + 1:05}.jpg").exists()]; k and subprocess.run([uv(), "run", "-q", "--script", str(HERE / "blend.py"), str(o / "job.json"), *k], stdout=subprocess.DEVNULL).returncode and die("Blender could not draw a scene; its message is above")
+    def one(i): o = d / film["blends"][i]["dir"][3:]; k = [str(k) for k in want[i] if not (o / f"{k + 1:05}.jpg").exists()]; k and subprocess.run([uv(), "run", "-q", "--script", str(HERE / "blend.py"), str(o / "job.json"), *k], stdout=subprocess.DEVNULL).returncode and die("Blender could not draw a place; its message is above")
     with ThreadPoolExecutor(1 if nvidia() else max(1, cores // 4)) as pool: list(pool.map(one, want))
 
 
 def await_frame(f):
     """a film asks for a frame that Blender has not drawn yet"""
     while not f.exists():
-        if BLENDER and BLENDER.poll(): die("Blender could not draw a scene; its message is above")
+        if BLENDER and BLENDER.poll(): die("Blender could not draw a place; its message is above")
         time.sleep(.2)
 
 
@@ -484,10 +480,10 @@ def chosen(text, n):
     return sorted({k for m in re.finditer(r"(\d+)(?:-(\d+))?", text) for k in range(max(1, int(m[1])) - 1, min(n, int(m[2] or m[1])))}) or die(f"the film has {n} scenes")
 
 
-def audit(s, least=1.9):
+def audit(s, film, d, least=1.9):
     """what the page finds wrong, and what the eye sees: words that do not stand out from what is really behind them"""
-    bad = s.page.evaluate("audit()"); at = None
-    for q in s.page.evaluate("film.words"):
+    bad = s.page.evaluate("audit()"); at = None; words = s.page.evaluate("film.words"); film.get("drawing") or ahead(s, film, d, sorted({q["t"] for q in words}))
+    for q in words:
         if at != q["t"]: at = q["t"]; im = LIN[np.asarray(Image.open(io.BytesIO(s.shot(at))).convert("RGB"))] @ np.float32([.2126, .7152, .0722])
         x0, y0, x1, y1 = (max(0, round(v * im.shape[1])) for v in q["box"]); p = im[y0:y1, x0:x1]; c = float(LIN[np.clip(q["rgb"], 0, 255)] @ [.2126, .7152, .0722])
         if p.size > 11 and np.percentile((np.maximum(p, c) + .05) / (np.minimum(p, c) + .05), 70) < least: bad.append(f'{q["of"]} is hard to see: its colour is close to what is behind it')
@@ -499,7 +495,7 @@ def sheet(d, a):
     film, tune = load(d, a); film.update(card()); W, H = film["size"]; tall = H > W * 1.05; r = a.at
     if r: chosen(r, 1 << 20)
     with sync_playwright() as pw:
-        s = Stage(pw, film, d, 1 if r else .5); blender(s, film, d); I = s.info; S = I["scenes"]; bad = audit(s); fr = []; pick = chosen(r, len(S)) if r else range(len(S)); n = 6 if r and len(pick) <= 4 else 4 if r else 2 if len(S) > 14 else 3
+        s = Stage(pw, film, d, 1 if r else .5); blender(s, film, d); I = s.info; S = I["scenes"]; bad = audit(s, film, d); fr = []; pick = chosen(r, len(S)) if r else range(len(S)); n = 6 if r and len(pick) <= 4 else 4 if r else 2 if len(S) > 14 else 3
         for i in pick:
             q = S[i]; a0, z = q["start"], q["end"]; st = min(q["settle"], z - .06); lab = f'{i + 1} {q["kind"]}'
             at = [a0 + .1 + (z - .13 - a0) * k / (n - 1) for k in range(n)] if r else [a0 + .12 + (st - a0) * .3, st, z - .03][:n] if not q["look"] or q["look"] - st < .5 else [st, min(q["look"], z - .06), z - .03][:n]
@@ -630,11 +626,11 @@ def segments(film, d, I, scale, cost):
         if isinstance(v, str): x = v.partition("|")[0].strip(); f = d / (film["shots"][x]["src"][3:] if x in film["shots"] else x); return [hashlib.sha256(f.read_bytes()).hexdigest()] if re.search(r"\.(png|jpe?g|webp|gif|svg)$", f.name, re.I) and f.is_file() else []
         return [x for q in (v.values() if isinstance(v, dict) else v if isinstance(v, list) else []) for x in pictures(q)]
     h.update(repr(pictures({k: v for k, v in film["brief"].items() if k != "scenes"})).encode())
-    for i, s in enumerate(S): own[i] = [s["own"], pictures(film["brief"]["scenes"][i]), film["clips"].get(i, {}).get("dir"), film["blends"].get(i), film["voice"].get(i), film["pictures"].get(i), film["cuts"].get(i), [v["src"] for k, v in film["poses"].items() if k in json.dumps(film["brief"]["scenes"][i], ensure_ascii=False)]]
+    for i, s in enumerate(S): own[i] = [s["own"], pictures(film["brief"]["scenes"][i]), film["clips"].get(i, {}).get("dir"), film["blends"].get(s["shot"], {}).get("dir"), film["voice"].get(i), film["pictures"].get(i), film["cuts"].get(i), [v["src"] for k, v in film["poses"].items() if k in json.dumps(film["brief"]["scenes"][i], ensure_ascii=False)]]
     out = []
     for i, s in enumerate(S):
         a, b = round(s["start"] * fps), round(s["end"] * fps); slow = s["heavy"] or s["kind"] in ("globe", "recap", "wall", "picture") or "particles" in s["picks"] or s["world"] in ("waves", "dots"); n = max(1, round((b - a) / (24 if slow else 45))); k = h.copy(); k.update(json.dumps([own.get(i - 1), own[i], own.get(i + 1), [own[j] for j in s["shows"]], b - a], sort_keys=True).encode()); k = k.hexdigest()[:20]
-        out += [(a + (b - a) * j // n, a + (b - a) * (j + 1) // n, seg / f"{k}-{j}of{n}.mp4", cost[i], i in film["blends"]) for j in range(n)]      # what waits for Blender comes last
+        out += [(a + (b - a) * j // n, a + (b - a) * (j + 1) // n, seg / f"{k}-{j}of{n}.mp4", cost[i], bool(s["shot"])) for j in range(n)]      # what waits for Blender comes last
     return out
 
 
@@ -645,7 +641,7 @@ def render(d, a):
     with sync_playwright() as pw:
         s = Stage(pw, film, d, scale if any("recap" in q for q in film["brief"]["scenes"]) else .25)
         if todo := blender(s, film, d, a.draft): film["drawing"] = True; BLENDER = subprocess.Popen([uv(), "run", "-q", "--script", str(HERE / "blend.py"), *map(str, todo)]); atexit.register(BLENDER.terminate)
-        recap(s, film, d); I = s.info; bad = audit(s) + s.errors; cost = s.page.evaluate("film.scenes.map(s => s.cost || 20)"); s.b.close()
+        recap(s, film, d); I = s.info; bad = [] if todo else audit(s, film, d) + s.errors; cost = s.page.evaluate("film.scenes.map(s => s.cost || 20)"); s.b.close()
     n = round(I["duration"] * fps); size = a.size or film["brief"].get("size", "16:9")
     out = Path(a.out) if a.out else d / ("draft.mp4" if a.draft else "film-plain.mp4" if a.plain else "film.mp4" if size == film["brief"].get("size", "16:9") else f"film-{size.replace(':', 'x')}.mp4")
     segs = segments(film, d, I, scale, cost); jobs = sorted({q[2]: q for q in segs if not q[2].exists()}.values(), key=lambda q: (q[4], -q[3] * (q[1] - q[0]))); J = max(1, min(a.jobs or min(max(2, cores * 3 // 4), 6 if "gl" in film or "nvenc" in film else 48), len(jobs)))      # a card slows down when many browsers share it
@@ -656,11 +652,13 @@ def render(d, a):
         while len(res) < len(jobs):
             try: r = done.get(timeout=5)
             except queue.Empty:
-                if BLENDER and BLENDER.poll(): [p.terminate() for p in crew]; die("Blender could not draw a scene; its message is above")
+                if BLENDER and BLENDER.poll(): [p.terminate() for p in crew]; die("Blender could not draw a place; its message is above")
                 if any(p.is_alive() for p in crew): continue
                 die("the browsers stopped before the film was complete")
             if r[0] is None: [p.terminate() for p in crew]; die(r[1])
             res.append(r)
+        if BLENDER:                                                          # now all places are drawn, so the check does not wait for them
+            with sync_playwright() as pw: s = Stage(pw, film, d, .25); bad = audit(s, film, d) + s.errors; s.b.close()
         note = snd.result(); [p.join(20) for p in crew]; (tmp / "list").write_text("".join(in_list(q[2]) for q in segs))
         subprocess.run(["ffmpeg", "-nostdin", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(tmp / "list"), "-i", str(tmp / "sound.wav"), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-t", f"{n / fps:.4f}", "-movflags", "+faststart", str(out)], check=True)
     [shutil.rmtree(p, ignore_errors=True) for p in d.glob(".parts-*") if time.time() - p.stat().st_mtime > 3600]; keep = {q[2] for q in segs}; [f.unlink() for f in (d / ".cache/seg").glob("*.mp4") if f not in keep and time.time() - f.stat().st_mtime > 2 * 86400]

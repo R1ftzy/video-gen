@@ -73,13 +73,12 @@ def run(L):
     kit = {t.id: [k.value for k in n.value.keys] for n in ast.parse((L.HERE / "engine/real.py").read_text(encoding="utf-8")).body if isinstance(n, ast.Assign) and isinstance(n.value, ast.Dict) for t in n.targets if isinstance(t, ast.Name)}; import grade, draw
     ns = {}; exec(compile(ast.Module([n for n in ast.parse((L.HERE / "blend.py").read_text(encoding="utf-8")).body if getattr(n, "name", "") == "pace"], []), "blend.py", "exec"), ns); feet = lambda x, y: L.np.array([[x, 0, 0], [y, 0, .3], [0, 0, 2.]])      # one foot stands, one is in the air, and the head
     assert list(ns["pace"]([feet(.5, 0), feet(.4, 0)], [feet(.45, .2), feet(.35, .2)], 30).round(3)) == [1.5, 0] and not ns["pace"]([feet(.5, 0)], [feet(.5, .2)], 30).any()      # a figure that walks goes on, one that waves stays
-    for k, v in (("set", kit["SETS"]), ("sky", kit["SKIES"]), ("grade", grade.GRADES)): assert L.REAL[k].split() == list(v), (k, v)
-    assert set(kit["FLOORS"]) <= set(L.REAL["floor"].split()) & set(L.REAL["material"].split()); assert "realistic" in L.faults({"scenes": [{"blender": "Now *live*"}]})[0] and not L.faults({"real": {}, "scenes": [{"blender": "Now *live*"}]})
+    assert kit["SETS"] == list(L.SETS) and list(grade.GRADES) == L.REAL["grade"].split(), "the places and the colour grades have the same names in all files"
+    place = lambda **k: L.faults({"scenes": [{"say": "Now *live*", "world": "sea"}], **k}); assert "realistic" in place()[0] and not place(real={}) and not place(real={"air": "snow"}, world="desk") and "no floor" in place(real={}, scenes=[{"model": "fox.glb", "world": "sea"}])[0]
     for ground, a in (((.985, .985, .99), (.31, .36, .91)), ((.07, .07, .1), (.12, .1, .3)), ((.98, .97, .94), (.95, .9, .8))): c = grade.palette(ground, (.1, .1, .12), a); assert min(grade.distance(c[k], c["ground"]) for k in ("a", "a2", "main")) >= .33, c
     hue = lambda ground: grade.lch(grade.palette(ground, (.1, .1, .12), (.15, .39, .92), None, True)["a"])[2]; assert abs(hue((.36, .36, .34)) - 260) < 15 and abs(hue((.25, .36, .46)) - 260) > 90, "a blue brand stays blue on a grey wall, and takes the opposite colour on blue water"
     lum = lambda im: im.convert("L").getextrema(); assert lum(grade.level(Image.linear_gradient("L").point(lambda v: 90 + v // 3)))[0] < 80 and lum(grade.level(Image.linear_gradient("L").point(lambda v: v // 4)))[1] < 100
     assert draw.told("Mira waves, and Mira smiles", {"Mira": "a small fox with a red scarf"}) == "a small fox with a red scarf waves, and the small fox smiles"; ok("realistic films, contrast and characters")
-    solid = lambda t, **k: any("3D letter" in x for x in L.faults({"real": {}, "scenes": [{"blender": t}], **k})); assert [solid(t) for t in ("Zażółć Привет 24/7", "नमस्ते", "你好", "سلام", "你好.glb")] == [False, True, True, True, False] and not solid("你好", font="own.ttf"); ok("3D letters only where Blender can write them")
     icons = json.loads((L.HERE / "engine/icons.json").read_text()); t = L.icon_table({"scenes": [{"list": ["home:A", "music:B", "bar-chart-2:C"]}]}, L.HERE); assert t["home"] == icons["house"] and t["bar-chart-2"] in icons.values(), "names that Lucide had before"; import score; assert set(score.FOR) == {*L.LOOKS, *L.ASKED}, "each look needs its music"; ok("old icon names work, and each look has its music")
     s = {"quote": 42, "by": 7, "hold": 1}; L.numbers_as_words(s); assert s == {"quote": "42", "by": "7", "hold": 1}
     # 2 the documents show only what works
@@ -87,7 +86,7 @@ def run(L):
     for f in (L.HERE / "SKILL.md", *(L.HERE / "references").glob("*.md")):
         for s in objects(f.read_text()):
             if "scenes" in s or not any(k in L.KINDS or k == "vo" for k in s): continue
-            bad = [x for x in L.faults({"cast": {"Mira": "x"}, "logo": "x.svg", **({"real": {}} if "blender" in s else {}), "scenes": [s]}) if "write <<" not in x]; assert not bad, (f.name, s, bad); n += 1
+            bad = [x for x in L.faults({"cast": {"Mira": "x"}, "logo": "x.svg", **({"real": {}} if "model" in s or s.get("world") in L.SETS else {}), "scenes": [s]}) if "write <<" not in x]; assert not bad, (f.name, s, bad); n += 1
     names = re.findall(r"^## (\S+)$", (L.HERE / "references/formats.md").read_text(), re.M)
     for k in names: B = fill(L.plan(k)[1]); assert not L.faults(B), (k, L.faults(B))
     e = L.HERE / "references/example.json"; assert not e.exists() or not L.faults(json.loads(e.read_text())); films = {f.parent.name: L.faults(json.loads(f.read_text())) for f in (L.HERE.parents[1] / "films").glob("*/brief.json")}; assert not any(films.values()), {k: v for k, v in films.items() if v}
@@ -111,6 +110,10 @@ def run(L):
         g = Path(t) / "long"; g.mkdir(); (g / "brief.json").write_text(json.dumps({"name": "Long", "accent": "#5B4BFF", "look": "night", "scenes": [{"list": [f"Line {i}", "Two"]} for i in range(24)]})); long, _ = L.load(g, no_url)
         with L.sync_playwright() as pw: s = L.Stage(pw, long, g, .25); q = "".join(x["tone"][0] for x in s.info["scenes"]); s.b.close()
         assert not re.search(r"(.)\1{3}", q), q; ok("no ground stays for more than three scenes: " + q)
+        g = Path(t) / "places"; g.mkdir(); (g / "brief.json").write_text(json.dumps({"name": "Places", "accent": "#5B4BFF", "real": {}, "world": "sea", "scenes": [*({"say": f"Line {i} of the film is *here*"} for i in range(6)), {"beat": ["One.", "Two."]}, {"say": "At sea again"}, {"cards": ["zap:One", "bell:Two"], "world": "desk"}, {"logo": "Go"}]})); far, _ = L.load(g, no_url)
+        with L.sync_playwright() as pw: s = L.Stage(pw, far, g, .1); S, shots = s.page.evaluate("[film.scenes.map(s => [s.shot, s.from, s.to, s.roll]), film.shoots]"); s.b.close()
+        assert [q[0] for q in S] == ["sea"] * 6 + ["", "sea", "desk", "sea"], S; run = [q for q in S if q[0]]; assert all(q[2] - q[3] <= 12 for q in run) and S[1][3] == S[0][1] and S[7][3] == S[7][1] and any(q[3] == q[1] for q in S[1:6]), ("scenes in one place share a shot of 12 seconds at most", S)
+        assert {k: v["secs"] for k, v in shots} == {k: max(q[2] - q[3] for q in run if q[0] == k) for k in ("sea", "desk")}, shots; ok("the places of a realistic film go on from scene to scene")
         g = Path(t) / "cuts"; g.mkdir(); (g / "brief.json").write_text(json.dumps({"name": "Cuts", "accent": "#5B4BFF", "scenes": [{"compare": ["a.png|Old", "b.png|New"]}, *({"say": v, "via": v} for v in L.VIAS)]})); [L.Image.new("RGB", (64, 36), c).save(g / f) for f, c in (("a.png", "red"), ("b.png", "blue"))]; cuts, _ = L.load(g, no_url); runs = lambda: {q[2].name for q in L.segments(cuts, g, s.info, .1, [20] * 99)}; px = lambda t: L.np.asarray(L.Image.open(io.BytesIO(s.shot(t))).convert("L"), L.np.int16)
         with L.sync_playwright() as pw: s = L.Stage(pw, cuts, g, .1); V = s.page.evaluate("film.vias.map(v => [v.kind, v.to])"); jump = [k for k, end in V if abs(px(end + .01) - px(end - .01)).mean() > 3]; L.blender(s, cuts, g); old = runs(); L.Image.new("RGB", (64, 36), "green").save(g / "b.png"); new = runs(); s.b.close()
         assert len(V) > 12 and not jump, (len(V), "the picture jumps when these cuts end", jump); ok(f"{len(V)} cuts end without a jump"); assert 0 < len(old - new) < len(old) / 2, "a picture that is replaced is drawn again, and only its scene"
@@ -124,7 +127,7 @@ def run(L):
         assert end == ["light", True, "dark", True, "dark", True] and last[340:440, 520:680].max() < 130, (end, last[340:440, 520:680].max()); ok("a story ends on its last picture, with words that can be read")
         for c in ("white", "#8fdcea", "#f2c14e", "#101820"):                   # also a marked word in the colour of the picture
             L.Image.new("RGB", (64, 36), c).save(g / "black.png"); story["brief"]["scenes"][0] = {"picture": "x", "say": "Know before you *swim*", "place": "center"}
-            with L.sync_playwright() as pw: s = L.Stage(pw, story, g, .1); bad = [x for x in L.audit(s, 3) if "scene 1" in x]; s.b.close()
+            with L.sync_playwright() as pw: s = L.Stage(pw, story, g, .1); bad = [x for x in L.audit(s, story, g, 3) if "scene 1" in x]; s.b.close()
             assert not bad, (c, bad)
         ok("words on a picture can be read on every colour")
         # 4 feelings follow the words
