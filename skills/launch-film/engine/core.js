@@ -85,6 +85,7 @@ function tones(accent, warm, two, own) {                                 // acce
 let W, H, U, P;                                                          // width, height, unit (1 at 1080), portrait
 const put = [];                                                           // elements moved in this frame (for motion blur)
 let extraSpeed = 0, STILL = 0;                                            // STILL: frame time without the shutter offset
+const picNo = (t, fps) => Math.floor((t + STILL) * fps + .001);                 // the picture of a film that is due; a time just on a picture must not give the one before
 function h(spec, props, ...kids) {
   const [tag, ...cls] = spec.split('.'), el = document.createElement(tag || 'div');
   if (cls.length) el.className = cls.join(' ');
@@ -200,7 +201,9 @@ let HEAR = null;
 const NUMS = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100, thousand: 1000 };
 const bare = s => String(s ?? '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, ''), numOf = s => NUMS[s] ?? (/^\d/.test(s) ? parseFloat(s) : null);
 const SMALL = new Set('the and for you your with that this are its our from into has have can not but'.split(' '));      // they are said everywhere: an item on the screen is not found by them
-const alike = (a, b) => a === b || Math.min(a.length, b.length) > 3 && (a.startsWith(b.slice(0, -2)) || b.startsWith(a.slice(0, -2))) || numOf(a) != null && numOf(a) === numOf(b);
+/* the same word with another ending: film and films, run and running; but not film and five, or live and line */
+const cutEnd = w => w.replace(/(?<=...)(?:ing|iest|ies|ied|ier|est|ed|es|er|(?<!s)s|e|y)$/, ''), stem = w => cutEnd(cutEnd(w)).replace(/(.)\1$/, '$1');
+const alike = (a, b) => { const n = Math.min(a.length, b.length), p = Math.max(5, n - 1); return a === b || n > 4 && a.slice(0, p) === b.slice(0, p) || n > 2 && stem(a) === stem(b) || numOf(a) != null && numOf(a) === numOf(b); };
 /* the times that are not known lie between their neighbours */
 const fillIn = at => { const known = at.map((t, i) => [i, t]).filter(q => q[1] != null); return at.map((t, i) => { if (t != null) return t; const a = known.filter(q => q[0] < i).pop(), z = known.find(q => q[0] > i); return a && z ? lerp(a[1], z[1], (i - a[0]) / (z[0] - a[0])) : a ? a[1] + .22 * (i - a[0]) : Math.max(0, z[1] - .22 * (z[0] - i)); }); };
 /* when each of these words is said, or null if the voice says something else */

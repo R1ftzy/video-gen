@@ -141,7 +141,7 @@ K.picture = (s, c) => {
     aim(c.cam, { x: W / 2, y: H / 2, z: 1 }); b?.play(t); if (veil) veil.style.opacity = f2(seg(t, 0, .5)); tag?.(t, T);
     if (pen) { const z = (dep.near?.(spot[0], spot[1]) ?? .3) - o.focus, at = [0, 1].map(j => .5 + ((spot[j] - o.mid[j]) * o.zoom * (1 + o.dolly * z) + o.shift[j] * z) / cover[j]), p = E.io(seg(t, tS, tS + .75)); ring.style.strokeDasharray = '1 1'; ring.style.strokeDashoffset = f2(1 - p); set(pen, { x: at[0] * W - 75 * U, y: at[1] * H - 75 * U, o: p > .004 ? 1 : 0 }); if (pen.children[1]) pen.children[1].style.opacity = f2(seg(t, tS + .4, tS + .8)); }
     word?.play(t, o); const go = p => { o.pic = p; o.dep = dep.t; if (start?.sky) o.tint = start.sky.map(v => lerp(v, 1, .25)); PIX.draw(g, o, A.filter(a => a.n).map(a => quads(a, c.key, t + 20, o))); if (word) { word.g.clearRect(0, 0, W, H); PIX.draw(word.g, { ...o, only: 1, cut: cut.t }); } };
-    if (film) { const i = clamp(Math.floor((t + STILL) / T * film.n), 0, film.n - 1); o.shift = [0, 0]; o.dolly = 0; o.even = 1; return Promise.all([dep.p, frame(i), cut?.p]).then(x => go(x[1])); }
+    if (film) { const i = clamp(picNo(t, film.n / T), 0, film.n - 1); o.shift = [0, 0]; o.dolly = 0; o.even = 1; return Promise.all([dep.p, frame(i), cut?.p]).then(x => go(x[1])); }
     if (pic.t && dep.t && (!cut || cut.t)) return go(pic.t); return Promise.all([pic.p, dep.p, cut?.p]).then(() => go(pic.t));
   } };
 };

@@ -9,9 +9,9 @@
  "real": {"grade": "film"},
  "scenes": [
   {"picture": "An empty dark film studio, one old film camera on a tripod stands in a cone of warm light, dust floats in the air, wide view", "move": "push", "air": "dust", "vo": "Most films need only words, and good timing. <0.4> But some films need real light."},
-  {"blender": "Real *light*", "set": "gallery", "material": "plaster", "vo": "Light that falls through a window."},
+  {"blender": "Real *light*", "set": "gallery", "material": "clay", "vo": "Light that falls through a window."},
   {"blender": "Real *gold*", "set": "sunset", "material": "gold", "vo": "Gold, over quiet water."},
-  {"blender": "home", "set": "desk", "vo": "Your product, on a real desk, in a real room."},
+  {"blender": "screen.webp", "set": "desk", "vo": "Your own film, on a real desk, in a real room."},
   {"blender": "Real *weather*", "set": "snow", "material": "oak", "vo": "Snow. <0.2> Glass. <0.2> Marble. Every surface has its own scars."},
   {"blender": "Now *live*", "set": "night", "material": "neon", "vo": "You still write only one line."},
   {"logo": "Real light, from one line.", "cta": "Make a film", "vo": "And one script builds the place around it."}

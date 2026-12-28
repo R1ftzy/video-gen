@@ -45,13 +45,14 @@ def apart(c, ground, least=.34):
 OPPOSITE = [0, 25, 50, 95, 150, 195, 265, 300, 340, 385], [183, 195, 255, 290, 375, 390, 412, 430, 530, 555]      # the painter's opposite of a hue: red and teal, orange and blue, yellow and violet, green and coral
 def palette(ground, ink, a, a2=None, fixed=False):
     """{ground, ink, a, a2, main, light}: a2 is the opposite colour if the brand has none. fixed: the ground is a real place and keeps its
-    colour; if the brand colour is lost on it (blue on water), the two change places"""
+    colour; if it has nearly the hue of the brand (blue on water), or the brand is grey, the two change places"""
     gL, gC, gH = lch(ground); aL, aC, aH = lch(a); plain = aC < .04
     if gL > .93 and not fixed: ground = rgb(.875, min(.04, .008 + aC * .17), aH if not plain else gH); a = rgb(min(aL, .56), aC, aH)          # on pure white neither light nor white things can be seen
     if gL < .24 and not fixed: ground = rgb(.15, min(.05, .01 + aC * .2), aH if not plain else gH)
     ground = tuple(ground); up = light(ground) < .18
     if a2 is None: h = float(np.interp(260 if plain else aH, *OPPOSITE)) % 360; a2 = rgb(.74 if up else .66, .2, h if up or not 58 < h < 128 else 52)
-    if fixed and distance(a, ground) < .8 * distance(a2, ground): a, a2 = a2, a
+    near = gC > .03 and abs((aH - gH + 180) % 360 - 180) < 50
+    if fixed and (plain or near) and distance(a, ground) < .8 * distance(a2, ground): a, a2 = a2, a
     return {"ground": ground, "ink": rgb(.97, .005, aH) if up else tuple(ink) if light(ink) < .1 else rgb(.2, .02, aH), "a": apart(a, ground), "a2": apart(a2, ground), "main": rgb(.96, .008, aH) if up else rgb(.25, min(.04, aC * .3), aH), "light": rgb(.985, .004, aH)}
 
 

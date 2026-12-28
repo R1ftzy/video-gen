@@ -204,7 +204,7 @@ function seek(t, still = t) {
   const pulse = Math.exp(-5 * (t / film.beat % 1)), jobs = [];
   for (const s of film.scenes) {
     const on = t >= s.from && t < s.to; s.root.style.display = on ? '' : 'none'; if (!on) continue;
-    const n = film.look.step, u = n ? Math.floor((t - s.t0 + STILL) * n + 1e-6) / n - STILL : t - s.t0; reset(s); s.paint(u, pulse); const j = s.draw(Math.min(u, s.freeze ?? 1e9), s.T); if (j?.then) jobs.push(j);
+    const n = film.look.step, u = n ? picNo(t - s.t0, n) / n - STILL : t - s.t0; reset(s); s.paint(u, pulse); const j = s.draw(Math.min(u, s.freeze ?? 1e9), s.T); if (j?.then) jobs.push(j);
   }
   film.subs?.(t); film.friend?.(t); const cj = film.corner?.(t); if (cj?.then) jobs.push(cj);
   for (const v of film.vias) { const on = t >= v.from && t < v.to; if (v.disc) v.disc.style.visibility = on ? '' : 'hidden'; if (on) VIA[v.kind].draw(t - v.cut, v.a, v.b, v); }

@@ -8,7 +8,7 @@ function speaker(c, w, hh, o = {}) {
   const q = c.vo?.pic; if (!q) throw Error('"talk" and "corner" need "voice": a video of the speaker, and "vo": the numbers of its lines');
   const cv = h('canvas', { width: Math.round(w), height: Math.round(hh), style: { width: w, height: hh, display: 'block' } }), g = cv.getContext('2d'), load = reel(() => q), some = q.runs.map(r => r.face).find(Boolean) || [.5, .4, .3], cover = Math.max(w / q.w, hh / q.h), at = o.at || [.5, .42];
   return { el: cv, draw(t, T) {
-    const k = clamp(Math.floor((t + STILL - c.v0) * q.fps) + q.first, 0, q.n - 1), i = Math.max(0, q.runs.findIndex(r => k < r.to)), f = q.runs[i].face || some, near = o.face ? clamp(o.face * hh / (f[2] * q.h * cover), 1, 2.4) : 1, s = cover * near * (i % 2 ? 1.13 : 1) * (1 + .04 * seg(t, 0, T)), sw = w / s, sh = hh / s, x = clamp(f[0] * q.w - sw * at[0], 0, q.w - sw), y = clamp(f[1] * q.h - sh * at[1], 0, q.h - sh);
+    const k = clamp(picNo(t - c.v0, q.fps) + q.first, 0, q.n - 1), i = Math.max(0, q.runs.findIndex(r => k < r.to)), f = q.runs[i].face || some, near = o.face ? clamp(o.face * hh / (f[2] * q.h * cover), 1, 2.4) : 1, s = cover * near * (i % 2 ? 1.13 : 1) * (1 + .04 * seg(t, 0, T)), sw = w / s, sh = hh / s, x = clamp(f[0] * q.w - sw * at[0], 0, q.w - sw), y = clamp(f[1] * q.h - sh * at[1], 0, q.h - sh);
     return load(k).then(b => { g.imageSmoothingQuality = 'high'; g.drawImage(b, x, y, sw, sh, 0, 0, cv.width, cv.height); });
   } };
 }

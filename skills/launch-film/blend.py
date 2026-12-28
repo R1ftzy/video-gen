@@ -36,7 +36,7 @@ def spring(t, f=1.6, z=.62):
 
 # ---------- the parts ----------
 lin = lambda c: tuple(x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in c[:3]) + (1,)
-PLAIN = {"clay": dict(Roughness=.62, Subsurface_Weight=.25, Subsurface_Scale=.10, Sheen_Weight=.15), "plastic": dict(Roughness=.28, Coat_Weight=.7, Coat_Roughness=.08), "paper": dict(Roughness=.95, Specular_IOR_Level=.2), "wax": dict(Roughness=.36, Subsurface_Weight=1.0, Subsurface_Scale=.34, Coat_Weight=.35, Coat_Roughness=.2),
+PLAIN = {"clay": dict(Roughness=.62, Subsurface_Weight=.25, Subsurface_Scale=.10, Sheen_Weight=.15), "plastic": dict(Roughness=.28, Coat_Weight=.7, Coat_Roughness=.08), "paper": dict(Roughness=.95, Specular_IOR_Level=.2), "wax": dict(Roughness=.36, Subsurface_Weight=.55, Subsurface_Scale=.2, Coat_Weight=.35, Coat_Roughness=.2),
          "glass": dict(Roughness=.02, IOR=1.46, Transmission_Weight=1.0, Coat_Weight=.4), "chrome": dict(Metallic=1.0, Roughness=.09), "gold": dict(Metallic=1.0, Roughness=.16), "brushed": dict(Metallic=1.0, Roughness=.32, Anisotropic=.8), "neon": dict(Roughness=.4, Emission_Strength=5.0)}
 def material(kind, colour, rough=None, wear=0.0, tint=True):
     """one surface: a plain one (clay plastic paper wax glass chrome gold brushed neon) or a photographed one (the names in real.FLOORS)"""
@@ -49,7 +49,7 @@ def material(kind, colour, rough=None, wear=0.0, tint=True):
     if kind in ("chrome", "brushed"): c = (.82, .83, .85, 1)
     if kind == "glass": c = tuple(mix(1, x, .45) for x in c[:3]) + (1,)
     b["Base Color"].default_value = c
-    if kind in ("clay", "wax"): b["Subsurface Radius"].default_value = tuple(max(.12, x) for x in c[:3])      # light travels furthest in the colour of the thing
+    if kind in ("clay", "wax"): b["Subsurface Radius"].default_value = (max(c[:3]),) * 3                              # the same way for red, green and blue: else amber wax turns lime
     if kind == "neon": b["Emission Color"].default_value = c
     for k, x in PLAIN[kind].items(): b[k.replace("_", " ")].default_value = x
     if rough is not None: b["Roughness"].default_value = rough
