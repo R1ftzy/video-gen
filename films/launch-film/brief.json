@@ -1,0 +1,32 @@
+{
+ "name": "launch-film", "url": "a skill for Claude Code", "accent": ["#5B4BFF", "#FF5BB0"], "look": "studio", "icon": "clapperboard",
+ "scenes": [
+  {"say": "Every launch deserves a *film*."},
+  {"beat": ["Timelines.", "Keyframes.", "Exports.", "Again."]},
+  {"say": "What if you just *wrote* it?", "style": "giant"},
+  {"prompt": "Make a 90 second launch film for our site", "button": "Make it", "then": ["Photographs the site", "Writes the brief", "Renders the film"]},
+  {"chapter": "launch-film", "style": "solid", "sub": "One short brief in. One finished film out."},
+  {"screen": "home", "style": "laptop", "say": "It opens your *real* page"},
+  {"screen": "page", "style": "glide", "zoom": "The skills", "say": "Finds the part you name"},
+  {"screen": "phone", "style": "spin", "say": "And takes the *phone* view too"},
+  {"chapter": "Motion", "style": "particles", "sub": "Every frame is computed. None is recorded."},
+  {"cards": ["type:Kinetic words", "mouse-pointer-click:Cursor work", "layers:Motion blur", "chart-line:Live charts", "box:Real 3D"], "style": "bento", "say": "A studio in one script"},
+  {"count": "60", "label": "launch films taken apart to learn the craft"},
+  {"chart": [0.2, 1.0, 2.6, 4.8, 6.1], "type": "bars", "say": "Cut to the pace we *measured*", "x": ["calm", "", "typical", "", "fast"], "value": "cuts per 10 s"},
+  {"roll": ["product launches", "new features", "open source", "changelogs"], "say": "Made for"},
+  {"chapter": "Sound", "style": "rows"},
+  {"say": "The music is written *for the cuts*.", "style": "follow"},
+  {"layers": ["drum:Drums", "piano:Chords", "audio-lines:Bass", "sparkles:Effects"], "say": "Four layers, one mix"},
+  {"chapter": "One command", "style": "giant", "sub": "No timeline. No editor."},
+  {"code": ["$ launch.py https://acme.dev", "✓ site photographed", "✓ brief written", "✓ film.mp4 rendered"], "title": "Terminal"},
+  {"flow": ["file-text:Brief", "camera:Capture", "clapperboard:Draw", "audio-lines:Score", "shield-check:Check"], "say": "Five steps, no hands"},
+  {"versus": [["Before", "A timeline full of *keyframes*"], ["Now", "One line for each *scene*"]]},
+  {"say": ["Change one scene.", "Only that scene *renders again*."]},
+  {"list": ["Text that leaves the frame", "Words nobody has time to read", "Loudness and true peak", "Flashes and dead air"], "say": "Then it checks itself"},
+  {"chapter": "Any size", "style": "particles", "sub": "Wide, tall and square from the same brief"},
+  {"wall": ["home", "page", "phone", "Kinetic type", "Product tours", "Charts", "3D devices"], "style": "tunnel", "say": "Every look is a *new* film"},
+  {"say": "You bring the *story*.", "style": "solid"},
+  {"recap": true, "say": "It makes the *film*."},
+  {"logo": "Launch films from one short brief.", "cta": "Write yours"}
+ ]
+}

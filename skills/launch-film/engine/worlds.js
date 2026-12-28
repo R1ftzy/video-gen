@@ -1,0 +1,94 @@
+'use strict';
+/* Backgrounds. WORLD.name(box, tone, key) -> draw(t, beatPulse). They stay behind the camera and never carry facts. */
+const blob = (box, col, size) => { const e = h('div', { style: { width: size, height: size, left: -size / 2, top: -size / 2, background: `radial-gradient(closest-side, ${col}, transparent)` } }); box.append(e); return e; };
+const alpha = (c, a) => css(c, a);
+const WORLD = {
+  plain() { return () => {}; },
+  /* a clean canvas with light coming from one edge and a weaker answer from the far corner */
+  glow(box, T, key) {
+    const [L, C, Hu] = T.raw, m = Math.max(W, H), on = T.name === 'accent', sgn = rand(key, 'side') < .5 ? 1 : -1, low = rand(key, 'low') < .7;
+    const cs = on ? [[clamp(L + (T.dark ? .16 : -.12)), .16, T.set.H + 12], [T.dark ? .4 : .75, .17, T.set.H - 14], [.7, .16, T.set.H + 24]] : [[T.dark ? L * .8 : L, C, Hu], [clamp(L + .12), C * .8, Hu + 16], [clamp(L + .08), C * .85, Hu - 14]], al = on ? [.6, .55, .4] : T.dark ? [.62, .3, .2] : [.5, .3, .2];
+    const at = low ? [[.5 + .1 * sgn, 1.2, 1.3], [.5 - .5 * sgn, 1.05, .8], [.5 + .62 * sgn, -.12, .6]] : [[.5 + .62 * sgn, .1, 1.2], [.5 - .6 * sgn, 1.1, .9], [.5 + .5 * sgn, 1.1, .5]];
+    const spots = at.map(([x, y, s], i) => ({ x, y, e: blob(box, alpha(cs[i], al[i]), m * s) }));
+    return (t, pulse) => spots.forEach((q, i) => { q.e.style.transform = `translate(${f2(W * (q.x + .06 * wobble(t, key + i, .1)))}px,${f2(H * (q.y + .05 * wobble(t, key + i + 'y', .08)))}px) scale(${f2(1 + .06 * pulse)})`; });
+  },
+  /* the edge of a planet with the light behind it */
+  horizon(box, T, key) {
+    const r = Math.max(W * 1.15, H * 1.05), d = r * 2.5, rim = [T.dark ? .93 : clamp(T.raw[0] + .1), T.raw[1] * .45, T.raw[2]], halo = blob(box, alpha(T.raw, T.dark ? .75 : .5), W * 1.5);
+    const e = h('div', { style: { width: d, height: d, left: (W - d) / 2, top: 0, background: `radial-gradient(circle ${r}px at 50% 50%, ${T.bg} 97%, ${alpha(T.raw, T.dark ? .55 : .4)} 99.55%, ${alpha(rim, 1)} 99.93%, ${alpha(rim, .9)} 100%, ${alpha(T.raw, .6)} 100.25%, ${alpha(T.raw, .22)} 102.5%, transparent 109%)` } });
+    e.style.webkitMaskImage = `radial-gradient(ellipse ${f2(W * .56)}px ${f2(H * 1.2)}px at 50% ${f2(d / 2 - r)}px, #000 20%, transparent 100%)`; const lid = h('div', { style: { width: d, height: d, left: (W - d) / 2, top: 0, background: `radial-gradient(circle ${r}px at 50% 50%, ${T.bg} 98.6%, transparent 99.6%)` } }); box.append(lid, e);
+    return (t, pulse) => { const y = H * ((box.dataset.low ? .965 : .83) - .05 * E.out(seg(t, 0, 7))), q = `translateY(${f2(y - (d / 2 - r))}px)`; e.style.transform = lid.style.transform = q; e.style.opacity = f2(.82 + .18 * pulse); halo.style.transform = `translate(${W / 2}px,${f2(y + H * .02)}px) scale(${f2(1 + .05 * pulse)},${f2(.42 + .05 * pulse)})`; };
+  },
+  grid(box, T, key) {
+    const g = 120 * U, e = h('div', { style: { inset: `-${g}px`, background: `linear-gradient(${T.line} ${1.5 * U}px, transparent 0) 0 0/${g}px ${g}px, linear-gradient(90deg, ${T.line} ${1.5 * U}px, transparent 0) 0 0/${g}px ${g}px` } });
+    const glow = blob(box, alpha(T.raw, T.dark ? .4 : .3), Math.max(W, H) * 1.1), cells = [...Array(9)].map((_, i) => h('div', { style: { width: g - 1.5 * U, height: g - 1.5 * U, background: css(T.raw) } }));
+    e.append(...cells); box.append(e); box.style.webkitMaskImage = ''; e.style.webkitMaskImage = 'radial-gradient(ellipse 62% 62% at 50% 50%, transparent 26%, #000 92%)';
+    return (t, pulse) => { glow.style.transform = `translate(${f2(W * (.5 + .1 * wobble(t, key)))}px,${f2(H * 1.02)}px)`; e.style.transform = `translate(${f2(-t * 14 * U % g)}px,${f2(-t * 9 * U % g)}px)`; cells.forEach((c, i) => { const n = Math.floor(t / 1.1 + i * .37), u = (t / 1.1 + i * .37) % 1; c.style.position = 'absolute'; c.style.left = Math.floor(rand(key, i, n) * (W / g + 2)) * g + 1.5 * U + 'px'; c.style.top = Math.floor(rand(key, i, n, 2) * (H / g + 2)) * g + 1.5 * U + 'px'; c.style.opacity = f2(.5 * Math.sin(Math.PI * u) ** 2); }); };
+  },
+  dots(box, T, key) {
+    const step = 30 * U, cv = h('canvas', { width: W, height: H }), g = cv.getContext('2d'); box.append(blob(box, alpha(T.raw, T.dark ? .3 : .24), Math.max(W, H) * 1.2), cv);
+    const cx = W * (.5 + .3 * (rand(key) - .5)), cy = H * 1.08, first = box.firstChild; first.style.transform = `translate(${W / 2}px,${H}px)`;
+    return (t, pulse) => {
+      g.clearRect(0, 0, W, H); g.fillStyle = T.a;
+      for (let y = step / 2; y < H + step; y += step) for (let x = step / 2; x < W + step; x += step) {
+        const d = Math.hypot(x - cx, (y - cy) * 1.25) / (H * 1.15), mid = Math.hypot((x - W / 2) / W, (y - H / 2) / H) * 2, w = Math.sin(d * 9 - t * 2.3 + Math.sin(x / W * 5 + t * .6) * .8);
+        const r = step * .27 * clamp(.18 + .5 * w + .25 * pulse) * clamp(mid * 1.15 - .42);
+        if (r > .35 * U) { g.globalAlpha = clamp(.95 - d * .55, .1, .85); g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+      }
+    };
+  },
+  aurora(box, T, key) {
+    const [L, C, Hu] = T.raw, m = Math.max(W, H), dark = T.dark && T.name !== 'accent', base = T.name === 'accent' ? rgb2lch([0, 0, 0].map((_, i) => +T.bg.match(/\d+/g)[i] / 255)) : [L, C, Hu];
+    const hs = [0, 45, -40, 80, -70], cols = hs.map((d, i) => [clamp(base[0] + (dark ? -.18 : .08) + (i % 2 ? .1 : -.06)), Math.min(.21, Math.max(base[1], .12)), base[2] + d]);
+    const bs = cols.map((c, i) => blob(box, alpha(c, dark ? .55 : .8), m * (.75 + .2 * rand(key, i))));
+    return (t, pulse) => bs.forEach((e, i) => { const a = t * .22 + i * TAU / 5 + rand(key, i, 'a') * 2; e.style.transform = `translate(${f2(W * (.5 + .46 * Math.cos(a)))}px,${f2(H * (.55 + .5 * Math.sin(a * 1.3)))}px) scale(${f2(1 + .06 * pulse)})`; });
+  },
+  rays(box, T, key) {
+    const m = Math.hypot(W, H) * 1.7, n = 9, stops = [...Array(n)].map((_, i) => { const a = i * 40, w = 8 + 12 * rand(key, i); return `transparent ${a}deg, ${alpha(T.raw, T.dark ? .3 : .24)} ${f2(a + w / 2)}deg, transparent ${f2(a + w)}deg`; }).join(',');
+    const e = h('div', { style: { width: m, height: m, left: W / 2 - m / 2, top: H * 1.02 - m / 2, background: `conic-gradient(${stops})` } }), g = blob(box, alpha(T.raw, T.dark ? .6 : .5), W * 1.1);
+    e.style.webkitMaskImage = 'radial-gradient(closest-side, #000 10%, transparent 82%)'; box.append(e); g.style.transform = `translate(${W / 2}px,${H * 1.05}px)`;
+    return (t, pulse) => { e.style.transform = `rotate(${f2(t * 5)}deg)`; e.style.opacity = f2(.75 + .25 * pulse); };
+  },
+  rings(box, T, key) {
+    const n = 7, m = Math.max(W, H) * .62, g = blob(box, alpha(T.raw, T.dark ? .45 : .34), Math.max(W, H) * 1.05), rs = [...Array(n)].map(() => { const e = h('div', { style: { width: m, height: m, left: (W - m) / 2, top: (H - m) / 2, borderRadius: '50%', border: `${2 * U}px solid ${T.a}` } }); box.append(e); return e; });
+    g.style.transform = `translate(${W / 2}px,${H / 2}px)`;
+    return t => rs.forEach((e, i) => { const u = (i / n + t * .09) % 1; e.style.transform = `scale(${f2(.25 + 1.9 * u)})`; e.style.opacity = f2(.5 * Math.sin(Math.PI * u) * (T.dark ? 1 : .8)); });
+  },
+  /* a field of dots seen from low above, with slow swell */
+  waves(box, T, key) {
+    const cv = h('canvas', { width: W, height: H }), g = cv.getContext('2d'), hy = H * (box.dataset.low ? .74 : .5), nx = 84, nz = 46, glow = blob(box, alpha(T.raw, T.dark ? .55 : .36), Math.max(W, H) * 1.25), ph = rand(key) * 9; glow.style.transform = `translate(${W / 2}px,${f2(hy + H * .1)}px) scale(1.1,.4)`; box.append(cv);
+    return (t, pulse) => {
+      g.clearRect(0, 0, W, H); g.fillStyle = T.a;
+      for (let j = 0; j < nz; j++) {
+        const z = 1 + (1 - ((j + t * .55) % nz) / nz) * 9, k = 1 / z, fog = clamp((10 - z) / 6) * clamp((z - 1) * 3);
+        for (let i = 0; i < nx; i++) {
+          const x = (i - nx / 2 + .5) * .2, y = .62 - .2 * Math.sin(x * 1.1 + t * .9 + ph) * Math.cos(z * .9 - t * .7) - .09 * Math.sin(x * 2.7 - z * 1.7 + t * 1.3) * (1 + .5 * pulse), X = W / 2 + x * k * W * .62, Y = hy + y * k * H * .82;
+          if (X < -9 || X > W + 9 || Y > H + 9) continue; const up = (.62 - y) / .29, r = Math.max(.9 * U, 11 * U * k * (.75 + .6 * up)); g.globalAlpha = clamp(fog * (.55 + .7 * up)); g.beginPath(); g.arc(X, Y, r, 0, TAU); g.fill();
+        }
+      }
+    };
+  },
+  /* light falling through haze */
+  beams(box, T, key) { return shade(box, T, key, `
+    vec2 q = vec2((uv.x-.5)*A, uv.y); float side = s<.5?-1.:1.; vec2 src = vec2(side*.75*A, 1.35); vec2 d = q-src; float an = atan(d.x, -d.y), r = length(d);
+    float v = .55*pow(.5+.5*sin(an*17.+t*.5+s*20.), 3.)+.35*pow(.5+.5*sin(an*31.-t*.7+s*7.), 2.)+.3*pow(.5+.5*sin(an*7.+t*.23), 2.);
+    v *= smoothstep(1.75, .1, r)*1.25; float haze = .5+.5*sin(q.x*2.1+t*.2+3.*sin(q.y*1.4-t*.13)); v *= .72+.45*haze; col = mix(bg, mix(a, c, v*.6), clamp(v*(dark>.5?.95:.6),0.,1.)); col += dark*c*pow(max(0.,1.-r*.72), 3.)*.5;`); },
+  /* folded cloth, lit from above, in one colour */
+  silk(box, T, key) { return shade(box, T, key, `
+    vec2 p = (uv-.5)*vec2(A,1.)*1.55+s*9.; float e = .006, z = hgt(p), dx = hgt(p+vec2(e,0.))-z, dy = hgt(p+vec2(0.,e))-z; vec3 N = normalize(vec3(-dx,-dy,e*1.35)), Lg = normalize(vec3(-.45,.75,.5));
+    float li = clamp(dot(N,Lg),0.,1.), sp = pow(clamp(dot(N,normalize(Lg+vec3(0.,0.,1.))),0.,1.), 26.), rim = pow(1.-N.z, 2.); vec2 m = (uv-.5)*vec2(1.,1.2); float away = smoothstep(.12,.62,length(m));
+    vec3 lo = accent>.5 ? d : dark>.5 ? bg*.7 : mix(bg,a,.42), hi = accent>.5 ? mix(bg,c,.42) : dark>.5 ? mix(bg,a,.72) : vec3(1.);
+    vec3 cloth = mix(lo, hi, smoothstep(0.,.95,li)) + sp*(accent>.5?.28:dark>.5?.42:.1)*c + rim*b*(dark>.5?.16:.04); col = mix(mix(bg, cloth, dark>.5?.34:.4), cloth, away);`,
+    `float hgt(vec2 p){ float q = t*.13; for (float i=1.; i<4.; i++) { p.x += .6/i*sin(i*1.1*p.y+q+i*1.7); p.y += .5/i*cos(i*1.25*p.x-q*.8+i*2.3); } return .3*sin(p.x*1.9+p.y*1.1)+.12*sin(p.y*2.7-p.x*.6+q); }`); },
+};
+/* one small WebGL picture for all shader backgrounds; soft pictures do not need full size */
+let GLS;
+function shade(box, T, key, body, fn = '') {
+  const w = Math.round(W / 2.5), hh = Math.round(H / 2.5), cv = h('canvas', { width: w, height: hh, style: { width: W, height: H } }), g2 = cv.getContext('2d'); box.append(cv);
+  if (!GLS) { const c = h('canvas', { width: w, height: hh }), g = c.getContext('webgl', { preserveDrawingBuffer: true, antialias: false }); if (!g) return () => {}; const b = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0); GLS = { c, g, made: {} }; }
+  const { c, g, made } = GLS, on = T.name === 'accent', bg = rgb2lch(T.bg.match(/\d+/g).slice(0, 3).map(v => v / 255)), [L, C, Hu] = on ? bg : T.raw;
+  const prog = made[body] ||= (() => { const p = g.createProgram(), add = (k, src) => { const s = g.createShader(k); g.shaderSource(s, src); g.compileShader(s); if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw Error(g.getShaderInfoLog(s)); g.attachShader(p, s); }; add(g.VERTEX_SHADER, 'attribute vec2 v;varying vec2 uv;void main(){uv=v*.5+.5;gl_Position=vec4(v,0.,1.);}');
+    add(g.FRAGMENT_SHADER, `precision highp float;varying vec2 uv;uniform float t,s,A,dark,accent;uniform vec3 bg,a,b,c,d;float n(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}${fn}void main(){vec3 col;${body}gl_FragColor=vec4(clamp(col+(n(gl_FragCoord.xy)-.5)/160.,0.,1.),1.);}`); g.bindAttribLocation(p, 0, 'v'); g.linkProgram(p); return p; })();
+  const rgb = q => lch2rgb(fitC(q)).map(v => gam(clamp(v))), col = { bg: rgb(bg), a: rgb([on ? clamp(L - .09) : T.dark ? clamp(L * .62) : L, Math.max(C, .1), Hu]), b: rgb([on ? clamp(L + .05) : T.dark ? clamp(L * .85) : clamp(L + .12), Math.max(C, .1), Hu + 38]), c: rgb([on ? clamp(L + .16) : T.dark ? .86 : .93, Math.min(C, .11), Hu - 18]), d: rgb(on && sunny(Hu) ? [L - .13, C, Hu + (Hu < 104 ? -24 : 20)] : [L * .74, C, Hu]) };
+  return t => { g.useProgram(prog); const u = n => g.getUniformLocation(prog, n); g.uniform1f(u('t'), t); g.uniform1f(u('s'), rand(key, 'sh')); g.uniform1f(u('A'), W / H); g.uniform1f(u('dark'), T.dark && !on ? 1 : 0); g.uniform1f(u('accent'), on ? 1 : 0); for (const k in col) g.uniform3fv(u(k), col[k]); g.drawArrays(g.TRIANGLES, 0, 3); g2.drawImage(c, 0, 0); };
+}

@@ -1,0 +1,20 @@
+{
+ "name": "One Light-Day",
+ "look": "story", "accent": "#E9B872", "voice": "deep", "music": "story",
+ "scenes": [
+  {"picture": "search: PIA26716", "move": "push", "air": "stars", "feel": "calm", "vo": "If you say good morning to Voyager One today, <0.5> it will hear you tomorrow."},
+  {"picture": "search: PIA21746", "move": "up", "air": "oldfilm", "feel": "hope", "name": "5 September 1977", "role": "Cape Canaveral, Florida", "vo": "It left Earth on the fifth of September, nineteen seventy-seven."},
+  {"picture": "search: PIA14113", "move": "draw", "air": "dust", "feel": "calm", "vo": "On its side is a golden record, with greetings in fifty-five languages. <0.4> Just in case."},
+  {"picture": "search: PIA00144", "move": "right", "feel": "wonder", "name": "March 1979", "role": "Jupiter", "vo": "It flew past Jupiter, and saw volcanoes erupt on one of its moons. The first ever seen beyond Earth."},
+  {"picture": "search: nasa:8109363", "move": "push", "feel": "wonder", "name": "November 1980", "role": "Saturn", "vo": "It passed the rings of Saturn. <0.3> And the plan was complete."},
+  {"say": "The plan ended.\nThe _journey_ did not.", "feel": "still", "vo": "The plan ended. <0.3> The journey did not."},
+  {"picture": "search: PIA00451", "move": "pull", "feel": "sad", "name": "14 February 1990", "role": "6 billion km from home", "vo": "Ten years later, six billion kilometres away, it turned around, for one last picture."},
+  {"picture": "search: PIA23645", "spot": [0.594, 0.519, "Earth"], "feel": "sad", "air": "none", "vo": "See that dot, in the beam of light? <0.7> ^That is us. <0.6> All of us, in less than one pixel."},
+  {"say": "Then it closed its eyes.", "feel": "still", "vo": "Then its cameras were switched off, <0.2> to save power."},
+  {"picture": "search: PIA17462", "move": "orbit", "air": "dust", "feel": "hope", "name": "August 2012", "role": "Interstellar space", "vo": "But it kept going. Out past the planets, into the space between the stars. Nothing we built had ever gone that far."},
+  {"count": "25.9 billion km", "label": "18 November 2026: one light-day from Earth", "feel": "triumph", "vo": "And last month, it reached a line that no machine had ever reached. <0.3> One light-day from Earth. ^Almost twenty-six billion kilometres."},
+  {"chat": ["Good morning, Voyager.", "> Good morning, Earth."], "say": "One question, one answer: _two days_", "feel": "hope", "vo": "^Light itself needs a full day to get there. So say good morning. <0.4> ^The answer takes two days."},
+  {"picture": "search: PIA26717", "move": "pull", "feel": "triumph", "vo": "Almost fifty years on, <0.3> we are still listening. <0.4> And it is still calling home."},
+  {"logo": "Voyager 1, since 1977"}
+ ]
+}

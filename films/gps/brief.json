@@ -1,0 +1,159 @@
+{
+ "name": "Four clocks",
+ "url": "How GPS finds you",
+ "accent": [
+  "#2563EB",
+  "#06B6D4"
+ ],
+ "look": "night",
+ "icon": "map-pin",
+ "voice": "bright",
+ "style": "flat vector illustration, clean shapes, soft gradients, deep blue night colours",
+ "scenes": [
+  {
+   "say": "How does GPS know where you *are*?",
+   "vo": "How does G P S know where you are?"
+  },
+  {
+   "picture": "Mira stands on a hill at night and looks at the phone in her hand, a huge dark blue sky full of stars, a few small satellites, very wide view",
+   "vo": "Above you, right now, satellites circle the Earth. And each one carries a very exact clock."
+  },
+  {
+   "count": "20,200 km",
+   "label": "above the ground, twice around the Earth each day",
+   "vo": "They fly twenty thousand two hundred kilometres up, and go around the Earth twice a day."
+  },
+  {
+   "flow": [
+    "satellite:Satellite",
+    "radio:Signal",
+    "smartphone:Your phone"
+   ],
+   "vo": "^The satellite says only two things: where it is, and what time it is. ^Its signal flies down at the speed of light. ^And your phone looks at how long it took."
+  },
+  {
+   "say": "Time becomes *distance*.",
+   "vo": "So time becomes distance."
+  },
+  {
+   "versus": [
+    [
+     "The signal needed",
+     "0.07 seconds"
+    ],
+    [
+     "So the satellite is",
+     "*20,000 km* away"
+    ]
+   ],
+   "vo": "Seven hundredths of a second? Then the satellite is about twenty thousand kilometres away.",
+   "style": "both"
+  },
+  {
+   "list": [
+    "One: somewhere on a huge ball",
+    "Two: somewhere on a circle",
+    "Three: one of two points",
+    "Four: the clock in your phone is right too"
+   ],
+   "say": "Why *four* satellites?",
+   "vo": "^With one satellite, you are somewhere on a huge ball. ^With two, somewhere on a circle. ^With three, at one of two points. ^And the fourth corrects the simple clock in your phone."
+  },
+  {
+   "globe": [
+    "Mumbai",
+    "Nairobi",
+    "Lima",
+    "Oslo"
+   ],
+   "say": "At least four, *everywhere*",
+   "vo": "There are about thirty of them. So, everywhere on Earth, at least four are above you."
+  },
+  {
+   "hub": [
+    "satellite:First clock",
+    "satellite:Second clock",
+    "satellite:Third clock",
+    "satellite:Fourth clock"
+   ],
+   "say": "You are *here*.",
+   "vo": "And there you are."
+  },
+  {
+   "chapter": "But time is *strange*",
+   "vo": "But there is a problem. <0.3> Time itself."
+  },
+  {
+   "versus": [
+    [
+     "A clock on the ground",
+     "One second"
+    ],
+    [
+     "The same clock in orbit",
+     "A little *faster*"
+    ]
+   ],
+   "vo": "Up there, gravity is weaker. So a clock in orbit runs a little faster than the same clock down here.",
+   "style": "both"
+  },
+  {
+   "count": "38",
+   "label": "millionths of a second too fast, every day",
+   "vo": "It is only thirty-eight millionths of a second each day."
+  },
+  {
+   "chart": [
+    0,
+    11.4,
+    22.8,
+    34.2,
+    45.6,
+    57,
+    68.3,
+    79.7
+   ],
+   "type": "line",
+   "x": [
+    "0",
+    "1 day",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7 days"
+   ],
+   "axis": 0,
+   "notes": {
+    "1 day": "11 km"
+   },
+   "value": "80 km",
+   "say": "Wrong distance, if *nobody* corrects it",
+   "vo": "But light is very fast. After one day, the distance would be wrong by ^eleven kilometres. After one week, ^by eighty."
+  },
+  {
+   "say": "So the clocks are built to run *slow*.",
+   "vo": "So the clocks are built to run a little slow. Up in the sky, they are exactly right."
+  },
+  {
+   "cards": [
+    "landmark:Banks",
+    "zap:Power grids",
+    "radio-tower:Phone networks"
+   ],
+   "vo": "And maps are only one half of it. ^Banks, ^power grids ^and phone networks take their time from the same clocks."
+  },
+  {
+   "picture": "Mira stands on a hill at sunrise and smiles at the phone in her hand, a valley with a small town and a river below, warm light, very wide view",
+   "vo": "So the next time a small blue dot finds you, remember who helped."
+  },
+  {
+   "logo": "And the speed of light.",
+   "vo": "Four clocks. And the speed of light."
+  }
+ ],
+ "cast": {
+  "Mira": "a young woman with short black hair, a yellow raincoat and a green backpack"
+ }
+}

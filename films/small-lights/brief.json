@@ -1,0 +1,29 @@
+{
+  "name": "The Keeper of Small Lights",
+  "look": "story",
+  "accent": "#F2B544",
+  "voice": "tale",
+  "style": "storybook",
+  "cast": {"Pip": "a small white creature with a big perfectly round smooth head on a small round body, two big amber eyes, pink cheeks, a small smiling mouth, short soft arms and small round feet like a plush toy, a red knitted scarf with one long end"},
+  "scenes": [
+    {"picture": "A tall lighthouse on a lonely rock far out at sea at dusk, its lamp throws a warm beam, tiny ships on the horizon, very wide view", "move": "draw", "vo": "At the edge of the world, there was a lighthouse."},
+    {"picture": "Pip stands inside the round glass lamp room of a lighthouse at night and polishes the huge glowing lamp with a cloth", "move": "draw", "live": "Pip wipes the glowing lamp with the cloth in small circles and blinks, the warm light flickers softly", "air": "dust", "vo": "And in the lighthouse, there was Pip. <0.4> Pip had one job. <0.3> Every night, light the lamp."},
+    {"picture": "Small wooden sailing ships come home into a harbour at night, a long lighthouse beam shows them the way, calm water, warm windows", "take": 2, "move": "right", "air": "stars", "vo": "And every night, the ships came home."},
+    {"picture": "A violent storm at night, giant black waves hit an old abandoned lighthouse, the whole tower is dark, all its windows are black, one white flash of lightning in heavy clouds", "live": "Huge waves rise and crash against the rocks, lightning flashes in the clouds, the storm rages", "air": "rain", "vo": "Then, one winter, a storm broke the lamp. <0.6> And the world went dark."},
+    {"picture": "Wooden sailing ships lost in thick fog on a black sea at night, no light anywhere, one small lantern on a mast", "move": "pull", "air": "fog", "vo": "No lamp. <0.3> No beam. <0.4> And out on the water, the ships began to lose their way."},
+    {"say": "So Pip went to find *a new light*.", "vo": "So Pip took a small lantern, and went to find a new light."},
+    {"picture": "Pip sits in a small wooden boat on a calm dark sea and looks up at an enormous full moon", "live": "The small boat rocks gently on the water, Pip tilts his head and looks up at the moon, moonlight glitters on the waves", "air": "stars", "vo": "He asked the moon. <0.4> But the moon was much too far away."},
+    {"picture": "Pip stands on the top of a snowy mountain at night and holds up a small lantern to a sky full of bright stars, seen from the front, hopeful smile", "move": "up", "air": ["snow", "stars"], "vo": "He climbed a mountain, and asked the stars. <0.4> The stars only blinked."},
+    {"picture": "Pip, seen from behind, stands on a rooftop and looks at a huge city at night with thousands of lit windows", "move": "left", "air": "none", "vo": "He asked the city. It had a million lights, <0.2> and none to spare."},
+    {"picture": "Pip walks through deep snow in a blizzard at night and leans into the wind, small footprints behind him, his lantern gives a very small light", "live": "Pip walks forward through the deep snow step by step, his red scarf flaps in the strong wind", "air": "snow", "vo": "So he walked on, through wind, and through snow, <0.2> until there was nobody left to ask."},
+    {"picture": "Pip sits alone and sad on a fallen tree in a dark blue forest at night, his small lantern has gone out", "live": "Pip lowers his head slowly and sighs, his eyes close for a moment, mist drifts between the trees", "air": "fog", "vo": "Tired and cold, he sat down in the forest. <0.5> Even his lantern had gone out."},
+    {"picture": "Close view of Pip who looks with wonder at one tiny glowing firefly that sits on his hand, dark forest behind him", "live": "The firefly glows brighter and moves its wings, Pip blinks and begins to smile", "air": "none", "vo": "And then, <0.5> a very small light sat down on his hand."},
+    {"picture": "Pip stands in a forest at night with open arms, hundreds of glowing golden fireflies rise all around him, magical warm light", "live": "Hundreds of glowing fireflies rise and swirl around Pip, he looks around in wonder and laughs", "air": "fireflies", "vo": "Then ten. <0.4> Then a hundred. <0.4> Then more than he could count."},
+    {"say": "Each one was small.\nBut it was *not alone*.", "vo": "Each one was small. But it was not alone."},
+    {"picture": "A long river of thousands of golden fireflies flows across the night sky above the dark sea, Pip sits in his small wooden boat below and leads them home", "move": "left", "air": "fireflies", "vo": "All night long, they followed him home. <0.3> Over the forest. <0.2> Over the city. <0.2> Over the sea."},
+    {"picture": "A lighthouse at night whose glass lamp room is filled with thousands of tiny golden fireflies that glow together, warm light over the calm sea", "move": "pull", "air": "fireflies", "vo": "And that night, the lighthouse shone again. <0.3> Not with one great light. <0.3> With a thousand small ones."},
+    {"picture": "Pip stands on the balcony of a lighthouse at night, very happy with a big smile, and waves to one small ship that comes home over calm water, golden fireflies around him", "live": "Pip waves his hand happily to the ship, fireflies float around him, the ship sails slowly closer", "air": "fireflies", "vo": "And far out on the black water, <0.3> a ship turned home."},
+    {"picture": "A lighthouse on a lonely rock far out at sea at sunrise, golden fireflies glow in its lamp room, many small ships around it, calm pink sea, very wide view", "move": "pull", "air": "fireflies", "vo": "At the edge of the world, there is a lighthouse. <0.6> It has no lamp. <0.7> It never needed one."},
+    {"logo": "The end."}
+  ]
+}

@@ -1,0 +1,61 @@
+"""launch.py test: the names in the script, in the engine and in the documents must agree, and a small film must come out right"""
+import argparse, json, re, subprocess, sys, tempfile
+from pathlib import Path
+
+
+def fill(v):
+    """a format with its open places filled, as a person would do it"""
+    if isinstance(v, str): return re.sub(r"<<(.*?)>>", lambda m: re.sub(r"[*^]|<[\d.]+>", "", m[1]) or "word", v)
+    return [fill(x) for x in v] if isinstance(v, list) else {fill(k): fill(x) for k, x in v.items()} if isinstance(v, dict) else v
+
+
+def objects(text):
+    """the scenes that a document shows as `{...}`"""
+    for m in re.finditer(r"`(\{\"\w+\": .*?\})`", text):
+        try: yield json.loads(m[1].replace("\\|", "|"))
+        except json.JSONDecodeError as e: raise AssertionError(f"not valid JSON in the documents: {m[1]} ({e})")
+
+
+def run(L):
+    ok = lambda what: print("ok ", what, flush=True); no_url = argparse.Namespace(seed=1, size=None, draft=True, out=None, jobs=4, secs=90)
+    # 1 mistakes are named
+    for bad, word in (({"say": "x", "colour": "red"}, "unknown field"), ({"screen": "home", "style": "flatt"}, "flat"), ({"say": "x", "via": "blurr"}, "blur"), ({"sya": "x"}, "no known kind"), ({"picture": "search: moon", "live": True}, "drawn"), ({"picture": "a", "spot": [3]}, "spot"), ({"say": "<<the hook>>"}, "write <<the hook>>")):
+        got = L.faults({"scenes": [bad]}); assert got and any(word in x for x in got), (bad, got)
+    assert not L.faults({"scenes": [{"say": "Good *day*."}]}); assert L.chosen("4-6,9,30", 12) == [3, 4, 5, 8]; import draft; assert (draft.number("80k+"), draft.number("$4"), draft.number("99.9%"), draft.number("v2")) == ("more than 80 thousand", "4 dollars", "99.9 percent", "v2")
+    assert draft.mark("There is nothing to fill in.") == "There is nothing to *fill* in." and draft.mark("Ship faster.") == "Ship *faster*." and draft.mark("All of it") == "All of *it*"; t = set(); assert draft.spoken({"cards": ["zap:Fast", {"title": "Safe & sound"}]}, "Acme", "", t) == "^Fast, ^and Safe and sound." and draft.spoken({"say": "It *works*."}, "Acme", "", t) == "It works." and draft.spoken({"say": "It works."}, "Acme", "", t) is None; assert all(draft.NOISE.search(x) for x in ("Continue with Claude", "Open in ChatGPT", "Wed 21, 11:00", "Sign up with email.")) and draft.shorter("Zed is a high-performance, multiplayer code editor from the creators of Atom and of Tree-sitter.") == "Zed is a high-performance, multiplayer code editor" and draft.clean("People \u2764\ufe0f Acme") == "People love Acme" and not any(draft.NOISE.search(x) for x in ("Open source", "Share your work", "Monitoring", "Get started in 5 minutes", "Sunrise mode")); q = " ".join(L.faults({"scenes": [{"chart": [1, 2], "axis": 1}, {"chart": [1, 2], "x": ["a", "b"], "notes": {"c": "9"}}, {"chart": [5, 6, 7], "type": "line", "axis": 6}, {"chart": ["1.2k", 3]}]})); assert all(x in q for x in ("bars begin at 0", 'note "c"', "above the smallest", "plain numbers")) and not L.faults({"scenes": [{"chart": [5, 6, 7], "x": [2019, 2021], "type": "line", "axis": 5, "notes": {"2020": "6"}}]}), q; ok("mistakes in a brief are named")
+    import broll; assert [broll.exact(q) for q in ("PIA23645", "commons: 12", "city night")] == [("", "PIA23645"), ("commons", "12"), ("", "")]; assert broll.NEVER.search("an explosion") and not broll.NEVER.search("space exploration, executive"); assert broll.short("NASA Goddard Space Flight Center, Dr. J. Jeff Hester (Arizona)") == "NASA Goddard Space Flight Center, Dr. J. Jeff Hester"; from PIL import Image, ImageDraw; im = Image.new("RGB", (1600, 1200), "white"); g = ImageDraw.Draw(im); [g.rectangle(q, "black") for q in ((500, 40, 1100, 90), (40, 330, 790, 1080), (810, 330, 1560, 1080))]; assert abs(broll.unframe(im).width - 1512) < 9 and abs(broll.unframe(im).height - 744) < 9; im = Image.new("RGB", (1600, 1200), "white"); ImageDraw.Draw(im).ellipse((300, 100, 1300, 1100), "brown"); assert broll.unframe(im) is im      # a print loses its paper, a thing on white stays
+    real, sys.platform = sys.platform, "darwin"
+    try: L.launch(None, L.FAST); raise AssertionError("no message on macOS")
+    except SystemExit as e: assert "Linux" in str(e)
+    finally: sys.platform = real
+    ok("searches are read right"); import clip; A, B = ({"size": 1, "moves": {k: 4 if (k < 60) == first else .5 for k in range(120)}} for first in (True, False)); xs, new = clip.speaker([[(A, .3), (B, .7)]] * 40, [False] * 40); assert (xs[0], xs[-1], sum(new)) == (.3, .7, 2), xs; import voice; W = "Three hundred sixteen parts in nineteen fifty-nine, up two point four percent since the sixties.".split(); T, share = voice.align(W, [(0, 1, "316"), (1, 1.4, "parts"), (1.4, 1.6, "in"), (1.6, 2.6, "1959,"), (2.6, 3, "up"), (3, 4, "2.4%"), (4, 4.4, "since"), (4.4, 4.6, "the"), (4.6, 5, "60s.")], 5); assert share == 1 and T[5][0] == 1.6 and voice.align(["In", "316"], [(0, 1, "In"), (1, 2, "316")], 2)[1] == 1 and [x[2] for x in voice.spoken([(0, 1, "motion"), (1, 2, "studio,"), (2, 3, "reels"), (3, 4, "3D.")], ["motionstudio", "reels3d"])] == ["motionstudio", "reels3d"], (share, T); ok("a clip follows the person who speaks, and figures are read as they are spoken")
+    subprocess.run([sys.executable, "-c", "import multiprocessing as mp, os, sys, time; sys.path.insert(0, sys.argv[1]); import far; mp.get_context('fork').Process(target=lambda: (far.leave(), time.sleep(60))).start(); time.sleep(.5); os._exit(1)", str(L.HERE / "engine")], stdout=subprocess.PIPE, timeout=10); ok("no worker stays behind when the main program is stopped")      # a worker that stays keeps the pipe open: timeout
+    with tempfile.TemporaryDirectory() as t:  # two lines of subtitles are never on the screen together
+        L.subtitles({"voice": {0: {"words": [(0, 1, "One."), (1.05, 2, "Two.")]}}}, {"scenes": [{"voice": {"t": 3}}]}, Path(t) / "a.mp4"); assert "00:00:03,000 --> 00:00:04,050\nOne.\n\n2\n00:00:04,050 --> 00:00:05,150\nTwo." in (Path(t) / "a.srt").read_text()
+    # 2 the documents show only what works
+    n = 0
+    for f in (L.HERE / "SKILL.md", *(L.HERE / "references").glob("*.md")):
+        for s in objects(f.read_text()):
+            if "scenes" in s or not any(k in L.KINDS or k == "vo" for k in s): continue
+            bad = [x for x in L.faults({"cast": {"Pip": "x"}, "scenes": [s]}) if "write <<" not in x]; assert not bad, (f.name, s, bad); n += 1
+    names = re.findall(r"^## (\S+)$", (L.HERE / "references/formats.md").read_text(), re.M)
+    for k in names: B = fill(L.plan(k)[1]); assert not L.faults(B), (k, L.faults(B))
+    e = L.HERE / "references/example.json"; assert not e.exists() or not L.faults(json.loads(e.read_text())); ok(f"{n} example scenes and {len(names)} formats are valid")
+    # 3 the script and the engine know the same names
+    with tempfile.TemporaryDirectory() as t:
+        d = Path(t) / "small"; d.mkdir(); (d / "brief.json").write_text(json.dumps({"name": "Small", "accent": "#5B4BFF", "scenes": [{"say": "It *works*."}, {"cards": ["zap:One", "bell:Two", "box:Three"]}, {"count": "42", "label": "good reasons"}, {"desk": ["Mail: One more", "Slack: Hello"], "say": "Now it is *calm*."}, {"logo": "The end.", "cta": "Go"}]}))
+        film, _ = L.load(d, no_url)
+        with L.sync_playwright() as pw:
+            s = L.Stage(pw, film, d, .25); q = s.page.evaluate("({K: Object.keys(K), WORLDS: Object.keys(WORLD), VIAS: Object.keys(VIA), LOOKS: Object.keys(LOOKS), MOVES: Object.keys(MOVES), AIRS: Object.keys(AIR), FXS: Object.keys(IN)})"); s.b.close()
+        pairs = {"K": L.KINDS, "WORLDS": L.WORLDS, "VIAS": L.VIAS, "LOOKS": L.LOOKS + L.ASKED, "MOVES": L.MOVES, "AIRS": L.AIRS}
+        for k, v in pairs.items(): assert set(q[k]) == set(v), (k, "only in the engine", set(q[k]) - set(v), "only in the script", set(v) - set(q[k]))
+        assert set(L.FXS) <= set(q["FXS"]), set(L.FXS) - set(q["FXS"]); ok("script and engine know the same " + ", ".join(k.lower() for k in pairs))
+        g = Path(t) / "long"; g.mkdir(); (g / "brief.json").write_text(json.dumps({"name": "Long", "accent": "#5B4BFF", "look": "night", "scenes": [{"list": [f"Line {i}", "Two"]} for i in range(24)]})); long, _ = L.load(g, no_url)
+        with L.sync_playwright() as pw: s = L.Stage(pw, long, g, .25); q = "".join(x["tone"][0] for x in s.info["scenes"]); s.b.close()
+        assert not re.search(r"(.)\1{3}", q), q; ok("no ground stays for more than three scenes: " + q)
+        # 4 feelings follow the words
+        import feel
+        S = [{"start": i * 6.0, "end": i * 6.0 + 6} for i in range(5)]; got = feel.feelings([{"say": "Once there was a lighthouse"}, {"say": "Then a storm came and it was dark", "feel": "dark"}, {"say": "more"}, {"say": "And hope", "feel": "hope"}, {"logo": "end"}], S); assert "dark" in str(got) and "hope" in str(got), got; ok("music follows the feelings")
+        # 5 a film comes out
+        L.render(d, no_url); f = d / "draft.mp4"; m = L.probe(f); assert f.stat().st_size > 50_000 and m["audio"] and (d / "credits.txt").exists(), m; ok(f"a film of {m['dur']:.1f} s was drawn, scored and checked")
+    print("all good")

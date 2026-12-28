@@ -1,0 +1,293 @@
+# Guide
+
+1. [Install](#install)
+2. [The first film](#the-first-film)
+3. [A better film, step by step](#a-better-film-step-by-step)
+4. [Write a good brief](#write-a-good-brief)
+5. [Kinds of films](#kinds-of-films)
+6. [Voice](#voice)
+7. [Pictures and footage](#pictures-and-footage)
+8. [Looks, grounds and cuts](#looks-grounds-and-cuts)
+9. [Sizes and versions](#sizes-and-versions)
+10. [Short clips from a long recording](#short-clips-from-a-long-recording)
+11. [Use a second computer](#use-a-second-computer)
+12. [What the script checks, and what you check](#what-the-script-checks-and-what-you-check)
+13. [When something goes wrong](#when-something-goes-wrong)
+14. [Inside the engine](#inside-the-engine)
+
+## Install
+
+You need:
+
+- Linux. We tested Ubuntu 24.04. For macOS, see [Use a second computer](#use-a-second-computer).
+- [uv](https://docs.astral.sh/uv/getting-started/installation/). It fetches Python and the packages by itself.
+- `ffmpeg`: `sudo apt install ffmpeg`.
+- [Claude Code](https://claude.com/claude-code), if you want Claude to write the words.
+
+```sh
+git clone https://github.com/insightLegion/video-gen
+mkdir -p ~/.claude/skills
+ln -s "$PWD/video-gen/skills/launch-film" ~/.claude/skills/launch-film
+~/.claude/skills/launch-film/launch.py test
+```
+
+The last command makes a small film and checks all parts. It ends with `all good`.
+
+| What | When it is fetched | Size |
+|---|---|---|
+| Browser and Python packages | at the first command | about 2 GB |
+| Voice and speech recogniser | at the first film with a voice | about 1 GB |
+| Picture models | `draw.py --setup` | 12 GB |
+| Models that make pictures move | `draw.py --setup --move` | 12 GB more |
+
+In this guide, `S` is the folder of the skill:
+
+```sh
+S=~/.claude/skills/launch-film
+```
+
+## The first film
+
+With Claude Code, say what you want:
+
+> Make a 90 second launch film for https://acme.dev
+
+Without Claude, one command makes the full film:
+
+```sh
+$S/launch.py https://acme.dev                  # music only
+$S/launch.py https://acme.dev --voice clear    # a voice tells it
+```
+
+The script photographs the site, writes a brief from the text of the page, and makes `acme/film.mp4`. A film without Claude is a good draft. A person or Claude makes a better one, because the page does not always say the best thing first.
+
+## A better film, step by step
+
+A film is one folder. Work in the folder that holds your films.
+
+**1. Get a brief.**
+
+```sh
+$S/launch.py new https://acme.dev              # a complete draft, about 90 seconds
+$S/launch.py new https://acme.dev --format yc  # a form with <<places to fill>>
+$S/launch.py new tale --format story           # a film without a site
+```
+
+**2. Write the words** in `acme/brief.json`. One line is one scene.
+
+**3. Look at the whole film in one picture.** This takes some seconds.
+
+```sh
+$S/launch.py sheet acme          # acme/sheet.jpg, all scenes
+$S/launch.py sheet acme 4-6      # acme/scenes.jpg, only these scenes, larger
+```
+
+<img src="images/sheet.jpg" width="100%" alt="The sheet of a film">
+
+The script also prints each problem that it finds, for example text that leaves the frame. Correct the lines that start with `LOOK`.
+
+**4. Render.**
+
+```sh
+$S/launch.py render acme         # acme/film.mp4
+$S/launch.py render acme --draft # a fast version with 30 frames
+```
+
+After a change, the script draws only the changed scenes and their neighbours.
+
+## Write a good brief
+
+- Scene 1 is the hook: a pain, a promise or a strange fact, in 7 words or less. Do not start with a logo or with "Welcome".
+- One idea in each scene. Use 9 words or less on the screen.
+- Show the real product in the first 15 seconds.
+- Do not put more than two scenes with only words one after the other.
+- Mark one word in a line with `*stars*`. It gets the accent colour.
+- Be concrete: "Deploys in 12 seconds", not "Blazing fast".
+- Do not invent numbers, customers or quotes.
+- Leave out ground, cut and style. The engine chooses what it used longest ago. Set one only to correct something that you saw.
+
+```json
+{
+ "name": "Acme", "url": "acme.dev", "accent": "#5B4BFF", "look": "studio", "voice": "founder",
+ "scenes": [
+  {"desk": ["Slack: Is this still on?", "Mail: Re: Re: contract"], "vo": "Your day is full of small questions."},
+  {"say": "Meet *Acme*.", "sub": "One place for every answer", "vo": "Meet Acme. One place for every answer."},
+  {"screen": "home", "click": "Start", "vo": "You press one button."},
+  {"flow": ["inbox:Ask", "search:Find", "check:Done"], "vo": "^You ask. ^It finds. ^You are done."},
+  {"logo": "Work, without the wait.", "cta": "Start free", "vo": "Acme. Start free today."}
+ ]
+}
+```
+
+[All kinds of scenes, in motion](scenes.md). [All fields](../skills/launch-film/references/brief.md).
+
+Marks in the words: `*accent*`, `_serif_`, `==marker==`, `~struck out~`, `((circled by a pen))`, `[[in a box]]`, `[icon:Label]`, `{one|two|three}` for words that change.
+
+## Kinds of films
+
+`launch.py new NAME --format KIND` prints the rules of the kind and writes a form to fill in.
+
+| `--format` | For | Length | An example from this repository |
+|---|---|---|---|
+| (none) | a launch film with music | about 90 s | [launch-film](../films/launch-film/brief.json) |
+| `yc` | a startup launch: pain, name, demo, proofs, one number, the ask | 60 to 105 s | [yc](../films/yc/brief.json), [film-skills](../films/film-skills/brief.json) |
+| `story` | a made-up story in drawn pictures | 60 to 120 s | [small-lights](../films/small-lights/brief.json) |
+| `documentary` | a true story with pictures from archives | 90 s and more | [one-light-day](../films/one-light-day/brief.json), [hubble](../films/hubble/brief.json) |
+| `explainer` | how something works | 60 to 120 s | [gps](../films/gps/brief.json) |
+| `data` | what the numbers say | 45 to 90 s | [keeling](../films/keeling/brief.json) |
+| `tutorial` | how to do one task | 60 to 150 s | [howto](../films/howto/brief.json) |
+| `changelog` | what is new | 40 to 75 s | [changelog](../films/changelog/brief.json) |
+| `testimonial` | what a real customer says | 45 to 90 s | |
+| `reel` | a tall film for the phone | 15 to 35 s | [reel1](../films/reel1/brief.json) |
+| `teaser` | fast words before a launch | 15 to 30 s | [teaser](../films/teaser/brief.json) |
+
+Some of these briefs use pictures and clips that are not in this repository. They are here to read.
+
+## Voice
+
+| `"voice"` | Sound |
+|---|---|
+| `founder` | a young man, for a launch |
+| `bright` | a lively woman, for a launch |
+| `clear` | a warm woman, for anything |
+| `deep` | a British man, for a documentary |
+| `story` | a calm man, for stories |
+| `tale` | a British woman, for stories |
+
+- `vo` holds the spoken words of a scene. Write about 230 words for 90 seconds of a launch and 180 for a story.
+- The voice sets the time. Words, cards, bars and numbers come when they are spoken.
+- `^` before a word brings the next part of the scene at that word. `<0.5>` is a pause of half a second.
+- Write numbers and short forms as you say them: "twenty-six billion", "A P I".
+
+**Your own recording** is better than a computer voice:
+
+```sh
+$S/clip.py acme/founder.mp4      # prints the recording as numbered lines
+```
+
+Then set `"voice": "founder.mp4"`, and write line numbers in `vo`: `"vo": "3-5"`. The scene `{"talk": true, "name": "Ana Diaz", "role": "Founder", "vo": "3-4"}` shows the speaker. `"corner": true` keeps the speaker in a corner while the product is on the screen.
+
+## Pictures and footage
+
+**Your own files.** Put them in the folder of the film: `{"screen": "shot.png"}`, `{"clip": "demo.mov", "from": 12, "to": 16}`. A flat picture, for example a screenshot, goes into `screen`. A photo goes into `picture`, where it gets depth. When all cards of a scene have tall pictures, the cards take their shape. This is good for screens of a phone app.
+
+**Your site.** `launch.py new URL` takes the pictures. Then `home`, `page` and `phone` are names that you can use. `click` and `zoom` take exact words from the page.
+
+**Found pictures and footage.** `{"picture": "search: Voyager 1"}` and `{"clip": "search: city traffic night"}` look in NASA, Wikimedia Commons and the Internet Archive. No key is necessary. To choose with your own eyes:
+
+```sh
+$S/broll.py "Hubble spacewalk" --image --list --dir acme     # 12 numbered pictures in acme/found.jpg
+```
+
+A free `PEXELS_API_KEY` or `PIXABAY_API_KEY` in `acme/.env` gives more footage of people and offices. The licence and the author of each file are in `acme/credits.txt`. Put them in the text of your post.
+
+**Drawn pictures.** `{"picture": "A lighthouse at dusk, very wide view"}` is drawn on your own computer. Prepare it one time:
+
+```sh
+$S/draw.py --setup               # 12 GB
+$S/draw.py --setup --move        # 12 GB more, for pictures that move
+```
+
+`style` sets the look of all drawn pictures. These are the same words in all 14 styles:
+
+<img src="images/styles.jpg" width="100%" alt="A fox with a red scarf reads a map in a forest, drawn in fourteen styles">
+
+- `cast` describes a figure one time. It then looks the same in each picture: `"cast": {"Pip": "a small round white figure, big amber eyes, a red scarf"}`.
+- `"move": "draw"` shows the pencil lines first, then the colour.
+- `"live": "Pip waves his hand"` makes the picture move. Say only what moves.
+- `"air": "snow"` adds snow. Other values: `rain` `dust` `embers` `fireflies` `leaves` `petals` `bubbles` `stars` `fog` `oldfilm`.
+
+Do not draw real persons, brands, or figures that belong to others.
+
+## Looks, grounds and cuts
+
+`look` sets type, colours and rhythm of the film:
+
+<img src="images/looks.jpg" width="100%" alt="The same line in six looks">
+
+The ground (`world`) and the cut (`via`) are chosen by the engine. You can set them for one scene:
+
+<img src="images/grounds.jpg" width="100%" alt="Eleven grounds">
+
+[All cuts, in motion](scenes.md#cuts).
+
+`music` is `auto`, `pulse`, `bright`, `warm`, `drive`, `calm`, `story`, `none`, or your own file. The script finds the beat of your file and cuts on it.
+
+## Sizes and versions
+
+```sh
+$S/launch.py render acme --size 9:16 --out acme/tall.mp4     # also 1:1 and 4:5
+$S/launch.py render acme --plain                             # no subtitles in the picture
+```
+
+Look at the sheet of the new size first: `$S/launch.py sheet acme --size 9:16`. A film with a voice also gives `film.srt`, for sites that show their own subtitles.
+
+## Short clips from a long recording
+
+```sh
+$S/clip.py talk.mp4                                    # prints the talk as numbered lines
+$S/clip.py talk.mp4 12-19:"Why it failed" 44-51        # makes two clips in talk-clips/
+```
+
+You or Claude choose only the lines. The script cuts at quiet places, follows the face of the person who speaks, writes captions and sets the loudness.
+
+- Take few, good clips of 20 to 60 seconds.
+- The first line must be a hook. A clip must be clear without the rest of the talk, and it must have an end.
+- Do not change what the speaker means.
+- For slides or screens, add `--fit`.
+
+## Use a second computer
+
+Write the SSH name of a Linux computer in one file:
+
+```sh
+mkdir -p ~/.config/launch-film && echo my-server > ~/.config/launch-film/host
+```
+
+All heavy work then runs there, at low priority, in the folder `~/video-gen/launch-film`. The results come back to your folder. Files with the name `.env` are not sent. When you stop the script, the work there stops too. The next run continues with the finished parts. `--here` uses your own computer.
+
+The other computer needs `ffmpeg` and `rsync`. The script brings `uv`.
+
+## What the script checks, and what you check
+
+| The script | You |
+|---|---|
+| Text that leaves the frame or covers other text | The words are good, and they are true |
+| Lines that are too fast to read | The numbers in the list `confirm these numbers` |
+| Size, length, loudness, peak, movement | The film sounds good: listen one time |
+| A speech recogniser understands the voice | Names are spoken correctly |
+| Pictures have a source and a licence | You can use the pictures, the logos and the clips |
+
+## When something goes wrong
+
+| Message or problem | What to do |
+|---|---|
+| `unknown field`, `did you mean` | A name in the brief is wrong. The message gives the correct name |
+| `LOOK scene 6: ... runs out of the frame` | Use fewer words |
+| `write <<...>>` | A place in the form is still open |
+| `this machine has no picture model yet` | Run `draw.py --setup` |
+| The found picture is not the right one | Use `broll.py "words" --image --list` and write the exact number |
+| The voice says a name wrong | Write the name in `vo` as it sounds |
+| The film is too long | Take words out of `vo`. The voice sets the length |
+| A page is empty on the picture | The site blocks the browser, or it needs a login. Use your own screenshots |
+
+## Inside the engine
+
+| File | What it does |
+|---|---|
+| `launch.py` | reads the brief, starts the browsers, puts picture and sound together, checks the film |
+| `voice.py` | speaks, and finds the time of each word |
+| `draw.py` | draws pictures and makes them move |
+| `broll.py` | finds free pictures and footage |
+| `clip.py` | cuts recordings into clips |
+| `engine/film.js` | plans the film: looks, grounds, cuts, camera, music beat |
+| `engine/scenes.js`, `story.js`, `desk.js`, `live.js` | one function for each kind of scene |
+| `engine/space.js` | 3D scenes, with three.js |
+| `engine/picture.js` | pictures with depth, snow, rain, dust and old film |
+| `engine/worlds.js` | the grounds |
+| `engine/score.py`, `feel.py` | the music, the sound effects, and the feeling of a story |
+
+- `seek(t)` draws the film at one point in time. Nothing in the page has its own clock. For this reason many browsers can draw parts of one film at the same time.
+- Each scene has a key from its own content. When the key is the same, the finished frames are used again.
+- A change in `engine/*.js` makes all films draw again.
+- `launch.py test` checks that the script, the engine and the documents use the same names, and it makes a small film.

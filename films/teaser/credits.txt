@@ -1,0 +1,15 @@
+Credits for film.mp4
+- Drawn pictures: made by a computer (FLUX.2 klein 4B, Apache-2.0; movement: Wan2.2 TI2V 5B with FastWan, Apache-2.0).
+- Space Science. NASA MSFC. NASA media guidelines (credit NASA, no endorsement). https://images.nasa.gov/details/8109363
+- Jupiter with Satellites Io and Europa. NASA/JPL. NASA media guidelines (credit NASA, no endorsement). https://images.nasa.gov/details/PIA00144
+- Solar System Portrait - 60 Frame Mosaic. NASA/JPL. NASA media guidelines (credit NASA, no endorsement). https://images.nasa.gov/details/PIA00451
+- Voyager Special Cargo: The Golden Record. NASA/JPL-Caltech. NASA media guidelines (credit NASA, no endorsement). https://images.nasa.gov/details/PIA14113
+- Voyager 1 Entering Interstellar Space Artist Concept. NASA/JPL-Caltech. NASA media guidelines (credit NASA, no endorsement). https://images.nasa.gov/details/PIA17462
+- Voyager 1 Launch. NASA/JPL-Caltech/KSC. NASA media guidelines (credit NASA, no endorsement). https://images.nasa.gov/details/PIA21746
+- Pale Blue Dot Revisited. NASA/JPL-Caltech. NASA media guidelines (credit NASA, no endorsement). https://images.nasa.gov/details/PIA23645
+- Goldstone’s 70-Meter Antenna Under the Stars. NASA/JPL-Caltech. NASA media guidelines (credit NASA, no endorsement). https://images.nasa.gov/details/PIA26716
+- Goldstone’s DSS-15 Antenna at Sunset. NASA/JPL-Caltech. NASA media guidelines (credit NASA, no endorsement). https://images.nasa.gov/details/PIA26717
+- Pictures of film-skills. The Film skills authors. MIT, Copyright (c) 2026 the Film skills authors. https://github.com/Sarthak-Sidhant/film-skills
+- Music: written by launch-film for this film, played with CC0 samples.
+
+CC BY and CC BY-SA need the author and the licence in the text of the post. NASA: name NASA, and do not suggest that NASA supports the product.

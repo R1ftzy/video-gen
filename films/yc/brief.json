@@ -1,0 +1,25 @@
+{
+ "name": "Launch Film", "url": "a skill for Claude", "accent": ["#5B4BFF", "#FF5BB0"], "look": "studio", "icon": "clapperboard", "voice": "founder",
+ "scenes": [
+  {"desk": ["Editor: 214 clips, 0 scenes done", "Mail: Can we change the music?", "Files: launch_final_v9.mp4", "Slack: Is the video ready?", "Calendar: Launch day"], "vo": "Your product is ready. <0.4> Your launch video is not."},
+  {"beat": ["Keyframes.", "Exports.", "Again.", "*And again.*"], "vo": "So you lose your evenings to ^keyframes, ^exports, <0.2> ^and one more ^version."},
+  {"say": "Meet *Launch Film*.", "sub": "A skill for Claude that makes the whole film", "vo": "Meet Launch Film. <0.2> You write the words. One script makes the film."},
+  {"prompt": "Make a 90 second launch film for our site", "button": "Make it", "then": ["Photographs the site", "Writes a brief", "Draws, moves and scores it"], "vo": "Give it a web address. ^It photographs your site, ^writes a short brief, ^then draws every scene."},
+  {"screen": "page", "zoom": "The skills", "vo": "It shows your real product, and finds the part that you name."},
+  {"code": ["{\"say\": \"Ship on *Friday*.\"}", "{\"screen\": \"home\", \"click\": \"Start\"}", "{\"count\": \"99.9%\", \"label\": \"uptime\"}", "{\"logo\": \"Work, without the wait.\"}"], "title": "brief.json", "vo": "This is the whole brief. One line for each scene. <0.3> No timeline, and no keyframes."},
+  {"versus": [["Most agents", "A new program for each film"], ["Launch Film", "One line for each *scene*"]], "vo": "^Most agents write a new program for each film. <0.2> ^Here, the program is already written. You only bring the words."},
+  {"chapter": "Any kind of film", "vo": "And it makes more than launch films."},
+  {"clip": "../small-lights/film-plain.mp4", "from": 4.4, "to": 9.4, "vo": "It tells stories, with characters that it draws, and then brings to life."},
+  {"clip": "../one-light-day/film-plain.mp4", "from": 7.5, "to": 11.9, "vo": "It makes documentaries, with real pictures from the archives."},
+  {"clip": "../launch-film/film.mp4", "from": 44.2, "to": 49.2, "vo": "And it makes the loud ones too, cut to its own music."},
+  {"flow": ["mic:The voice", "type:The words", "audio-lines:The music", "scissors:The cuts"], "vo": "^The voice sets the time. ^Words appear when they are spoken. ^The music makes room. ^And the cuts land on the beat."},
+  {"list": ["12  The first version failed.", "13  Nobody finished the form.", "14  So we removed the form."], "say": "You pick the *lines*", "vo": "Have a founder on camera? It turns the recording into numbered lines. You pick the lines. <0.2> It cuts the film around them."},
+  {"cards": ["mic:One long talk", "list-checks:The lines you pick", "smartphone:Short clips"], "vo": "It does the same with an hour of talk. ^One long recording goes in, ^you pick the lines, ^and short clips come out."},
+  {"screen": "phone", "style": "spin", "vo": "Wide, tall or square. <0.2> It is the same brief."},
+  {"chapter": "Fast", "vo": "And it is fast."},
+  {"count": "143 s", "label": "to render 99 seconds of film in full HD at 60 frames, on 64 cores", "vo": "Ninety-nine seconds of film render in less than three minutes."},
+  {"list": ["Text that leaves the frame", "Words too fast to read", "A voice that is not clear", "Numbers that you must confirm"], "say": "It checks its *own work*", "vo": "And before you watch, it has checked its own work. ^The text, ^the pace, ^the sound. <0.2> ^And it asks you to confirm every number."},
+  {"hub": ["No account", "No key", "No cloud", "No timeline", "No watermark"], "vo": "It runs on your own machine. ^No account, ^no key, ^no cloud."},
+  {"logo": "You write the words.", "cta": "Make a film", "vo": "You write the words. It makes the film. <0.5> It made this one too."}
+ ]
+}

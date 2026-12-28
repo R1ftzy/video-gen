@@ -1,0 +1,9 @@
+Credits for film.mp4
+- Time-lapse recording of a lenticular cloud. Paethon. CC BY 4.0. https://commons.wikimedia.org/wiki/File:Time-lapse_recording_of_a_lenticular_cloud.webm
+- Pasture in Tay Valley - timelapse. Rose Abrams. CC BY 4.0. https://commons.wikimedia.org/wiki/File:Pasture_in_Tay_Valley_-_timelapse.webm
+- Sunset at the sea of Azov. Igor da Bari. CC BY 4.0. https://commons.wikimedia.org/wiki/File:Sunset_at_the_sea_of_Azov.webm
+- A rainbow at sunset after rain in Gaziantep, Turkey.IMG 2448. YG01. CC BY 4.0. https://commons.wikimedia.org/wiki/File:A_rainbow_at_sunset_after_rain_in_Gaziantep,_Turkey.IMG_2448.jpg
+- Voice: spoken by a computer (Kokoro-82M, Apache-2.0).
+- Music: written by launch-film for this film, played with CC0 samples.
+
+CC BY and CC BY-SA need the author and the licence in the text of the post. NASA: name NASA, and do not suggest that NASA supports the product.

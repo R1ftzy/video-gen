@@ -1,0 +1,22 @@
+# made by the scripts
+.cache/
+.parts-*/
+.outside-*
+__pycache__/
+*.part
+*.mp4
+films/*/site/
+films/*/pictures/
+films/*/broll/
+films/*/*.jpg
+films/*/*.srt
+
+# keys
+.env*
+
+# notes, tests and tools of the author
+.claude/
+.playwright-mcp/
+.remember/
+lab/
+research/

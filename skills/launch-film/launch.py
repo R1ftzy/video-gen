@@ -1,0 +1,570 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["playwright==1.65.3", "numpy", "pillow"]
+# ///
+"""A launch film from a short brief. One script: photographs the product, draws, scores, checks, renders.
+
+  launch.py https://acme.dev          the whole thing with no questions: ./acme/film.mp4   (--secs 90, --voice clear: told by a voice)
+  launch.py new https://acme.dev      photograph the site and write ./acme/brief.json, a complete draft to edit
+  launch.py new acme --format story   the same without a site, for another kind of film: yc story documentary explainer changelog tutorial data testimonial reel teaser
+  launch.py sheet acme                check the brief and draw acme/sheet.jpg, the whole film at one look (sheet acme 4-9 or 4,7: these scenes, larger, in acme/scenes.jpg)
+  launch.py render acme               acme/film.mp4 with sound, then checked   (--size 9:16, --draft, --out FILE)
+  launch.py test                      checks the skill itself: names, documents, and one small film
+  launch.py strip acme 12.4           twelve frames around second 12.4, to look at one move
+"""
+import argparse, base64, difflib, hashlib, io, json, mimetypes, os, queue, re, shutil, subprocess, sys, tempfile, time, urllib.request
+from pathlib import Path
+from urllib.parse import unquote, urlparse
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE / "engine"))
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+from playwright.sync_api import sync_playwright, Error as BrowserError
+from far import beside, far, far_host, leave, waits
+
+SIZES = {"16:9": (1920, 1080), "9:16": (1080, 1920), "1:1": (1080, 1080), "4:5": (1080, 1350)}
+LOOKS = ["studio", "paper", "night", "vivid", "mono"]; ASKED = ["story"]      # looks that are used only when the brief asks
+SPARE = "check arrow-up arrow-right plus paperclip mic lock".split()
+UA = {"User-Agent": "launch-film/1.0"}
+FAST = ["--enable-begin-frame-control", "--run-all-compositor-stages-before-draw", "--disable-threaded-animation", "--disable-threaded-scrolling", "--disable-checker-imaging",
+        "--disable-image-animation-resync", "--enable-surface-synchronization", "--font-render-hinting=none", "--disable-lcd-text", "--force-color-profile=srgb", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist",
+        "--disable-gpu-rasterization"]                                     # without this a part of an earlier scene stays on the screen now and then
+stable = lambda *k: int(hashlib.sha256("|".join(map(str, k)).encode()).hexdigest()[:8], 16)
+NOTES = []
+die = lambda m: sys.exit(f"launch.py: {m}")
+
+
+# ---------- the brief ----------
+WORLDS = "plain glow horizon grid dots aurora rays rings waves beams silk".split()
+VIAS = "cut fade flash blur zoom push flood stairs dive iris stack slit mosaic whip carry ink tear dots".split()
+FXS = "blur rise zoom wave glow block decode snap".split()
+FONTS = "Geist Instrument Bricolage Hanken Serif".split()
+BIG = "solid giant rows particles"
+TOP = "name url accent look icon logo type font world fx warm music bpm seed size fps voice speed captions style cast scenes".split()
+MOVES = "push pull left right up down orbit still draw".split()
+AIRS = "snow rain dust embers fireflies leaves petals bubbles stars fog oldfilm none".split()
+ANY = "tone world via fx hold vo corner friend side feel".split()
+FEELS = "calm wonder sad dark hope triumph still".split()                                      # every scene takes these
+KINDS = {                                                                   # kind: (what its value is, its other fields, its styles)
+    "picture": ("either", "say name role move air take place live spot", ""),
+    "desk": ("list", "say", "windows alerts notes"),
+    "say": ("words", "sub", "center center2 follow left " + BIG), "beat": ("list", "pace", ""), "count": ("words", "label", ""), "roll": ("list", "say", ""), "prompt": ("words", "say button then", ""),
+    "screen": ("words", "say click zoom scroll tag frame with url", "flat laptop spin glide"), "cards": ("list", "say", "row carousel grid bento"), "list": ("list", "say", ""), "chart": ("list", "say type value x mark axis notes", ""),
+    "hub": ("list", "say", ""), "versus": ("list", "", "replace both"), "switch": ("words", "say", ""), "chat": ("list", "say", ""), "code": ("list", "say title", ""), "wall": ("list", "say", "tilt tunnel"), "clip": ("words", "say from to secs frame sound", ""),
+    "logo": ("words", "cta url", ""), "chapter": ("words", "sub accent", BIG), "flow": ("list", "say", ""), "layers": ("list", "say", ""), "globe": ("list", "say", ""), "feature": ("words", "text art img", ""),
+    "quote": ("words", "by role img", ""), "recap": ("true", "say", ""), "talk": ("true", "say name role", "full card"), "split": ("list", "", "")}
+
+
+def plan(name):
+    """the rules and the skeleton of one kind of film"""
+    P = {m[1]: (m[2].strip(), json.loads(m[3])) for m in re.finditer(r"^## (\S+)\n(.*?)```json\n(.*?)```", (HERE / "references/formats.md").read_text(), re.S | re.M)}
+    return P.get(name) or die(f'unknown format {name}. Formats: {", ".join(P)}')
+
+
+def faults(B):
+    """Every mistake in the brief at once, each with the words that are right."""
+    out = []
+    def one(where, what, got, right):
+        if got is None or str(got) in right: return
+        near = difflib.get_close_matches(str(got), right, 1, .6); out.append(f'{where}: {what} "{got}"' + (f', did you mean "{near[0]}"?' if near else f'. Known: {", ".join(right)}' if right else " is not possible here"))
+    for k in B: one("brief", "unknown field", k, TOP)
+    one("brief", "unknown look", B.get("look"), LOOKS + ASKED + ["auto"]); one("brief", "unknown size", B.get("size"), list(SIZES)); one("brief", "unknown type", B.get("type"), FONTS); one("brief", "unknown world", B.get("world"), WORLDS); one("brief", "unknown fx", B.get("fx"), FXS)
+    out += [f'cast: "{x}" must begin with a capital letter' for x in B.get("cast") or {} if not re.fullmatch(r"[A-Z][A-Za-z0-9]*", x)]
+    if left := [f"{w}: write {m[0]}" for w, q in [("brief", {k: v for k, v in B.items() if k != "scenes"}), *((f"scene {i}", s) for i, s in enumerate(B.get("scenes") or [], 1))] for m in [re.search(r"<<.*?>>", json.dumps(q, ensure_ascii=False))] if m]: return left + ["(only the first open place of each scene is listed)"]
+    if not isinstance(B.get("scenes"), list) or not B["scenes"]: return out + ['the brief has no "scenes": [...]']
+    for i, s in enumerate(B["scenes"], 1):
+        if not isinstance(s, dict): out.append(f"scene {i}: must be an object such as {{\"say\": \"...\"}}"); continue
+        kinds = [k for k in KINDS if k in s and k != "say"] or [k for k in s if k == "say"] or [k for k in s if k == "vo"]
+        if kinds == ["vo"]: continue                                        # only spoken words: they are shown too
+        if len(kinds) != 1: out.append(f"scene {i}: " + (f'has {" and ".join(kinds)}; make them two scenes' if kinds else f'no known kind in {", ".join(s)}. Known: {", ".join(KINDS)}')); continue
+        k = kinds[0]; v = s[k]; form, own, styles = KINDS[k]; w = f"scene {i} ({k})"
+        if form == "either" and not (isinstance(v, (str, list)) and v) or form == "list" and (not isinstance(v, list) or not v) or form == "words" and not (isinstance(v, (str, int, float)) and str(v).strip() or k == "say" and isinstance(v, list) and v): out.append(f"{w}: needs " + ("a list: [...]" if form == "list" else "words" if form == "words" else "words, or a list of pictures"))
+        for q in s: one(w, "unknown field", q, [k, "style", *own.split(), *ANY] if styles else [k, *own.split(), *ANY])
+        one(w, "unknown tone", s.get("tone"), ["light", "tint", "dark", "accent"]); one(w, "unknown world", s.get("world"), WORLDS); one(w, "unknown via", s.get("via"), VIAS); one(w, "unknown fx", s.get("fx"), FXS)
+        one(w, "unknown feel", s.get("feel"), FEELS); one(w, "unknown move", s.get("move"), MOVES); [one(w, "unknown air", x, AIRS) for x in (s["air"] if isinstance(s.get("air"), list) else [s.get("air")])]
+        if s.get("friend") and str(s["friend"]).split(":")[0] not in (B.get("cast") or {}): out.append(f'{w}: "friend" needs a name from "cast", for example "Pip: waves hello"')
+        if s.get("live") and (k != "picture" or len(names(v)) > 1 or names(v)[0].startswith("search:")): out.append(f'{w}: "live" moves one drawn picture; a found photo is never made to do what did not happen')
+        if "spot" in s and not (isinstance(s["spot"], list) and 1 < len(s["spot"]) < 4 and all(isinstance(x, (int, float)) and 0 <= x <= 1 for x in s["spot"][:2])): out.append(f'{w}: "spot" is [x, y] or [x, y, "label"], where x and y go from 0 to 1 over the picture')
+        if styles: one(w, "unknown style", s.get("style"), styles.split())
+        if k == "chart" and isinstance(v, list): out += [f"{w}: {x}" for x in chart_faults(v, s)]
+        if k == "split" and isinstance(v, list): out += [f"{w}: needs exactly two scenes"] if len(v) != 2 else [x.replace("scene 1", f"{w}, {n} half", 1) for q, n in zip(v, ("first", "second")) for x in faults({"scenes": [q]})]
+        if not isinstance(s.get("hold", 0), (int, float)): out.append(f'{w}: "hold" is a number of seconds')
+    return out
+
+
+def chart_faults(v, s):
+    """what makes a chart wrong or not honest"""
+    try: v = [float(x) for x in v]
+    except (TypeError, ValueError): return ['needs plain numbers, for example 1200 and not "1,200" or "1.2k"']
+    x = [str(q) for q in s.get("x") or []]; n = len(v); a = s.get("axis"); bars = (s.get("type") or ("bars" if n <= 7 else "line")) == "bars"
+    if len(x) == 2 < n and all(re.fullmatch(r"-?\d+", q) for q in x) and int(x[1]) - int(x[0]) == n - 1: x = [str(int(x[0]) + i) for i in range(n)]
+    out = [f'the note "{q}" is not a label in "x"' for q in s.get("notes") or {} if q not in x]
+    if a is not None and not isinstance(a, (int, float)): out.append('"axis" is the number at which the values begin')
+    elif a and bars: out.append('bars begin at 0. Use "type": "line" for an axis that begins at another number')
+    elif a is not None and a > min(v): out.append(f'"axis" is above the smallest number, {min(v):g}')
+    return out
+
+
+def nearest(name, every):
+    """old or guessed icon name -> the icon that is meant: same words in another order, then a tag, then spelling"""
+    w = set(name.split("-")); same = [k for k in every if set(k.split("-")) == w]
+    if same: return same[0]
+    tags = json.loads((HERE / "engine/icon-tags.json").read_text()); score = {k: 3 * len(w & set(k.split("-"))) + 2 * (name.replace("-", " ") in t) + len(w & set(t)) - .1 * k.count("-") for k, t in tags.items() if k in every}; best = max(score, key=score.get)
+    return best if score[best] >= 1 else (difflib.get_close_matches(name, every, 1, .6) or [None])[0]
+
+
+APPS = (("message-square", "slack|teams|chat|messages?|whatsapp|discord"), ("mail", "e?-?mails?|inbox|gmail|outlook"), ("calendar", "calendar|meetings?|invite|standup"), ("sheet", "sheets?|excel|budget|csv"), ("git-pull-request", "github|gitlab|pull request|review"), ("square-check", "jira|linear|tickets?|tasks?|to-?dos?|asana|trello"), ("receipt", "invoices?|bank|billing|payments?"),
+        ("file-text", "notion|docs?|word|pdf|report|plan|contract"), ("phone", "calls?|phone|voicemail"), ("folder", "drive|dropbox|folder|files?"), ("pen-tool", "figma|design"), ("clock", "deadline|reminder|due|overdue"))
+def alert(x):
+    """"Slack: Is this still on?" -> "message-square:Slack|Is this still on?": the name of an app gets its icon"""
+    if not isinstance(x, str) or re.match(r"[a-z][a-z0-9:-]*:\S", x): return x
+    m = re.match(r"([^:|]{2,24}):\s+(.+)", x); a, b = (m[1], m[2]) if m else map(str.strip, x.partition("|")[::2]); k = next((i for t in (a, b) for i, w in APPS if re.search(rf"\b(?:{w})\b", t, re.I)), "bell"); return f"{k}:{a}" + (f"|{b}" if b else "")
+
+
+def brand_sign(slug, d):
+    """the drawing of a brand's sign (simple-icons, CC0), kept with the film; None if there is none"""
+    f = d / ".cache" / f"brand-{slug}.svg"
+    if not f.exists():
+        try: data = urllib.request.urlopen(urllib.request.Request(f"https://cdn.jsdelivr.net/npm/simple-icons/icons/{slug}.svg", headers=UA), timeout=20).read()
+        except Exception: return None
+        f.parent.mkdir(parents=True, exist_ok=True); f.write_bytes(data)
+    m = re.search(r'<path d="([^"]+)"', f.read_text()); return m and m[1]
+
+
+def icon_table(brief, d):
+    """Only the icons the brief names. A name that does not exist gets the nearest one, and the run says so."""
+    every = json.loads((HERE / "engine/icons.json").read_text()); out = {k: every[k] for k in SPARE}; bad = []
+    def want(name, sure):
+        if name in out: return
+        if name in every: out[name] = every[name]
+        elif name.startswith("brand:"):
+            slug = re.sub(r"[^a-z0-9]", "", name[6:].lower()); out[name] = brand_sign(slug, d) or bad.append(f'no brand icon "{slug}" at simpleicons.org')
+        elif sure:
+            k = nearest(name, every)
+            if not k: return bad.append(f'no icon "{name}" (names: lucide.dev)')
+            out[name] = every[k]; NOTES.append(f'icon "{name}" does not exist, used "{k}"')
+    def walk(v, items=False):
+        if isinstance(v, str):
+            for m in re.finditer(r"\[([a-z][a-z0-9:-]*):[^\]]*\]", v): want(m[1], True)
+            if items and (m := re.match(r"(brand:[a-z0-9.-]+)|([a-z][a-z0-9-]*):(?=\S)(?!//)", v)): want(m[1] or m[2], True)
+        elif isinstance(v, list): [walk(x, items) for x in v]
+        elif isinstance(v, dict):
+            if isinstance(v.get("icon"), str): want(v["icon"], True)
+            [walk(x, items or k in ("cards", "hub", "list", "tag", "flow", "layers", "feature", "desk")) for k, x in v.items()]
+    for s in brief.get("scenes", []):
+        if s.get("desk") and s.get("style") != "notes": s["desk"] = [alert(x) for x in s["desk"]]; want("bell", True)
+    walk(brief.get("scenes", [])); brief.get("icon") and want(brief["icon"], True)
+    if bad: die("; ".join(bad))
+    return out
+
+
+def load(d, a):
+    f = d / "brief.json"
+    try: B = json.loads(f.read_text())
+    except json.JSONDecodeError as e: die(f"{f} is not valid JSON: line {e.lineno}, {e.msg}")
+    if bad := faults(B): die(f"{len(bad)} mistake{'s' * (len(bad) > 1)} in {f}\n  " + "\n  ".join(bad))
+    if getattr(a, "plain", False): B["captions"] = False
+    B.setdefault("name", d.name); seed = a.seed if a.seed is not None else B.get("seed", stable(B["name"], B.get("url", "")) % 9973)
+    look = B.get("look") if B.get("look") not in (None, "auto") else LOOKS[seed % len(LOOKS)]
+    size = a.size or B.get("size", "16:9")
+    if size not in SIZES: die(f"unknown size {size}. Sizes: {', '.join(SIZES)}")
+    fps = 30 if a.draft else int(B.get("fps", 60)); B.setdefault("accent", "#4F5BE8"); W, H = SIZES[size]
+    two = B["accent"] if isinstance(B["accent"], list) else [B["accent"]]
+    if not 1 <= len(two) <= 2 or not all(re.fullmatch(r"#?[0-9a-fA-F]{3}|#?[0-9a-fA-F]{6}", str(x)) for x in two): die('"accent" must be a hex colour such as "#4F5BE8", or a list of two: then marked words run from the first to the second')
+    B["accent"] = two[0]; B.pop("accent2", 0); B.update({"accent2": two[1]} if len(two) > 1 else {})
+    icons = icon_table(B, d); images, shots, clips, pics = [], {}, {}, {}; site = json.loads((d / "site/site.json").read_text()) if (d / "site/site.json").exists() else {"shots": {}}
+    def picture(name, must=True):
+        if name in shots: return True
+        s = site["shots"].get(name)
+        if s: shots[name] = {**s, "src": "/p/site/" + s["file"]}
+        elif (d / name).is_file() and mimetypes.guess_type(name)[0] in ("image/png", "image/jpeg", "image/webp", "image/svg+xml", "image/gif"):
+            w, h = Image.open(d / name).size if not name.endswith(".svg") else (1600, 1000); k = 2 if w > 2200 else 1; shots[name] = {"src": "/p/" + name, "w": w / k, "h": h / k, "texts": []}
+        else: return die(f'no picture "{name}". Captured: {", ".join(site["shots"]) or "none (launch.py new URL)"}; or give a file inside {d}/') if must else False
+        images.append(shots[name]["src"]); return True
+    shown, poses = art(d, B, W, H); said = speech(d, B); own = {id(s): said[i] for i, s in enumerate(B["scenes"]) if i in said}
+    for s in B["scenes"]:                                                  # a search that finds nothing must not stop the film: the scene keeps its words
+        if str(s.get("clip", "")).startswith("search:") and (why := search(d, s, W < H)):
+            s.pop("clip"); s.pop("frame", None); told = re.sub(r"<[\d.]+>|\^", "", str(s.get("vo", "")))
+            if told and not s.get("say"): s["say"] = re.split(r"(?<=[.!?])\s+", told.strip())[0]
+            NOTES.append(why + ("; the scene shows only its words" if s.get("say") else "; the scene was left out"))
+    B["scenes"] = [s for s in B["scenes"] if s]
+    for s in (q for s in B["scenes"] for q in s.get("split", [])):
+        if s.get("screen") or s.get("img"): picture(s.get("screen") or s["img"])
+        if "clip" in s: die("a clip cannot be one half of a split scene; use it as a scene of its own")
+    for i, s in enumerate(B["scenes"]):
+        if "clip" in s: clips[i] = footage(d, s, W, H, min(fps, 30))
+        if "screen" in s:
+            if s["screen"] == "home" and W < H and "phone" in site["shots"]: s["screen"] = "phone"
+            picture(s["screen"]); s.get("with") and picture(s["with"])
+        if s.get("img"): s["img"] = shown.get(("card", s["img"]), {"file": s["img"]})["file"]; picture(s["img"])
+        for q in s.get("cards", []):
+            if isinstance(q, dict) and q.get("img"): q["img"] = shown.get(("card", q["img"]), {"file": q["img"]})["file"]; picture(q["img"])
+        if "wall" in s: s["wall"] = [shown.get(("card", q), {"file": q})["file"] for q in s["wall"]]; [picture(q, False) for q in s["wall"]]
+        if "picture" in s: pics[i] = [{**{k: v for k, v in q.items() if k not in ("file", "depth", "raw", "live")}, "src": "/p/" + q["file"], "depth": q.get("depth") and "/p/" + q["depth"], **({"frames": {**m, "dir": "/p/" + m["dir"]}} if s.get("live") and (m := q.get("live", {}).get(moves(s))) else {}), **({"label": x.partition("|")[2]} if "|" in x else {}), **({"drawn": 1} if "raw" in q else {})} for x in names(s["picture"]) for q in [shown[("full", x.partition("|")[0].strip(), s.get("take", 1))]]]; images.extend(q["src"] for q in pics[i])
+    if any(q.get("credit") for v in pics.values() for q in v): [q.setdefault("credit", "Drawing") for v in pics.values() for q in v if q.get("drawn")]          # among photos, a drawing says that it is one
+    if B.get("logo"):
+        if not (d / B["logo"]).is_file(): die(f'no logo file {d / B["logo"]}')
+        icons[B["logo"]] = "/p/" + B["logo"]; images.append(icons[B["logo"]])
+    font = None
+    if B.get("font"):
+        if not (d / B["font"]).is_file(): die(f'no font file {d / B["font"]}')
+        font = "Own"
+    import score
+    voice = {i: own[id(s)] for i, s in enumerate(B["scenes"]) if id(s) in own}; tune = score.tune(B.get("music", "auto"), look, seed, B.get("bpm"), d, bool(voice))
+    return {"brief": B, "size": [W, H], "fps": fps, "look": look, "seed": seed, "beat": tune["beat"], "icons": icons, "images": images, "shots": shots, "clips": clips, "pictures": pics, "poses": poses, "voice": voice, "font": font, "fontFile": B.get("font")}, tune
+
+
+def search(d, s, tall):
+    """"clip": "search: words" becomes a file in broll/; returns why not, if nothing suits"""
+    q = s["clip"][7:].strip(); r = subprocess.run([sys.executable, str(HERE / "broll.py"), q, "--dir", str(d / "broll"), "--secs", str(s.get("secs", 4)), *(["--portrait"] if tall else [])], capture_output=True, text=True)
+    if r.returncode: return (r.stderr or r.stdout).strip().splitlines()[-1]
+    print(r.stderr.strip(), end="\n" * bool(r.stderr.strip()))
+    s["clip"] = "broll/" + Path(r.stdout.strip().splitlines()[-1]).name
+
+
+def footage(d, s, W, H, fps):
+    """Cut the wanted seconds out of a video and store them as frames the page can draw."""
+    src = s["clip"]; f = beside(d, src)
+    if not f: die(f"no video {src}")
+    a, b = float(s.get("from", 0)), s.get("to"); dur = float(b) - a if b else float(s.get("secs", 4)); m = probe(f); dur = min(dur, m["dur"] - a)
+    if dur < .5: die(f"{f.name}: nothing between {a} and {b}, the file is {m['dur']:.1f} s long")
+    r = m["w"] / m["h"]; w = W if s.get("frame") != "card" else min(W, 1500); w = max(w, round(H * r)) if s.get("frame") != "card" else w; w = min(w, m["w"], 2400) // 2 * 2; h = round(w / r) // 2 * 2
+    out = d / ".cache" / f"clip-{stable(f.resolve(), f.stat().st_mtime, a, dur, w, h, fps):08x}"
+    if not (out / "ok").exists():
+        out.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["ffmpeg", "-nostdin", "-y", "-v", "error", "-ss", str(a), "-t", str(dur), "-i", str(f), "-vf", f"fps={fps},scale={w}:{h}:flags=lanczos", "-q:v", "2", str(out / "%05d.jpg")], check=True); (out / "ok").touch()
+    return {"dir": f"/p/.cache/{out.name}", "n": len(list(out.glob("*.jpg"))), "w": w, "h": h, "fps": fps, "file": str(f), "from": a, "sound": bool(s.get("sound"))}
+
+
+def probe(f):
+    j = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", str(f)], capture_output=True, text=True).stdout or "{}")
+    v = next((s for s in j.get("streams", []) if s["codec_type"] == "video"), None)
+    if not v: die(f"{f} has no picture")
+    n, k = map(int, v["avg_frame_rate"].split("/")); w, h = v["width"], v["height"]
+    if abs(int(next((s.get("rotation", 0) for s in v.get("side_data_list", []) if "rotation" in s), 0))) % 180 == 90: w, h = h, w
+    return {"w": w, "h": h, "dur": float(j["format"]["duration"]), "fps": n / max(k, 1), "audio": any(s["codec_type"] == "audio" for s in j["streams"])}
+
+
+# ---------- the page ----------
+def launch(pw, args):
+    if sys.platform == "darwin" and FAST[0] in args: die("Chromium on macOS cannot draw frame by frame. Put the SSH name of a Linux computer in ~/.config/launch-film/host, then the work runs there")
+    try: return pw.chromium.launch(args=args)
+    except BrowserError as e:
+        if "playwright install" not in str(e): raise
+        subprocess.run([sys.executable, "-m", "playwright", "install", "chromium"], check=True); return pw.chromium.launch(args=args)
+
+
+class Stage:
+    """The film page in a browser that only draws when told to."""
+    def __init__(s, pw, film, d, scale=1.0):
+        W, H = film["size"]; s.b = launch(pw, FAST + ["--disable-gpu-compositing"] * (scale < 1)); p = s.page = s.b.new_context(viewport={"width": W, "height": H}, device_scale_factor=scale).new_page(); s.errors = []; s.n = 0
+        def serve(r):
+            path = unquote(urlparse(r.request.url).path); f = (d / path[3:] if path.startswith("/p/") else HERE / path[1:]).resolve()
+            if not any(q.resolve() in f.parents for q in (d, HERE)) or not f.is_file(): s.errors.append(f"missing file {path}"); return r.fulfill(status=404)
+            r.fulfill(body=f.read_bytes(), content_type=mimetypes.guess_type(f.name)[0] or "application/octet-stream")
+        p.route("**/*", serve); p.on("pageerror", lambda e: s.errors.append(str(e))); p.add_init_script("window.FILM=" + json.dumps(film))
+        p.goto("http://film/engine/film.html")
+        if film["font"]: p.evaluate("async u=>{const f=new FontFace('Own',`url(${u})`);document.fonts.add(await f.load())}", "/p/" + film["fontFile"])
+        try: s.info = p.evaluate("ready")
+        except BrowserError as e: s.b.close(); die(re.sub(r"\n\s+at .*", "", str(e).split("Error: ", 1)[-1], flags=re.S).strip() + ("\n" + "\n".join(s.errors[:3]) if s.errors else ""))
+        s.cdp = p.context.new_cdp_session(p); s.cdp.send("HeadlessExperimental.enable"); s.shot(0)
+    def shot(s, t, still=None, q=95):
+        r = s.cdp.send("Runtime.evaluate", {"expression": f"seek({t:.6f},{t if still is None else still:.6f})", "awaitPromise": True})
+        if "exceptionDetails" in r: die("the page failed at %.2f s: %s" % (t, r["exceptionDetails"].get("exception", {}).get("description", "?")[:300]))
+        for _ in range(4):
+            s.n += 1; r = s.cdp.send("HeadlessExperimental.beginFrame", {"frameTimeTicks": 1e6 + s.n * 33.333, "interval": 33.333, "screenshot": {"format": "jpeg", "quality": q, "optimizeForSpeed": True}})
+            if "screenshotData" in r: return base64.b64decode(r["screenshotData"])
+        die(f"the browser gave no picture at {t:.2f} s")
+
+
+def recap(s, film, d):
+    """A recap scene shows the film's own frames, so draw those first."""
+    S = s.info["scenes"]; want = sorted({j for q in S for j in q["shows"]}); o = d / ".cache/recap"; out = {}
+    if not want: return
+    o.mkdir(parents=True, exist_ok=True)
+    for j in want:
+        f = o / f"{S[j]['own']}-{film['size'][0]}.jpg"
+        if not f.exists(): f.write_bytes(s.shot(min(S[j]["settle"], S[j]["end"] - .3), q=90))
+        out[j] = "/p/.cache/recap/" + f.name
+    film["recap"] = out; film["images"] += out.values(); s.page.evaluate("r => { FILM.recap = r; return Promise.all(Object.values(r).map(u => { const i = new Image(); i.src = u; return i.decode() })) }", out)
+
+
+def font(px): return ImageFont.truetype(str(next(iter((HERE / "engine/fonts").glob("GeistMono*.ttf")), "")) or None, px) if list((HERE / "engine/fonts").glob("GeistMono*.ttf")) else ImageFont.load_default(px)
+
+
+def tile(frames, cols, w, out, q=88):
+    """frames: [(jpeg bytes, label)] -> one picture"""
+    ims = [Image.open(io.BytesIO(b)).convert("RGB") for b, _ in frames]; h = round(w * ims[0].height / ims[0].width); bar = 24; rows = -(-len(ims) // cols)
+    S = Image.new("RGB", (cols * w + (cols + 1) * 6, rows * (h + bar) + 6), (24, 24, 27)); g = ImageDraw.Draw(S); f = font(15)
+    for i, (im, (_, lab)) in enumerate(zip(ims, frames)): x, y = 6 + i % cols * (w + 6), i // cols * (h + bar); g.text((x + 3, y + 3), lab, (225, 225, 230), f); S.paste(im.resize((w, h), Image.LANCZOS), (x, y + bar))
+    S.save(out, quality=q); return out
+
+
+def chosen(text, n):
+    """"4-6,9" -> [3, 4, 5, 8]; numbers after the last scene are left out"""
+    if not re.fullmatch(r"\d+(-\d+)?(,\d+(-\d+)?)*", text): die(f'"{text}" is not a choice of scenes. Write for example 4-6 or 4,7,9')
+    return sorted({k for m in re.finditer(r"(\d+)(?:-(\d+))?", text) for k in range(max(1, int(m[1])) - 1, min(n, int(m[2] or m[1])))}) or die(f"the film has {n} scenes")
+
+
+def sheet(d, a):
+    """The film at one look. With a choice ("4-9" or "4,7") only these scenes, larger and with more moments."""
+    film, tune = load(d, a); W, H = film["size"]; tall = H > W * 1.05; r = a.at
+    if r: chosen(r, 1 << 20)
+    with sync_playwright() as pw:
+        s = Stage(pw, film, d, 1 if r else .5); recap(s, film, d); I = s.info; S = I["scenes"]; bad = s.page.evaluate("audit()"); fr = []; pick = chosen(r, len(S)) if r else range(len(S)); n = 6 if r and len(pick) <= 4 else 4 if r else 2 if len(S) > 14 else 3
+        for i in pick:
+            q = S[i]; a0, z = q["start"], q["end"]; st = min(q["settle"], z - .06); lab = f'{i + 1} {q["kind"]}'
+            at = [a0 + .1 + (z - .13 - a0) * k / (n - 1) for k in range(n)] if r else [a0 + .12 + (st - a0) * .3, st, z - .03][:n] if not q["look"] or q["look"] - st < .5 else [st, min(q["look"], z - .06), z - .03][:n]
+            fr += [(s.shot(t), f"{lab} {t:.1f}s" + (f' > {S[i + 1]["via"]}' if k == n - 1 and i + 1 < len(S) else "") + (f' {q["picks"]}' if k == 0 else "")) for k, t in enumerate(at)]
+        s.b.close()
+    cols, w = (n, 270) if tall and r else (min(n, 3) if n != 4 else 4, 620) if r else (12 if len(fr) > 40 else 9, 200) if tall else (8, 250) if len(fr) > 40 else (6, 320) if len(fr) > 24 else (3, 470)
+    out = tile(fr, cols, w, d / ("scenes.jpg" if r else "sheet.jpg")); bpm = 60 / film["beat"]
+    print(f'{out.name}  {I["duration"]:.1f} s, {len(S)} scenes, look {film["look"]}, {bpm:.0f} bpm'); report(NOTES + bad + s.errors + claims(film["brief"])); return film, tune, I
+
+
+def claims(B):
+    """Numbers in the copy: the script cannot know if they are true, so it lists them."""
+    txt = json.dumps([{k: v for k, v in s.items() if k in ("say", "sub", "count", "label", "value", "versus", "cards", "list", "beat", "logo", "wall", "chapter", "flow", "layers", "quote", "chat", "hub", "prompt", "feature", "text", "notes")} for s in B["scenes"]], ensure_ascii=False); txt = re.sub(r"(pictures|broll)/[\w.-]+", "", txt); n = sorted({x.strip() for x in re.findall(r"[₹$€£]?\d(?:[\d,.]*\d)?\s?(?:%|x|×|k|M|B|\+)?(?![\w#])", txt)})
+    return [f"confirm these numbers are true: {', '.join(n)}"] if n else []
+
+
+def report(bad):
+    for b in dict.fromkeys(bad): print("LOOK ", b)
+    if not bad: print("no problems found")
+
+
+def strip(d, a):
+    film, _ = load(d, a); n = 12; step = a.step; a.at = float(a.at or 1)
+    with sync_playwright() as pw: s = Stage(pw, film, d, .3 if film["size"][0] > film["size"][1] else .22); fr = [(s.shot(max(0, a.at + (i - n // 2) * step)), f"{a.at + (i - n // 2) * step:.2f}") for i in range(n)]; s.b.close()
+    print(tile(fr, 4 if film["size"][0] > film["size"][1] else 6, 480 if film["size"][0] > film["size"][1] else 236, d / "strip.jpg").name)
+
+
+# ---------- render ----------
+V = np.arange(256) / 255; LIN = np.where(V <= .04045, V / 12.92, ((V + .055) / 1.055) ** 2.4).astype(np.float32)
+X = np.arange(4096) / 4095; GAM = (np.where(X <= .0031308, X * 12.92, 1.055 * np.maximum(X, 1e-9) ** (1 / 2.4) - .055) * 255 + .5).astype(np.uint8)
+VIDEO = ["-c:v", "libx264", "-profile:v", "high", "-bf", "2", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
+
+
+def encode(s, film, lo, hi, out, scale):
+    """Render one run of frames. Fast frames get several shutter samples, averaged in linear light."""
+    fps = film["fps"]; N = s.page.evaluate(f"plan({lo},{hi})"); tmp = out.with_suffix(f".{os.getpid()}.mp4")
+    ff = subprocess.Popen(["ffmpeg", "-nostdin", "-y", "-v", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", str(fps), "-i", "-", "-vf", "scale=in_range=pc:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p", *VIDEO,
+                           "-preset", "veryfast" if scale < 1 else "slow", "-crf", "21" if scale < 1 else "17.5", "-maxrate", "12M", "-bufsize", "24M", "-aq-mode", "3", "-g", str(fps * 2), "-threads", "2", "-video_track_timescale", "90000", str(tmp)], stdin=subprocess.PIPE)
+    for f, n in zip(range(lo, hi), N):
+        t = f / fps
+        if n == 1: ff.stdin.write(s.shot(t)); continue
+        acc = 0
+        for k in range(n): acc = acc + LIN[np.asarray(Image.open(io.BytesIO(s.shot(t + .5 / fps * (k + .5) / n, t))))]
+        b = io.BytesIO(); Image.fromarray(GAM[(acc / n * 4095 + .5).astype(np.uint16)]).save(b, "JPEG", quality=96); ff.stdin.write(b.getvalue())
+    ff.stdin.close()
+    if ff.wait(): raise RuntimeError("ffmpeg could not write the frames")
+    tmp.rename(out); return sum(N)
+
+
+def worker(film, d, scale, todo, done):
+    """One browser, kept open, takes runs of frames until there are none left."""
+    leave()
+    try:
+        with sync_playwright() as pw:
+            s = Stage(pw, film, d, scale)
+            while (job := todo.get()) is not None: done.put((encode(s, film, *job, scale), s.errors[:]))
+            s.b.close()
+    except BaseException as e: done.put((None, f"{type(e).__name__}: {str(e)[:600]}"))
+
+
+def names(v): return [str(x) for x in (v if isinstance(v, list) else [v])]
+
+
+def moves(s): return names(s["picture"])[0].removeprefix("draw:").partition("|")[0].strip().rstrip(".") + ". " + (s["live"] if isinstance(s["live"], str) else "Slow, gentle, natural movement")
+
+
+def art(d, B, W, H):
+    """Everything that must be drawn or found becomes a file in pictures/. Returns ({(kind, what the brief says[, take]): {file, w, h, depth, credit}}, {"Pip:waves": pose})"""
+    items, got, deep, poses, live = {}, {}, [], {}, []; cast = B.get("cast") or {}; NOTES.extend(f'"{m[0]}" in the looks of {n}: a picture model draws what you name. Say only what is there' for n, t in cast.items() for m in [re.search(r"\b(no|not|without|never) \w+( \w+)?", str(t), re.I)] if m); card = lambda x: isinstance(x, str) and re.match(r"(draw|search):", x)
+    def want(k, x):
+        if k in got or k in items: return
+        if x.startswith("search:"):
+            q = x[7:].strip(); r = subprocess.run([sys.executable, str(HERE / "broll.py"), q, "--image", "--dir", str(d / "pictures")], capture_output=True, text=True)
+            if r.returncode: die((r.stderr or r.stdout).strip().splitlines()[-1])
+            print(r.stderr.strip(), end="\n" * bool(r.stderr.strip())); f = Path(r.stdout.strip().splitlines()[-1]); c = json.loads(f.with_suffix(".json").read_text()); w, h = Image.open(f).size; got[k] = {"file": f"pictures/{f.name}", "w": w, "h": h, "credit": c["credit"]}
+        elif not x.startswith("draw:") and re.search(r"\.(jpe?g|png|webp|gif)$", x, re.I) and not (d / x).is_file(): die(f'no picture "{x}" in {d}/. Put the file there')
+        elif not x.startswith("draw:") and (d / x).is_file(): w, h = Image.open(d / x).size; got[k] = {"file": x, "w": w, "h": h}
+        else: items[k] = {"id": json.dumps(k, ensure_ascii=False), "text": x.removeprefix("draw:").strip(), "kind": "card" if k[0] == "card" else "full", "take": k[2] if k[0] == "full" else 1}
+    for s in (s for s in B["scenes"] if isinstance(s.get("cards"), list)): s["cards"] = [{"img": q.partition("|")[0].strip(), "title": q.partition("|")[2].strip()} if card(q) else q for q in s["cards"]]       # "draw: words|Title"
+    for s in B["scenes"]:
+        if "picture" in s: [want(("full", x.partition("|")[0].strip(), s.get("take", 1)), x.partition("|")[0].strip()) for x in names(s["picture"])]; len(names(s["picture"])) == 1 and deep.append(("full", names(s["picture"])[0].partition("|")[0].strip(), s.get("take", 1)))
+        if s.get("live") and deep[-1] in got: NOTES.append(f'"live" moves drawn pictures only: {deep[-1][1]} stays still')
+        elif s.get("live"): x = deep[-1][1]; secs = s.get("hold") or (.9 + .4 * len(re.sub(r"<[\d.]+>|\^", " ", str(s["vo"])).split()) if s.get("vo") else 4.5); live.append({"id": json.dumps(("full", x, s.get("take", 1)), ensure_ascii=False), "words": moves(s), "n": min(81, max(41, 4 * round(3 * secs) + 1))})
+        for x in [s.get("img"), *(q.get("img") for q in s.get("cards", []) if isinstance(q, dict)), *(s.get("wall") or [])]: card(x) and want(("card", x), x)
+        for x in {f"{m[1]}:{m[2]}" for m in re.finditer(r"\[([A-Z][A-Za-z0-9]*):([^\]]+)\]", json.dumps(s, ensure_ascii=False)) if m[1] in cast} | ({str(s["friend"])} if s.get("friend") else set()): n, _, how = x.partition(":"); items[("pose", x)] = {"id": json.dumps(("pose", x), ensure_ascii=False), "text": f"{n} {how.strip() or 'stands and smiles'}", "kind": "pose"}
+    if items or deep:
+        o = d / ".cache/draw"; o.mkdir(parents=True, exist_ok=True); (o / "jobs.json").write_text(json.dumps({"style": B.get("style"), "cast": cast, "seed": int(B.get("seed", 7)), "size": [W, H], "items": list(items.values()), "live": live, "depth": [items[k]["id"] if k in items else got[k]["file"] for k in deep]}, ensure_ascii=False)); uv = os.environ.get("UV") or shutil.which("uv") or die("pictures need uv (docs.astral.sh/uv)")
+        if subprocess.run([uv, "run", "-q", "--script", str(HERE / "draw.py"), str(d)]).returncode: sys.exit(1)
+        R = json.loads((o / "out.json").read_text())
+        for k, q in items.items(): got[k] = R[q["id"]]
+        for k in deep: k in items or got[k].update(R[got[k]["file"]])
+        poses = {k[1]: {"src": "/p/" + q["file"], "w": q["w"], "h": q["h"]} for k, q in got.items() if k[0] == "pose"}
+    return got, poses
+
+
+def speech(d, B):
+    """The voice is a script of its own, because it needs other libraries. It keeps every line that it has spoken."""
+    for s in B["scenes"]:
+        if s.get("vo") and not any(k in s for k in KINDS): line = re.fullmatch(r"[\d\s-]+", str(s["vo"])); s["talk" if line else "say"] = True if line else re.sub(r"<[\d.]+>|\^", "", s["vo"]).strip()
+    if not any(s.get("vo") for s in B["scenes"]): return {}
+    o = d / ".cache/voice"; o.mkdir(parents=True, exist_ok=True); (o / "brief.json").write_text(json.dumps(B, ensure_ascii=False)); uv = os.environ.get("UV") or shutil.which("uv") or die("the voice needs uv (docs.astral.sh/uv)")
+    if subprocess.run([uv, "run", "-q", "--script", str(HERE / "voice.py"), str(d)]).returncode: sys.exit(1)
+    q = json.loads((o / "voice.json").read_text()); NOTES.extend(q["notes"]); return {int(k): v for k, v in q["scenes"].items()}
+
+
+def segments(film, d, I, scale, cost):
+    """Cut the film into short runs inside its scenes. The file name says everything the pixels depend on, so a run
+    that was rendered before is used again: change one scene and only that scene and its neighbours are drawn."""
+    h = hashlib.sha256(); S = I["scenes"]; fps = film["fps"]; seg = d / ".cache/seg"; seg.mkdir(parents=True, exist_ok=True); own = {}
+    h.update(" ".join(FAST).encode())
+    for f in sorted((HERE / "engine").rglob("*")): f.suffix in (".js", ".html", ".woff2") and h.update(f.read_bytes())
+    h.update(json.dumps([{k: v for k, v in film.items() if k not in ("brief", "clips", "shots", "images", "icons", "fontFile", "recap", "voice", "pictures", "poses")}, {k: v for k, v in film["brief"].items() if k != "scenes"}, scale], sort_keys=True).encode())
+    if film.get("fontFile"): h.update((d / film["fontFile"]).read_bytes())
+    def pictures(v):
+        if isinstance(v, str): f = film["shots"].get(v); return [hashlib.sha256((d / f["src"][3:]).read_bytes()).hexdigest()] if f else []
+        return [x for q in (v.values() if isinstance(v, dict) else v if isinstance(v, list) else []) for x in pictures(q)]
+    for i, s in enumerate(S): own[i] = [s["own"], pictures(film["brief"]["scenes"][i]), film["clips"].get(i, {}).get("dir"), film["voice"].get(i), film["pictures"].get(i), [v["src"] for k, v in film["poses"].items() if k in json.dumps(film["brief"]["scenes"][i], ensure_ascii=False)]]
+    out = []
+    for i, s in enumerate(S):
+        a, b = round(s["start"] * fps), round(s["end"] * fps); slow = s["heavy"] or s["kind"] in ("globe", "recap", "wall", "picture") or "particles" in s["picks"] or s["world"] in ("waves", "dots"); n = max(1, round((b - a) / (24 if slow else 45))); k = h.copy(); k.update(json.dumps([own.get(i - 1), own[i], own.get(i + 1), [own[j] for j in s["shows"]], b - a], sort_keys=True).encode()); k = k.hexdigest()[:20]
+        out += [(a + (b - a) * j // n, a + (b - a) * (j + 1) // n, seg / f"{k}-{j}of{n}.mp4", cost[i]) for j in range(n)]
+    return out
+
+
+def render(d, a):
+    import multiprocessing as mp
+    import score
+    film, tune = load(d, a); t0 = time.time(); scale = .5 if a.draft else 1; fps = film["fps"]
+    with sync_playwright() as pw: s = Stage(pw, film, d, scale if any("recap" in q for q in film["brief"]["scenes"]) else .25); recap(s, film, d); I = s.info; bad = s.page.evaluate("audit()") + s.errors; cost = s.page.evaluate("film.scenes.map(s => s.cost || 20)"); s.b.close()
+    n = round(I["duration"] * fps); cores = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count() or 4; size = a.size or film["brief"].get("size", "16:9")
+    out = Path(a.out) if a.out else d / ("draft.mp4" if a.draft else "film-plain.mp4" if a.plain else "film.mp4" if size == film["brief"].get("size", "16:9") else f"film-{size.replace(':', 'x')}.mp4")
+    segs = segments(film, d, I, scale, cost); jobs = sorted({q[2]: q for q in segs if not q[2].exists()}.values(), key=lambda q: -q[3] * (q[1] - q[0])); J = max(1, min(a.jobs or max(2, cores * 3 // 4), 48, len(jobs)))
+    print(f'{I["duration"]:.1f} s, {n} frames, {len(I["scenes"])} scenes; {sum(q[1] - q[0] for q in jobs)} frames to draw with {J if jobs else 0} browsers', flush=True)
+    ctx = mp.get_context("spawn"); todo, done = ctx.Queue(), ctx.Queue(); [todo.put(q[:3]) for q in jobs]; [todo.put(None) for _ in range(J)]; crew = [ctx.Process(target=worker, args=(film, d, scale, todo, done), daemon=True) for _ in range(J if jobs else 0)]
+    with tempfile.TemporaryDirectory(dir=d, prefix=".parts-") as tmp, ctx.Pool(1) as pool:
+        tmp = Path(tmp); snd = pool.apply_async(score.soundtrack, (I, tune, film, str(d), str(tmp / "sound.wav"))); [p.start() for p in crew]; res = []
+        while len(res) < len(jobs):
+            try: r = done.get(timeout=5)
+            except queue.Empty:
+                if any(p.is_alive() for p in crew): continue
+                die("the browsers stopped before the film was complete")
+            if r[0] is None: [p.terminate() for p in crew]; die(r[1])
+            res.append(r)
+        note = snd.get(); [p.join(20) for p in crew]; (tmp / "list").write_text("".join(f"file '{q[2]}'\n" for q in segs))
+        subprocess.run(["ffmpeg", "-nostdin", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(tmp / "list"), "-i", str(tmp / "sound.wav"), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-t", f"{n / fps:.4f}", "-movflags", "+faststart", str(out)], check=True)
+    [shutil.rmtree(p, ignore_errors=True) for p in d.glob(".parts-*") if time.time() - p.stat().st_mtime > 3600]; keep = {q[2] for q in segs}; [f.unlink() for f in (d / ".cache/seg").glob("*.mp4") if f not in keep and time.time() - f.stat().st_mtime > 2 * 86400]
+    credits(film, d, out); subtitles(film, I, out); print(f"{out.name}  {out.stat().st_size / 1e6:.0f} MB in {time.time() - t0:.0f} s ({sum(r[0] for r in res)} pictures drawn); {note}")
+    found = check(out, I, film)
+    said = {i: q["voice"]["t"] for i, q in enumerate(I["scenes"]) if q.get("voice")}
+    if said and not a.draft: (d / ".cache/voice/at.json").write_text(json.dumps(said)); subprocess.run([os.environ.get("UV") or shutil.which("uv"), "run", "-q", "--script", str(HERE / "voice.py"), str(d), "--heard", str(out)])
+    report(NOTES + bad + [e for r in res for e in r[1]] + found + claims(film["brief"]))
+
+
+def credits(film, d, out):
+    """who made what is in the film: for the text of the post"""
+    found = [json.loads(f.read_text()) for f in sorted({(d / m[0]).with_suffix(".json") for m in re.finditer(r"(?:pictures|broll)/[\w.-]+", json.dumps([film["pictures"], film["shots"], film["brief"]["scenes"]]))}) if f.exists()]; drawn = any(q.get("drawn") for v in film["pictures"].values() for q in v) or bool(film["poses"]); live = any(q.get("frames") for v in film["pictures"].values() for q in v); rec = any(v.get("rec") for v in film["voice"].values())
+    L = [*dict.fromkeys(f'- {q["title"]}. {q["author"]}. {q["licence"]}. {q["page"]}' for q in found)]
+    for c in dict.fromkeys(beside(d, s["clip"]) for s in film["brief"]["scenes"] if s.get("clip")):         # a clip of another film brings the names of its pictures
+        n = c and (Path(f"{c}.txt") if Path(f"{c}.txt").is_file() else c.parent / "credits.txt")
+        if n and n.is_file() and n != d / "credits.txt": L += [x for x in n.read_text().splitlines() if x.startswith("- ") and not x.startswith(("- Voice", "- Music")) and x not in L]
+    L += ["- Drawn pictures: made by a computer (FLUX.2 klein 4B, Apache-2.0" + ("; movement: Wan2.2 TI2V 5B with FastWan, Apache-2.0" if live else "") + ")."] if drawn else []
+    L += ["- Voice: a real recording." if rec else "- Voice: spoken by a computer (Kokoro-82M, Apache-2.0)."] if film["voice"] else []; f = film["brief"].get("music"); f = f if isinstance(f, str) and beside(d, f) else None; L += ["- Music: " + (f"{Path(f).name}, the user's own file: check its licence." if f else "none." if film["brief"].get("music") == "none" else "written by launch-film for this film, played with CC0 samples.")]
+    (d / "credits.txt").write_text(f"Credits for {out.name}\n" + "\n".join(L) + ("\n\nCC BY and CC BY-SA need the author and the licence in the text of the post. NASA: name NASA, and do not suggest that NASA supports the product.\n" if any("https://" in x for x in L) else "\n")); return len(found)
+
+
+def subtitles(film, I, out):
+    """the spoken words as a file, for the sites that show their own; a line goes when the next one comes"""
+    clock = lambda t: f"{int(t // 3600):02}:{int(t // 60 % 60):02}:{int(t % 60):02},{int(t * 1000 % 1000):03}"; C, run = [], []
+    for i, q in film["voice"].items():
+        for k, (a, b, w) in enumerate(q["words"]):
+            run.append((I["scenes"][i]["voice"]["t"] + a, I["scenes"][i]["voice"]["t"] + b, w))
+            if k + 1 == len(q["words"]) or w[-1:] in ".!?" or len(run) > 5 and w[-1:] in ",;:" or len(run) > 9: C.append((run[0][0], run[-1][1] + .15, " ".join(x[2] for x in run))); run = []
+    if C: out.with_suffix(".srt").write_text("\n".join(f"{k}\n{clock(a)} --> {clock(min([b, *(x[0] for x in C[k:k + 1])]))}\n{w}\n" for k, (a, b, w) in enumerate(C, 1)))
+
+
+def check(f, I=None, film=None):
+    """Look at the finished file, not at the plan."""
+    bad = []; m = probe(f); W, H = 96, 54; raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", str(f), "-vf", f"fps=30,scale={W}:{H}:flags=area", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"], capture_output=True).stdout
+    x = np.frombuffer(raw, "u1").reshape(-1, H, W, 3).astype(np.float32); d = np.abs(np.diff(x, axis=0)).mean((1, 2, 3)); flat = x.std((1, 2)).mean(1)
+    if I and abs(m["dur"] - I["duration"]) > .1: bad.append(f'the file is {m["dur"]:.2f} s long, the plan was {I["duration"]:.2f} s')
+    run = 0; empty = []
+    for i, v in enumerate(flat): run = run + 1 if v < 1.2 else 0; empty += [i / 30] if run == 9 else []
+    bad += [f"nothing on screen near {t:.1f} s" for t in empty[:3]]
+    run = best = at = 0
+    for i, v in enumerate(d[:-45]): run = run + 1 if v < .1 else 0; best, at = (run, i) if run > best else (best, at)
+    if best > 45: bad.append(f"nothing moves for {best / 30:.1f} s before {at / 30:.1f} s")
+    lum = x.mean((1, 2, 3)); fl = [i for i in range(1, len(lum) - 1) if (lum[i] - lum[i - 1]) * (lum[i + 1] - lum[i]) < -400 and abs(lum[i] - lum[i - 1]) > 25]
+    if any(sum(abs(q - p) <= 30 for q in fl) > 3 for p in fl): bad.append(f"it flashes more than 3 times in one second near {fl[0] / 30:.1f} s")
+    e = subprocess.run(["ffmpeg", "-nostdin", "-i", str(f), "-af", "ebur128=peak=true", "-f", "null", "-"], capture_output=True, text=True).stderr; tail = e[e.rfind("Summary"):]
+    lu, tp = (float(re.search(r, tail)[1]) if re.search(r, tail) else -99 for r in (r"I:\s+(-?[\d.]+) LUFS", r"Peak:\s+(-?[\d.]+) dBFS"))
+    if m["audio"] and not -15.5 <= lu <= -12.5 and lu > -60: bad.append(f"loudness is {lu} LUFS, wanted -14")
+    if tp > -.8: bad.append(f"true peak is {tp} dB, wanted under -1")
+    busy = np.mean([d[i:i + 15].sum() > 8 for i in range(0, max(1, len(d) - 14), 15)]) if len(d) > 15 else 1
+    slow = film and sum(any(k in s for k in ("picture", "clip", "talk")) for s in film["brief"]["scenes"]) > len(film["brief"]["scenes"]) / 3    # pictures and people may be calm
+    if busy < (.3 if film and film.get("voice") else .5) and not slow: bad.append(f"calm film: something happens in {busy:.0%} of the half-seconds" + ("" if film and film.get("voice") else ", the films we measured have 56 to 93%"))
+    print(f'checked: {m["w"]}x{m["h"]} {m["fps"]:.0f} fps, {m["dur"]:.2f} s, {lu:.1f} LUFS, peak {tp:.1f} dB, movement in {busy:.0%} of half-seconds'); return bad
+
+
+# ---------- the first brief ----------
+def new(d, url, a):
+    import draft
+    d.mkdir(parents=True, exist_ok=True); out = d / "brief.json"; seen = history(); look = min(LOOKS, key=lambda k: (max([i for i, q in enumerate(seen) if q == k], default=-1), stable(d.name, k))); S = None; secs = 12
+    if not url: B = {"name": d.name.replace("-", " ").title(), "accent": "#4F5BE8", "look": look, "scenes": [{"say": "Say the one thing that *matters*."}, {"prompt": "What the user types", "button": "Go"}, {"cards": ["zap:First benefit", "shield-check:Second benefit", "users:Third benefit"]}, {"logo": "One line people repeat", "cta": "Try it"}]}
+    else:
+        with sync_playwright() as pw: S = draft.capture(launch, pw, d, url)
+        B, secs = draft.draft(S, url, look, a.secs, d.name, a.voice); slug = lambda x: re.sub(r"[^a-z0-9]", "", x.lower().replace(".", "dot").replace("+", "plus"))
+        for s in B["scenes"]:
+            if "hub" in s: s["hub"] = [next((f"brand:{g}:{x}" for g in (slug(x), slug(x) + "dotjs") if slug(x) and brand_sign(g, d)), x) for x in s["hub"]]                 # a known name brings its sign
+    if a.format: rules, F = plan(a.format); B = {k: v for k, v in B.items() if k != "scenes"} | F | ({"voice": a.voice} if a.voice else {})
+    if out.exists() and not a.force: print(f"kept your {d.name}/brief.json (--force writes a new draft)")
+    elif a.format: out.write_text(pretty(B)); history(B["look"]); print(f"{d.name}/brief.json  {a.format} film, {len(B['scenes'])} scenes. Fill each <<place>>, add or drop scenes, then: launch.py sheet {d.name}\n\n{rules}\n")
+    else: out.write_text(pretty(B)); history(B["look"]); print(f"{d.name}/brief.json  draft with {len(B['scenes'])} scenes, about {secs:.0f} s, look {B['look']}" + (f". The page has text for no more: add scenes to reach {a.secs:.0f} s" if url and secs < a.secs * .85 else ""))
+    if S:
+        acts = list(dict.fromkeys(q["t"] for q in S["texts"] if q["k"] in ("a", "button") and 1 <= len(q["t"].split()) <= 4))[:14]
+        print(f'pictures: {", ".join(f"{k} {v["w"]:.0f}x{v["h"]:.0f}" for k, v in S["shots"].items())}\nabout: {S["about"][:240]}\nsections: ' + " | ".join(f'{q["h"][:60]}' + (f' ({len(q["items"])} parts)' if q["items"] else "") for q in S["sections"] if q["h"])[:900] + "\nbuttons and links: " + " | ".join(acts))
+
+
+def pretty(B):
+    """one scene per line: cheap to read, cheap to edit"""
+    j = lambda v: json.dumps(v, ensure_ascii=False); return "{\n" + "".join(f" {j(k)}: {j(v)},\n" for k, v in B.items() if k != "scenes") + ' "scenes": [\n' + ",\n".join("  " + j(x) for x in B["scenes"]) + "\n ]\n}\n"
+
+
+def history(add=None):
+    f = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "launch-film/looks.json"; q = json.loads(f.read_text()) if f.exists() else []
+    if add: f.parent.mkdir(parents=True, exist_ok=True); f.write_text(json.dumps((q + [add])[-20:]))
+    return q
+
+
+def outside(d):
+    """Files that the brief names but that are not in the film folder: [(file, the name it gets beside the film)]"""
+    f = d / "brief.json"; B = json.loads(f.read_text()) if f.exists() else {}
+    names = [B.get("voice"), B.get("music")] + [s.get("clip") for s in B.get("scenes", []) if isinstance(s, dict)]; out = [(p, waits(n)) for n in names if isinstance(n, str) and "." in n and not n.startswith("search:") and (p := beside(d, n)) and d not in Path(os.path.abspath(p)).parents]
+    return out + [(c, w + ".txt") for p, w in out if (c := p.parent / "credits.txt").is_file()]
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument("cmd"); p.add_argument("what", nargs="?"); p.add_argument("at", nargs="?")
+    p.add_argument("--dir"); p.add_argument("--format", help="with new: the kind of film (yc story documentary explainer changelog tutorial data testimonial reel teaser)"); p.add_argument("--secs", type=float, default=90, help="wanted length of a draft"); p.add_argument("--voice", help="with an address or new: a voice reads the words of the page (founder clear bright deep story tale)"); p.add_argument("--size"); p.add_argument("--draft", action="store_true"); p.add_argument("--plain", action="store_true", help="without subtitles in the picture; film.srt holds them"); p.add_argument("--out"); p.add_argument("--seed", type=int); p.add_argument("--jobs", type=int); p.add_argument("--force", action="store_true"); p.add_argument("--step", type=float, default=1 / 30); p.add_argument("--here", action="store_true", help="run on this machine even if a host is set"); a = p.parse_args()
+    url = lambda s: s if re.match(r"https?://", s or "") else None; name = lambda u: Path(a.dir or re.sub(r"\W+", "-", m[1] if (m := re.match(r"https?://(?:www\.)?(?:github|gitlab)\.com/[^/]+/([^/?#]+)", u)) else urlparse(u).netloc.removeprefix("www.").rsplit(".", 1)[0]).strip("-") or "film")
+    if a.cmd == "test": a.what = a.what or "test"
+    link = url(a.cmd) or url(a.what); d = (name(link) if link else Path(a.dir or a.what or p.error("say which film, for example: launch.py sheet acme"))).resolve(); host = "" if a.here else far_host()
+    if a.cmd == "test": d = Path(tempfile.gettempdir()) / "launch-film/test"       # it leaves nothing in the user's folder
+    if not link and a.cmd in ("sheet", "render", "strip") and not (d / "brief.json").exists(): die(f"no {d}/brief.json. Go to the folder that holds the film, or start one with: launch.py new {d.name}")
+    if host and a.cmd != "check":                                          # paths on the other side are plain folder names
+        rest = [x for x in sys.argv[1:] if x != "--here"]; rest = [d.name if x == a.what and not link else x for x in rest]; rest = [d.name if i and rest[i - 1] == "--dir" else x for i, x in enumerate(rest)]; rest += ["--dir", d.name] if link and not a.dir else []
+        sys.exit(far(host, "launch.py", rest, d, outside(d)))
+    if url(a.cmd): new(d, a.cmd, a); sheet(d, a); return render(d, a)
+    if a.cmd == "new": return new(d, link, a)
+    if a.cmd == "test": import selftest; return selftest.run(sys.modules[__name__])
+    if a.cmd == "check": return report(check(d))
+    ({"sheet": sheet, "render": render, "strip": strip}.get(a.cmd) or p.error(f"unknown command {a.cmd}"))(d, a)
+
+
+if __name__ == "__main__": main()

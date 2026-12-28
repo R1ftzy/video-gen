@@ -1,0 +1,137 @@
+{
+ "name": "Cuts",
+ "accent": "#5B4BFF",
+ "look": "studio",
+ "icon": "scissors",
+ "music": "drive",
+ "scenes": [
+  {
+   "say": "cut",
+   "style": "center",
+   "world": "plain",
+   "tone": "light"
+  },
+  {
+   "say": "fade",
+   "via": "fade",
+   "style": "center",
+   "tone": "accent",
+   "world": "plain"
+  },
+  {
+   "say": "flash",
+   "via": "flash",
+   "style": "center",
+   "tone": "light",
+   "world": "plain"
+  },
+  {
+   "say": "blur",
+   "via": "blur",
+   "style": "center",
+   "tone": "dark",
+   "world": "plain"
+  },
+  {
+   "say": "zoom",
+   "via": "zoom",
+   "style": "center",
+   "tone": "tint",
+   "world": "plain"
+  },
+  {
+   "say": "push",
+   "via": "push",
+   "style": "center",
+   "tone": "accent",
+   "world": "plain"
+  },
+  {
+   "say": "flood",
+   "via": "flood",
+   "style": "center",
+   "tone": "light",
+   "world": "plain"
+  },
+  {
+   "say": "stairs",
+   "via": "stairs",
+   "style": "center",
+   "tone": "dark",
+   "world": "plain"
+  },
+  {
+   "say": "dive",
+   "via": "dive",
+   "style": "center",
+   "tone": "tint",
+   "world": "plain"
+  },
+  {
+   "say": "iris",
+   "via": "iris",
+   "style": "center",
+   "tone": "accent",
+   "world": "plain"
+  },
+  {
+   "say": "stack",
+   "via": "stack",
+   "style": "center",
+   "tone": "light",
+   "world": "plain"
+  },
+  {
+   "say": "slit",
+   "via": "slit",
+   "style": "center",
+   "tone": "dark",
+   "world": "plain"
+  },
+  {
+   "say": "mosaic",
+   "via": "mosaic",
+   "style": "center",
+   "tone": "tint",
+   "world": "plain"
+  },
+  {
+   "say": "whip",
+   "via": "whip",
+   "style": "center",
+   "tone": "accent",
+   "world": "plain"
+  },
+  {
+   "say": "carry",
+   "via": "carry",
+   "style": "center",
+   "tone": "light",
+   "world": "plain"
+  },
+  {
+   "say": "ink",
+   "via": "ink",
+   "style": "center",
+   "tone": "dark",
+   "world": "plain"
+  },
+  {
+   "say": "tear",
+   "via": "tear",
+   "style": "center",
+   "tone": "tint",
+   "world": "plain"
+  },
+  {
+   "say": "dots",
+   "via": "dots",
+   "style": "center",
+   "tone": "accent",
+   "world": "plain"
+  },
+  {
+   "logo": "Cuts"
+  }
+ ]
+}

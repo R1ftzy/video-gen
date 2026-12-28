@@ -1,0 +1,133 @@
+{
+ "name": "Launch Film",
+ "url": "a skill for Claude Code",
+ "accent": [
+  "#5B4BFF",
+  "#FF5BB0"
+ ],
+ "look": "studio",
+ "icon": "clapperboard",
+ "voice": "founder",
+ "music": "bright",
+ "scenes": [
+  {
+   "clip": "../small-lights/film-plain.mp4",
+   "from": 6,
+   "to": 11.5,
+   "say": "Make this in *four* steps",
+   "vo": "In one minute, you will know how to make a film like this one."
+  },
+  {
+   "chapter": "1. Ask",
+   "vo": "Step one. Ask."
+  },
+  {
+   "prompt": "Make a 90 second launch film of acme.com",
+   "button": "Send",
+   "then": [
+    "Takes pictures of the site",
+    "Writes a short brief",
+    "Shows you one sheet"
+   ],
+   "vo": "Open Claude Code, and write what you want. A web address is enough. ^It takes pictures of the site, ^writes a short brief, ^and shows you one sheet."
+  },
+  {
+   "chapter": "2. Look",
+   "vo": "Step two. Look."
+  },
+  {
+   "screen": "pictures/sheet.jpg",
+   "style": "glide",
+   "frame": false,
+   "vo": "The sheet is the whole film in one picture. Each scene is there, with its number. A wrong word or a wrong picture is easy to see."
+  },
+  {
+   "chapter": "3. Change",
+   "vo": "Step three. Change."
+  },
+  {
+   "prompt": "Scene 4 is too long. Use the founder voice.",
+   "button": "Send",
+   "vo": "Say what you do not like, in your own words, with the number of the scene."
+  },
+  {
+   "code": [
+    "{\"say\": \"Ship on *Friday*.\"}",
+    "{\"screen\": \"home\", \"click\": \"Start\"}",
+    "{\"logo\": \"Work, without the wait.\"}"
+   ],
+   "title": "brief.json",
+   "vo": "Or change it yourself. One scene is one line."
+  },
+  {
+   "chapter": "4. Render",
+   "vo": "Step four. Render."
+  },
+  {
+   "code": [
+    "$ launch.py render launch-film",
+    "✓ film.mp4  137 MB in 143 s",
+    "✓ 1920x1080 60 fps, 99.0 s, -14.1 LUFS",
+    "LOOK  confirm these numbers are true: 10, 60, 90"
+   ],
+   "title": "terminal",
+   "vo": "The script draws every frame, writes the music, and checks the sound. <0.3> ^And it lists the numbers that you must confirm."
+  },
+  {
+   "versus": [
+    [
+     "On 64 cores",
+     "2.4 minutes"
+    ],
+    [
+     "On 8 cores",
+     "*11 minutes*"
+    ]
+   ],
+   "style": "both",
+   "vo": "Ninety-nine seconds of film take two and a half minutes on a large server, and eleven minutes on eight cores."
+  },
+  {
+   "cards": [
+    {
+     "title": "Launch",
+     "img": "pictures/launch.jpg"
+    },
+    {
+     "title": "Story",
+     "img": "pictures/story.jpg"
+    },
+    {
+     "title": "Documentary",
+     "img": "pictures/documentary.jpg"
+    },
+    {
+     "title": "Data",
+     "img": "pictures/data.jpg"
+    },
+    {
+     "title": "Reel",
+     "img": "pictures/reel.jpg"
+    }
+   ],
+   "style": "carousel",
+   "say": "The same steps for *any* film",
+   "vo": "The same four steps make ^a launch, ^a story, ^a documentary, ^a data film, ^or a short reel."
+  },
+  {
+   "list": [
+    "Ask",
+    "Look",
+    "Change",
+    "Render"
+   ],
+   "say": "That is *all*",
+   "vo": "So. ^Ask. ^Look. ^Change. ^Render."
+  },
+  {
+   "logo": "Your turn.",
+   "cta": "Make a film",
+   "vo": "Now it is your turn."
+  }
+ ]
+}

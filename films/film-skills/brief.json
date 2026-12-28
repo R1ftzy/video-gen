@@ -1,0 +1,174 @@
+{
+ "name": "Film Skills",
+ "url": "github.com/Sarthak-Sidhant/film-skills",
+ "accent": [
+  "#FF5A36",
+  "#FFB020"
+ ],
+ "look": "vivid",
+ "icon": "clapperboard",
+ "voice": "founder",
+ "scenes": [
+  {
+   "say": "Why do AI films all look the *same*?",
+   "vo": "Why do A I films all look the same?"
+  },
+  {
+   "beat": [
+    "Same colours.",
+    "Same fonts.",
+    "Same fades."
+   ],
+   "vo": "^Same colours. ^Same fonts. ^Same fades."
+  },
+  {
+   "chapter": "Film Skills",
+   "sub": "Five skills that let Claude make short films",
+   "vo": "Meet Film Skills. Five skills that let Claude make short films."
+  },
+  {
+   "prompt": "A kettle boils",
+   "button": "Make it",
+   "vo": "Give it one small idea. A kettle boils."
+  },
+  {
+   "clip": "pictures/kettle-paper.mp4",
+   "from": 1,
+   "to": 4,
+   "frame": "card",
+   "say": "In cut *paper*",
+   "vo": "It can be cut paper."
+  },
+  {
+   "clip": "pictures/kettle-drawing.mp4",
+   "from": 1.5,
+   "to": 4.5,
+   "frame": "card",
+   "say": "As a technical *drawing*",
+   "vo": "Or a technical drawing."
+  },
+  {
+   "clip": "pictures/kettle-clay.mp4",
+   "from": 1,
+   "to": 4,
+   "frame": "card",
+   "say": "In *clay*",
+   "vo": "Or clay."
+  },
+  {
+   "say": "One idea. Three *films*.",
+   "vo": "One idea. Three films."
+  },
+  {
+   "say": "There are no *templates*.",
+   "vo": "There are no templates to fill in. Each film is made fresh."
+  },
+  {
+   "count": "217",
+   "label": "themes, from flat drawings to small 3D worlds",
+   "vo": "It has two hundred seventeen themes."
+  },
+  {
+   "screen": "pictures/themes-banner.jpg",
+   "style": "glide",
+   "frame": false,
+   "vo": "Each one has its own colours, a rule for building it, and an idea that nobody asked for."
+  },
+  {
+   "clip": "pictures/reels.mp4",
+   "from": 0,
+   "to": 10,
+   "vo": "A goat that does not move for an autorickshaw. A chai seller who pours from very high up. A pressure cooker, cut open."
+  },
+  {
+   "chapter": "Five skills",
+   "vo": "And there are five skills."
+  },
+  {
+   "cards": [
+    {
+     "icon": "clapperboard",
+     "title": "motion-studio",
+     "text": "films from code"
+    },
+    {
+     "icon": "megaphone",
+     "title": "promo-film",
+     "text": "promos with a voice"
+    },
+    {
+     "icon": "box",
+     "title": "reels-3d",
+     "text": "odd little reels"
+    },
+    {
+     "icon": "sparkles",
+     "title": "ai-shorts",
+     "text": "shorts with video models"
+    },
+    {
+     "icon": "audio-lines",
+     "title": "voiceover",
+     "text": "one natural take"
+    }
+   ],
+   "style": "carousel",
+   "vo": "^Motion studio makes films from code. ^Promo film makes promos with a voice. ^Reels three D makes odd little reels. ^A I shorts works with video models. ^And voiceover reads your script."
+  },
+  {
+   "say": "It remembers your *last* films.",
+   "vo": "It remembers your last films, and it tells you when the next one looks too much like them."
+  },
+  {
+   "list": [
+    "Flashing",
+    "Stutter",
+    "Frozen grain",
+    "Holes in the sound"
+   ],
+   "say": "Every film is *checked*",
+   "vo": "Then it checks the film. ^For flashing, ^stutter, ^frozen grain ^and holes in the sound."
+  },
+  {
+   "say": "Same moment in, same *picture* out.",
+   "vo": "And every frame can be drawn again, exactly the same."
+  },
+  {
+   "screen": "home",
+   "style": "laptop",
+   "say": "All of it is *open*",
+   "vo": "All of it is open, on GitHub."
+  },
+  {
+   "code": [
+    "$ ./install.sh",
+    "✓ installed motion-studio",
+    "✓ installed promo-film",
+    "✓ installed reels-3d",
+    "✓ installed ai-shorts",
+    "✓ installed voiceover"
+   ],
+   "title": "terminal",
+   "vo": "One command installs it."
+  },
+  {
+   "wall": [
+    "pictures/kettle-paper.jpg",
+    "pictures/reel-goat.jpg",
+    "pictures/kettle-clay.jpg",
+    "pictures/themes-banner.jpg",
+    "pictures/kettle-drawing.jpg",
+    "clay",
+    "pixel art",
+    "cut paper"
+   ],
+   "say": "Make something *odd*",
+   "vo": "So go, and make something odd."
+  },
+  {
+   "logo": "Make something odd.",
+   "cta": "Get it on GitHub",
+   "vo": "Film Skills. Free, and open source."
+  }
+ ]
+}

@@ -1,0 +1,138 @@
+{
+ "name": "Film Skills",
+ "url": "github.com/Sarthak-Sidhant/film-skills",
+ "accent": "#E4482B",
+ "look": "paper",
+ "icon": "clapperboard",
+ "music": "pulse",
+ "scenes": [
+  {
+   "wall": [
+    "pictures/print-08.jpg",
+    "pictures/2-5d-04.jpg",
+    "pictures/crayon-06.jpg",
+    "pictures/toy-01.jpg",
+    "pictures/screens-04.jpg",
+    "pictures/painted-07.jpg",
+    "pictures/print-04.jpg",
+    "pictures/low-poly-05.jpg",
+    "pictures/handmade-10.jpg",
+    "pictures/pixel-08.jpg",
+    "pictures/plans-05.jpg",
+    "pictures/print-14.jpg",
+    "pictures/screens-05.jpg",
+    "pictures/crayon-01.jpg"
+   ],
+   "say": "217 *new* themes",
+   "hold": 0.6
+  },
+  {
+   "say": "For *reels-3d*, the skill for odd little reels."
+  },
+  {
+   "chapter": "Flat drawings",
+   "sub": "129 themes have no 3D at all"
+  },
+  {
+   "cards": [
+    {
+     "img": "pictures/crayon-01.jpg",
+     "title": "Homework margin"
+    },
+    {
+     "img": "pictures/print-02.jpg",
+     "title": "Woodcut storm sea"
+    },
+    {
+     "img": "pictures/crayon-06.jpg",
+     "title": "Felt pen zoo"
+    },
+    {
+     "img": "pictures/print-08.jpg",
+     "title": "Travel poster for a car park"
+    },
+    {
+     "img": "pictures/plans-05.jpg",
+     "title": "Metro map with weather"
+    }
+   ],
+   "style": "carousel"
+  },
+  {
+   "chapter": "2.5D",
+   "sub": "Flat cards that stand in a 3D world"
+  },
+  {
+   "picture": [
+    "pictures/2-5d-01.jpg|Pop-up book storm",
+    "pictures/2-5d-14.jpg|Comic page with depth",
+    "pictures/2-5d-09.jpg|Paper sea, deep"
+   ]
+  },
+  {
+   "chapter": "17 finishes",
+   "sub": "What the picture is made of"
+  },
+  {
+   "cards": [
+    {
+     "img": "pictures/handmade-03.jpg",
+     "title": "stitch"
+    },
+    {
+     "img": "pictures/handmade-09.jpg",
+     "title": "tile"
+    },
+    {
+     "img": "pictures/toy-09.jpg",
+     "title": "studs"
+    },
+    {
+     "img": "pictures/handmade-10.jpg",
+     "title": "leaded"
+    },
+    {
+     "img": "pictures/screens-05.jpg",
+     "title": "led"
+    },
+    {
+     "img": "pictures/handmade-02.jpg",
+     "title": "knit"
+    }
+   ],
+   "style": "grid"
+  },
+  {
+   "chapter": "themes.py",
+   "sub": "It deals a theme that you did not use"
+  },
+  {
+   "code": [
+    "$ themes.py --families",
+    "31  Old console",
+    "31  2.5D",
+    "25  Low-poly",
+    "25  Pixel",
+    "20  Print and poster",
+    "18  Handmade: clay, paper, cloth"
+   ],
+   "title": "terminal"
+  },
+  {
+   "list": [
+    "A used theme does not come back",
+    "Its family rests for three reels",
+    "Each theme has an idea to start from"
+   ],
+   "say": "No *repeats*"
+  },
+  {
+   "recap": true,
+   "say": "All of it, in one *commit*."
+  },
+  {
+   "logo": "Pick a theme. Change its story.",
+   "cta": "See all 217"
+  }
+ ]
+}

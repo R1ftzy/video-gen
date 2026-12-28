@@ -1,0 +1,148 @@
+# References
+
+We compared these projects on 28 December 2026. The numbers of stars come from the GitHub API on that date.
+We read the code or the documents of about 50 of them. We ran none of them, so a verdict is about the design, not about the quality of a film.
+
+1. [What we found](#what-we-found)
+2. [Video editors and engines](#video-editors-and-engines)
+3. [Skills for launch films and motion graphics](#skills-for-launch-films-and-motion-graphics)
+4. [Skills for stories and explainers](#skills-for-stories-and-explainers)
+5. [Clips from long recordings](#clips-from-long-recordings)
+6. [B-roll](#b-roll)
+7. [Launch films as a craft](#launch-films-as-a-craft)
+8. [Before you install a skill](#before-you-install-a-skill)
+9. [Sources of the facts in our films](#sources-of-the-facts-in-our-films)
+
+## What we found
+
+- Most new skills ask Claude to write the full film as code. One film then costs 10,000 to 25,000 tokens (our estimate from file sizes).
+- An editor with a window needs a person. A film from a script needs no person.
+- We found no project that makes a film of 90 seconds from a short brief, with a voice, on your own computer. For this reason we made one: one fixed engine, and one line for each scene.
+- One agent is sufficient for one film. A fixed engine does the same work as many agents, with no tokens.
+
+## Video editors and engines
+
+| Repository | Stars | Created | Licence | What it is | Verdict |
+|---|---|---|---|---|---|
+| [heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) | 114,919 | 2026-03 | Apache-2.0 | Page to film engine. Most new skills use it | Good engine. It does not write the film |
+| [nexu-io/openmotion](https://github.com/nexu-io/openmotion) | 21,166 | 2026-05 | Apache-2.0 | Turns a reference film into motion graphics that you can edit | Needs a reference film |
+| [palmier-io/palmier-pro](https://github.com/palmier-io/palmier-pro) | 14,894 | 2026-04 | GPL-3.0 | Video editor for macOS | macOS and GPL |
+| [openfilm/openfilm](https://github.com/openfilm/openfilm) | 11,428 | 2026-10 | MIT | Makes a video agent of a coding agent, with editors | Large system, not tested |
+| [nexu-io/html-video](https://github.com/nexu-io/html-video) | 5,078 | 2026-05 | Apache-2.0 | Page to film | Same idea as our engine |
+| [0xsline/OpenChatCut](https://github.com/0xsline/OpenChatCut) | 3,840 | 2026-07 | AGPL-3.0 | Editor that you speak to | AGPL |
+| [Forward-Future/scarlet](https://github.com/Forward-Future/scarlet) | 2,213 | 2026-11 | MIT | Editor for macOS and Windows | A window to work in |
+| [pireel/pireel](https://github.com/pireel/pireel) | 1,619 | 2026-07 | AGPL-3.0 | Editor that an agent can drive: captions, cuts, b-roll | AGPL |
+| [Hao0321/Editkin](https://github.com/Hao0321/Editkin) | 1,491 | 2026-09 | GPL-3.0 | Local editor with commands for an agent | GPL |
+| [MartinDelophy/ai-video-editor](https://github.com/MartinDelophy/ai-video-editor) | 1,093 | 2026-07 | MIT | Editor in the browser | A window to work in |
+| [ronak-create/FableCut](https://github.com/ronak-create/FableCut) | 875 | 2026-07 | MIT | Timeline that an agent changes | A window to work in |
+| [Orkas-AI/Orkas-VideoStudio](https://github.com/Orkas-AI/Orkas-VideoStudio) | 843 | 2026-06 | MIT | Edits footage, adds graphics, voice and captions | Agent writes each film, not tested |
+| [givemotion/givemotion](https://github.com/givemotion/givemotion) | 624 | 2026-10 | MIT | Engine for agents, motion graphics to MP4 | Agent writes each film, not tested |
+| [0xS4N4TG/kinetograph](https://github.com/0xS4N4TG/kinetograph) | 594 | 2026-10 | Apache-2.0 | Engine for agents, films from code | Agent writes each film, not tested |
+
+## Skills for launch films and motion graphics
+
+| Repository | Stars | Created | Licence | What it is | Verdict |
+|---|---|---|---|---|---|
+| [Vincentwei1021/video-shotcraft](https://github.com/Vincentwei1021/video-shotcraft) | 29,398 | 2026-07 | Apache-2.0 | 124 shot cards and a template (Remotion) | Good look. Claude writes each film |
+| [latent-spaces/brag](https://github.com/latent-spaces/brag) | 24,982 | 2026-06 | MIT | A launch film from your project | Good sound. Claude writes the page |
+| [SiddDevZ/launch-video-skill](https://github.com/SiddDevZ/launch-video-skill) | 146 | 2026-12 | MIT | Small brief, then a script deals the scenes | Nearest to our aim. Short films |
+| [atharvamhaske/viral-hook-launch](https://github.com/atharvamhaske/viral-hook-launch) | 335 | 2026-12 | MIT | One fixed film, only the words change | Lowest cost, one look |
+| [Mort1d/motion-graphics-skills](https://github.com/Mort1d/motion-graphics-skills) | 105 | 2026-09 | MIT | Own engine and strong checks | Best checks. High cost for each film |
+| [Tejashmakwana/motionmaxxing](https://github.com/Tejashmakwana/motionmaxxing) | 2,459 | 2026-10 | Apache-2.0 | Gates against the machine-made look | Good rules |
+| [talsiach/take-one](https://github.com/talsiach/take-one) | 593 | 2026-10 | MIT | Very careful film process | Says 0.4 to 0.7 million tokens for 30 s |
+| [howseen-ai/claude-motion-design](https://github.com/howseen-ai/claude-motion-design) | 987 | 2026-09 | MIT | Page to film with a short Python script | One script needs a 21st.dev key |
+| [AbubakrChan/product-launch-motion](https://github.com/AbubakrChan/product-launch-motion) | 644 | 2026-07 | MIT | Springs and a list of traps | Good list |
+| [charlie947/motion-graphics-skills](https://github.com/charlie947/motion-graphics-skills) | 1,168 | 2026-09 | MIT | Prompts for one page of motion | Prompts only |
+| [Barty-Bart/motion-graphics](https://github.com/Barty-Bart/motion-graphics) | 1,981 | 2026-09 | MIT | Scenes, music, checks | Base for our first scenes |
+| [Sarthak-Sidhant/film-skills](https://github.com/Sarthak-Sidhant/film-skills) | 3 | 2026-12 | MIT | Films as code, the mix | Base for our sound mix |
+| [blixvip/NullMotion](https://github.com/blixvip/NullMotion) | 1,505 | 2026-09 | MIT | Shows a film beside its drafts | To learn from |
+| [echris6/motion-video-kit](https://github.com/echris6/motion-video-kit) | 1,549 | 2026-09 | MIT | Real music and sound measures | Good sound checks |
+| [bangtutorial/bang-motion](https://github.com/bangtutorial/bang-motion) | 4,025 | 2026-09 | MIT | Openers, promos and seven explainer styles in one page | Agent writes each film |
+| [haidrrrry/claude-remotion-skill](https://github.com/haidrrrry/claude-remotion-skill) | 2,032 | 2026-06 | MIT | Remotion for Claude | Remotion has its own licence |
+| [op7418/guizang-product-video-skill](https://github.com/op7418/guizang-product-video-skill) | 1,043 | 2026-09 | AGPL-3.0 | Product films from real screens | AGPL |
+| [krisyangdev/motionboard](https://github.com/krisyangdev/motionboard) | 93 | 2026-07 | MIT | 120 shot pages | It fetches code when it runs |
+| [heygen-com/hyperframes-launches](https://github.com/heygen-com/hyperframes-launches) | 784 | 2026-04 | Apache-2.0 | Finished launch films | To learn from |
+
+## Skills for stories and explainers
+
+| Repository | Stars | Created | Licence | What it is | Verdict |
+|---|---|---|---|---|---|
+| [doorlessai/explainer-video](https://github.com/doorlessai/explainer-video) | 7,047 | 2026-12 | MIT | Explainer films from code | Good check for reading time |
+| [doorlessai/stickman-video-director](https://github.com/doorlessai/stickman-video-director) | 14,732 | 2026-08 | MIT | Script to stick-figure films, 20 styles | Mostly media files |
+| [mromidev/claude-animated-shorts](https://github.com/mromidev/claude-animated-shorts) | 7,881 | 2026-11 | MIT | Drawn figures in a 3D set | Values for blink and walk |
+| [artemnovitckii/claude-animation-skills](https://github.com/artemnovitckii/claude-animation-skills) | 4,159 | 2026-11 | MIT | 16 styles, one command each | Short films, no sound in most |
+| [Moh4696/cinematic-skill](https://github.com/Moh4696/cinematic-skill) | 2,360 | 2026-11 | MIT | Voice first, then one camera over one board | Best base for true stories |
+| [alexgreensh/anidoodle](https://github.com/alexgreensh/anidoodle) | 3,428 | 2026-09 | Apache-2.0 | Drawings, loops and films from code | To learn from |
+| [Vincentwei1021/anything2explainer](https://github.com/Vincentwei1021/anything2explainer) | 4,328 | 2026-09 | PolyForm Noncommercial | Explainer from a text | Not for commercial use: read only |
+| [Vincentwei1021/video-talkcraft](https://github.com/Vincentwei1021/video-talkcraft) | 2,996 | 2026-08 | PolyForm Noncommercial | Graphics beside a speaker | Not for commercial use: read only |
+| [petergyang/video-explainer](https://github.com/petergyang/video-explainer) | 993 | 2026-11 | MIT | One-minute explainer, three styles | Good, and a review page |
+| [xiejunjie524/handdraw-story-video](https://github.com/xiejunjie524/handdraw-story-video) | 830 | 2026-07 | MIT | Lines first, then colour | The idea for `move: draw` |
+| [deenukhan/animation-styles](https://github.com/deenukhan/animation-styles) | 540 | 2026-11 | MIT | 39 drawn styles | To learn from |
+| [CK42BB/vox-explainer-skill](https://github.com/CK42BB/vox-explainer-skill) | 550 | 2026-07 | MIT | Paper collage explainer by paid models | 3 to 8 dollars for a minute |
+| [nocodehack/animation-engine](https://github.com/nocodehack/animation-engine) | 300 | 2026-12 | Apache-2.0 | Figures in Python | New |
+| [deenukhan/story-animator](https://github.com/deenukhan/story-animator) | 64 | 2026-10 | MIT | Five-part picture book | The course of a small story |
+| [EH-bitcoin/true-story-video](https://github.com/EH-bitcoin/true-story-video) | 202 | 2026-12 | MIT | A source for each claim | Good habit |
+| [social-media-skills/video-editing-skill](https://github.com/social-media-skills/video-editing-skill) | 77 | 2026-10 | MIT | Cuts for a person who speaks | Values for our `clip.py` |
+| [YildizDikme/claude-video-edit](https://github.com/YildizDikme/claude-video-edit) | 78 | 2026-11 | MIT | Graphics beside a face | Values for our `clip.py` |
+
+## Clips from long recordings
+
+| Repository | Stars | Created | Licence | What it is | Verdict |
+|---|---|---|---|---|---|
+| [zhouxiaoka/autoclip](https://github.com/zhouxiaoka/autoclip) | 25,402 | 2025-07 | MIT | Web app that cuts long films | Large system, Chinese prompts |
+| [Anil-matcha/AI-Youtube-Shorts-Generator](https://github.com/Anil-matcha/AI-Youtube-Shorts-Generator) | 6,893 | 2024-06 | MIT | Short clips from YouTube | Paid service by default |
+| [AgriciDaniel/claude-shorts](https://github.com/AgriciDaniel/claude-shorts) | 1,011 | 2026-02 | MIT | Claude chooses, script cuts | Right split of work |
+| [ColinGPT9/clips-studio](https://github.com/ColinGPT9/clips-studio) | 941 | 2026-06 | Apache-2.0 | Clip studio | A window to work in |
+| [NaufalRizqullah/opensource-clipping](https://github.com/NaufalRizqullah/opensource-clipping) | 684 | 2026-04 | MIT | Clips with captions | Gemini reads the full text |
+| [xixihhhh/hotclip](https://github.com/xixihhhh/hotclip) | 631 | 2026-07 | AGPL-3.0 | Clip rules by kind of film | AGPL: ideas only |
+| [kleZ799/clipmint](https://github.com/kleZ799/clipmint) | 105 | 2026-08 | not named | Clips | No clear licence |
+| [GrepCut/OpenClipper](https://github.com/GrepCut/OpenClipper) | 86 | 2026-07 | MIT | Clips | Small |
+| [WhiteTowerAI/cut-as-code](https://github.com/WhiteTowerAI/cut-as-code) | 64 | 2026-06 | MIT | Cuts as a text file | Good idea, used |
+| [ghost1412/shortsflow](https://github.com/ghost1412/shortsflow) | 42 | 2026-03 | MIT | Small script chain | Good size |
+| [nouverse/nouclip](https://github.com/nouverse/nouclip) | 22 | 2026-09 | MIT | Clips in TypeScript | Small |
+| [RealAdii/clipper-skill](https://github.com/RealAdii/clipper-skill) | 15 | 2026-11 | MIT | Skill for clips | The upload makes links that anyone can open |
+
+The best split of the work: a script writes down the speech, Claude chooses only the lines, and a script cuts. `clip.py` works in this way.
+
+## B-roll
+
+| Repository | Stars | Created | Licence | What it is | Verdict |
+|---|---|---|---|---|---|
+| [hypit-ai/hypit](https://github.com/hypit-ai/hypit) | 33,654 | 2026-07 | Apache-2.0, changed | Copies films that did well | Another aim |
+| [pyang5166/gbro-collage-broll](https://github.com/pyang5166/gbro-collage-broll) | 2,197 | 2026-07 | MIT | Collage pictures | Ideas only |
+| [petergyang/video-short](https://github.com/petergyang/video-short) | 268 | 2026-10 | MIT | A raw recording to a short film with b-roll | Rules used |
+| [edigeh/broll-mcp](https://github.com/edigeh/broll-mcp) | 82 | 2026-10 | MIT | Free footage from the Internet Archive, with a record of its source | Rules used |
+| [engenheirodevideo/get-brolls](https://github.com/engenheirodevideo/get-brolls) | 66 | 2026-11 | AGPL-3.0 | Finds footage | AGPL: ideas only |
+| [lumtekvn/lumreels](https://github.com/lumtekvn/lumreels) | 1,033 | 2026-11 | MIT | Text to a tall film in many styles | Agent writes each scene |
+| [kajisho5/ffmpeg-skill](https://github.com/kajisho5/ffmpeg-skill) | 18,930 | 2026-09 | MIT | ffmpeg for agents | Good reference |
+
+- One shot has 1.5 to 4 seconds. A search needs 1 to 4 words for real things, not for ideas.
+- NASA, Wikimedia Commons and the Internet Archive need no key. Pexels and Pixabay need a free key.
+- We do not take films from YouTube. Mixkit and Videvo do not permit robots.
+
+## Launch films as a craft
+
+[eizoki.xyz](https://www.eizoki.xyz) shows 60 launch films, each with a prompt that describes it. We read all 60: [the 60 films, taken apart](eizoki-60-films.md).
+
+- Half of the films have less than 26 seconds. A film has 13 beats of about 1.8 seconds, and 2.6 cuts in 10 seconds.
+- 50 films start with a strong first picture. 41 films end with a logo or a request to act.
+- The most frequent techniques: a slow push of the camera (54 films), typed text (50), a hard cut (48), a slow drift (48), a cursor that clicks (42), and one form that changes into another (38).
+- A startup launch film has one founder, one clear sentence about the product, a real demo, and one request at the end.
+- A story has one person or thing, one wish, one obstacle, a change, and a last picture that answers the first one.
+
+## Before you install a skill
+
+- Look at the owner, the age and the code. A new repository with the name of a famous project can be a trap.
+- The number of stars is not a proof of quality.
+- Search the scripts for uploads and for keys. A skill runs on your computer with your rights.
+- Read the licence. "Noncommercial" and AGPL have conditions that can be a problem for a company.
+
+## Sources of the facts in our films
+
+| Film | Sources |
+|---|---|
+| Voyager 1 (`one-light-day`) | NASA: [Voyager 1](https://science.nasa.gov/mission/voyager/voyager-1/), [Golden Record](https://science.nasa.gov/mission/voyager/golden-record-contents/), [questions and answers](https://science.nasa.gov/mission/voyager/frequently-asked-questions/), [Pale Blue Dot](https://science.nasa.gov/mission/voyager/voyager-1s-pale-blue-dot/), [45 years](https://www.nasa.gov/history/45-years-ago-voyager-1-begins-its-epic-journey-to-the-outer-planets-and-beyond/). One light-day: [Smithsonian](https://www.smithsonianmag.com/blogs/air-space-museum/2026/11/18/nasas-voyager-1-has-reached-1-lightday-from-earth-it-is-the-first-humanmade-object-in-space-to-reach-that-distance/), [EarthSky](https://earthsky.org/space/voyager-1-1-light-day-from-earth-november-17-18-2026/) |
+| Hubble (`hubble`) | NASA: [the mirror flaw](https://science.nasa.gov/mission/hubble/observatory/design/optics/hubbles-mirror-flaw/), [the first servicing mission](https://www.nasa.gov/history/30-years-ago-sts-61-the-first-hubble-servicing-mission/) and [its instruments](https://science.nasa.gov/mission/hubble/observatory/missions-to-hubble/servicing-mission-1), [the failure report of 1990](https://ntrs.nasa.gov/api/citations/19910003124/downloads/19910003124.pdf) |
+| Carbon dioxide (`keeling`) | NOAA Global Monitoring Laboratory: [trends](https://gml.noaa.gov/ccgg/trends/), with the yearly data of Mauna Loa |
+| Satellite navigation (`gps`) | [GPS.gov](https://archive.gps.gov/systems/gps/space/), [NIST](https://www.nist.gov/how-do-you-measure-it/how-do-you-measure-your-location-using-gps), [Ohio State University](https://www.astronomy.ohio-state.edu/pogge.1/Ast162/Unit5/gps), [Penn State](https://www.e-education.psu.edu/geog862/node/1714) |
+| The blue sky (`reel1`) | [NASA Space Place](https://spaceplace.nasa.gov/blue-sky/en/), [Met Office](https://weather.metoffice.gov.uk/learn-about/weather/optical-effects/why-is-the-sky-blue) |

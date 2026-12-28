@@ -1,0 +1,12 @@
+{
+ "name": "Why the sky is blue", "look": "vivid", "size": "9:16", "voice": "bright", "accent": "#1E90FF",
+ "scenes": [
+  {"clip": "search: commons:176689895", "say": "The air has *no* colour", "vo": "The air above you has no colour. <0.3> So why is the sky blue?"},
+  {"picture": "search: commons:147317159", "vo": "Sunlight looks white. <0.2> But it is all colours at the same time. A rainbow only pulls them apart."},
+  {"cards": ["draw: a small blue ball that bounces fast|Blue: short waves", "draw: a big red ball that rolls slowly|Red: long waves"], "vo": "^Blue light has short waves. ^Red light has long ones."},
+  {"clip": "search: clouds time lapse", "vo": "Air scatters short waves much more. So blue comes at you from everywhere."},
+  {"clip": "search: sunset sea", "vo": "At sunset, light crosses far more air. The blue is gone before it reaches you. <0.3> What is left is red."},
+  {"say": "Blue sky.\nRed sunset.\n*Same light.*", "vo": "Blue sky, red sunset. Same light."},
+  {"logo": "One question a day"}
+ ]
+}

@@ -1,0 +1,385 @@
+{
+ "name": "Acme",
+ "url": "acme.dev",
+ "accent": [
+  "#5B4BFF",
+  "#FF5BB0"
+ ],
+ "look": "studio",
+ "icon": "rocket",
+ "music": "bright",
+ "scenes": [
+  {
+   "say": "Deploys in *12 seconds*."
+  },
+  {
+   "say": "The camera follows the *words*, one after the other",
+   "style": "follow"
+  },
+  {
+   "say": "Set to the *left*, with a small line below",
+   "sub": "This is the small line",
+   "style": "left"
+  },
+  {
+   "say": "Solid",
+   "style": "solid"
+  },
+  {
+   "say": "*Giant*.",
+   "style": "giant"
+  },
+  {
+   "say": "Rows of words",
+   "style": "rows"
+  },
+  {
+   "say": "Particles",
+   "style": "particles"
+  },
+  {
+   "beat": [
+    "Plan.",
+    "Build.",
+    "Ship."
+   ]
+  },
+  {
+   "count": "99.9%",
+   "label": "a number that counts up"
+  },
+  {
+   "roll": [
+    "launches",
+    "stories",
+    "reels",
+    "tutorials",
+    "teasers"
+   ],
+   "say": "Made for"
+  },
+  {
+   "chapter": "A chapter",
+   "sub": "It opens a new part of the film"
+  },
+  {
+   "screen": "home",
+   "click": "README"
+  },
+  {
+   "screen": "page",
+   "zoom": "The skills",
+   "say": "Zoom to the *words* you name"
+  },
+  {
+   "screen": "home",
+   "style": "laptop",
+   "with": "phone"
+  },
+  {
+   "screen": "phone",
+   "style": "spin"
+  },
+  {
+   "screen": "page",
+   "style": "glide"
+  },
+  {
+   "prompt": "Find the late invoices",
+   "button": "Ask",
+   "then": [
+    "Reads the ledger",
+    "Finds three",
+    "Writes the mail"
+   ]
+  },
+  {
+   "chat": [
+    "Is it live?",
+    "> Yes, since 9:40.",
+    "Wow."
+   ]
+  },
+  {
+   "code": [
+    "$ npm i acme",
+    "✓ installed",
+    "$ acme start",
+    "✓ ready on port 3000"
+   ],
+   "title": "terminal"
+  },
+  {
+   "cards": [
+    "zap:Fast",
+    "shield-check:Safe",
+    "plug:Open"
+   ],
+   "style": "row"
+  },
+  {
+   "cards": [
+    "calendar:Plan",
+    "users:Share",
+    "bell:Remind",
+    "chart-line:Measure"
+   ],
+   "style": "carousel"
+  },
+  {
+   "cards": [
+    "lock:Private",
+    "globe:Everywhere",
+    "rocket:Quick",
+    "heart:Kind",
+    "leaf:Light",
+    "star:Loved"
+   ],
+   "style": "grid"
+  },
+  {
+   "cards": [
+    {
+     "title": "Inbox",
+     "text": "All in one place",
+     "icon": "inbox"
+    },
+    {
+     "title": "Search",
+     "text": "Finds it",
+     "icon": "search"
+    },
+    {
+     "title": "Notes",
+     "text": "Next to the mail",
+     "icon": "notebook-pen"
+    },
+    {
+     "title": "Team",
+     "text": "Who does what",
+     "icon": "users"
+    }
+   ],
+   "style": "bento"
+  },
+  {
+   "cards": [
+    {
+     "img": "pictures/print-08.jpg",
+     "title": "Tall pictures"
+    },
+    {
+     "img": "pictures/crayon-06.jpg",
+     "title": "make"
+    },
+    {
+     "img": "pictures/plans-05.jpg",
+     "title": "tall cards"
+    }
+   ],
+   "style": "row"
+  },
+  {
+   "feature": "zap:Instant start",
+   "text": "One thing, shown large, with one line of text."
+  },
+  {
+   "list": [
+    "The tests pass",
+    "The numbers are true",
+    "The text fits"
+   ],
+   "say": "It *checks*"
+  },
+  {
+   "flow": [
+    "file-text:Write",
+    "eye:Review",
+    "rocket:Ship"
+   ]
+  },
+  {
+   "layers": [
+    "App",
+    "API",
+    "Data"
+   ]
+  },
+  {
+   "hub": [
+    "brand:github",
+    "brand:figma",
+    "Webhooks",
+    "mail:Mail"
+   ]
+  },
+  {
+   "chart": [
+    2,
+    4,
+    9,
+    17
+   ],
+   "x": [
+    "Q1",
+    "Q2",
+    "Q3",
+    "Q4"
+   ],
+   "mark": 3,
+   "say": "Bars, with *one* marked"
+  },
+  {
+   "chart": [
+    316,
+    326,
+    339,
+    354,
+    370,
+    390,
+    414,
+    427
+   ],
+   "type": "line",
+   "x": [
+    1959,
+    2025
+   ],
+   "axis": 300,
+   "value": "427 ppm",
+   "say": "A line, with its scale"
+  },
+  {
+   "versus": [
+    [
+     "Before",
+     "Two weeks"
+    ],
+    [
+     "Now",
+     "One *day*"
+    ]
+   ]
+  },
+  {
+   "versus": [
+    [
+     "Plan A",
+     "Ten people"
+    ],
+    [
+     "Plan B",
+     "One *script*"
+    ]
+   ],
+   "style": "both"
+  },
+  {
+   "switch": "Autopilot",
+   "say": "It *runs itself*."
+  },
+  {
+   "quote": "I write one line. I get one scene.",
+   "by": "A name",
+   "role": "Their role"
+  },
+  {
+   "globe": [
+    "Berlin",
+    "Mumbai",
+    "Nairobi",
+    "Tokyo"
+   ],
+   "say": "Any city by *name*"
+  },
+  {
+   "wall": [
+    "home",
+    "pictures/print-08.jpg",
+    "Words",
+    "pictures/crayon-06.jpg",
+    "page",
+    "pictures/2-5d-14.jpg",
+    "Pictures",
+    "pictures/plans-05.jpg",
+    "pictures/2-5d-09.jpg"
+   ],
+   "style": "tilt"
+  },
+  {
+   "wall": [
+    "home",
+    "pictures/print-08.jpg",
+    "Words",
+    "pictures/crayon-06.jpg",
+    "page",
+    "pictures/2-5d-14.jpg",
+    "Pictures",
+    "pictures/plans-05.jpg",
+    "pictures/2-5d-09.jpg"
+   ],
+   "style": "tunnel"
+  },
+  {
+   "desk": [
+    "Slack: Is this still on?",
+    "Mail: Re: Re: contract",
+    "Calendar: Moved again",
+    "Sheet: 14 comments"
+   ],
+   "say": "It *never stops*."
+  },
+  {
+   "desk": [
+    "Call the bank",
+    "Send the file!",
+    "Ask Ana",
+    "Pay rent"
+   ],
+   "say": "Then one *sweep*.",
+   "style": "notes"
+  },
+  {
+   "picture": "pictures/lamp.jpg",
+   "move": "draw"
+  },
+  {
+   "picture": "pictures/moon.jpg",
+   "move": "orbit",
+   "air": "snow"
+  },
+  {
+   "picture": [
+    "pictures/2-5d-01.jpg|Photo",
+    "pictures/2-5d-14.jpg|prints",
+    "pictures/2-5d-09.jpg|with names"
+   ]
+  },
+  {
+   "clip": "../one-light-day/film-plain.mp4",
+   "from": 8,
+   "to": 11,
+   "frame": "card",
+   "say": "Real *footage*"
+  },
+  {
+   "split": [
+    {
+     "say": "Two scenes"
+    },
+    {
+     "count": "1",
+     "label": "frame"
+    }
+   ]
+  },
+  {
+   "recap": true,
+   "say": "All of it, *again*."
+  },
+  {
+   "logo": "The last line of the film.",
+   "cta": "Start free"
+  }
+ ]
+}

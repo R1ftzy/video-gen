@@ -1,0 +1,25 @@
+{
+ "name": "Hubble",
+ "accent": "#4F5BE8",
+ "look": "story",
+ "voice": "deep",
+ "scenes": [
+  {"picture": "search: Hubble telescope above Earth", "vo": "A flaw thinner than a hair nearly ruined it."},
+  {"picture": "search: Hubble primary mirror", "name": "The mirror", "role": "2.4 metres across", "vo": "For years, people had waited for this mirror. Nearly eight feet of glass, built to see the universe without the blur of air."},
+  {"picture": "search: STS-31 launch Discovery", "name": "24 April 1990", "role": "Florida", "vo": "In April nineteen ninety, the shuttle Discovery carried it into the sky."},
+  {"picture": "search: STS-31 Hubble deployment", "name": "25 April 1990", "role": "Earth orbit", "vo": "The next day, the crew let it go. Down on the ground, scientists waited for the first light."},
+  {"picture": "search: Hubble spherical aberration star", "name": "The flaw", "role": "Left blurred, right sharp", "vo": "When the pictures came, the stars were not sharp. They wore soft, spreading halos. No amount of focusing helped."},
+  {"say": "The mirror was the *wrong shape*.", "vo": "The mirror was the wrong shape. Two months after launch, NASA had to tell the world."},
+  {"count": "1.3 mm", "label": "spacing error in the device that tested the mirror", "vo": "The cause was tiny. A testing device had one lens out of place, by one point three millimetres. So the mirror was polished perfectly, to the wrong curve."},
+  {"say": "You cannot swap a mirror\nin *orbit*.", "vo": "Nobody could bring a new mirror up there. So engineers asked another question. What if Hubble wore glasses?"},
+  {"picture": "search: nasa:s93-33102", "name": "May 1993", "role": "Rehearsal for the repair", "vo": "They built small mirrors, to bend the light back into place. <0.3> And the crew rehearsed the repair under water."},
+  {"picture": "search: STS-61 liftoff", "name": "2 December 1993", "role": "Florida", "vo": "Three years later, seven astronauts rose into the night, aboard the shuttle Endeavour."},
+  {"picture": "search: STS-61 Hubble capture", "name": "STS-61", "role": "Earth orbit", "vo": "On the third day, they caught Hubble with a robot arm. Their commander radioed home: Endeavour has a firm handshake with Mr. Hubble's telescope."},
+  {"picture": "search: STS-61 astronaut spacewalk", "name": "December 1993", "role": "Five spacewalks", "vo": "Then, in pairs, they stepped outside. Five days in a row. One instrument came out, so the glasses could go in."},
+  {"count": "35", "label": "hours of spacewalks, December 1993", "vo": "Thirty five hours of careful work, in heavy gloves, with no second telescope if something broke."},
+  {"say": "Then they let it go,\nand *waited* again.", "vo": "Then they let it go again. And everyone waited. <0.8>"},
+  {"picture": "search: commons:145525844", "move": "still", "name": "13 January 1994", "role": "Galaxy M100", "vo": "In January, NASA showed the answer. On one side, a smudge. On the other, a galaxy, with its stars. <0.5> Hubble could see."},
+  {"picture": "search: Hubble Space Telescope STS-61 release", "vo": "A flaw thinner than a hair nearly ruined it. People went up and put it right."},
+  {"logo": "The telescope we went back for"}
+ ]
+}

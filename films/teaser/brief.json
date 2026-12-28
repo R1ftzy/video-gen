@@ -1,0 +1,75 @@
+{
+ "name": "Launch Film",
+ "accent": [
+  "#7C5CFF",
+  "#FF5BB0"
+ ],
+ "look": "night",
+ "icon": "clapperboard",
+ "music": "drive",
+ "scenes": [
+  {
+   "say": "One *line* in.",
+   "style": "giant"
+  },
+  {
+   "code": [
+    "$ launch.py https://your-site.com"
+   ],
+   "title": "terminal"
+  },
+  {
+   "beat": [
+    "It draws.",
+    "It speaks.",
+    "It scores."
+   ]
+  },
+  {
+   "clip": "../small-lights/film-plain.mp4",
+   "from": 71.4,
+   "to": 73.6
+  },
+  {
+   "clip": "../one-light-day/film-plain.mp4",
+   "from": 8,
+   "to": 10
+  },
+  {
+   "clip": "../film-skills/film.mp4",
+   "from": 43,
+   "to": 45.2
+  },
+  {
+   "beat": [
+    "Launches.",
+    "Stories.",
+    "Reels."
+   ]
+  },
+  {
+   "wall": [
+    "pictures/lights.jpg",
+    "pictures/posters.jpg",
+    "pictures/saturn.jpg",
+    "pictures/launch.jpg",
+    "pictures/themes.jpg",
+    "pictures/co2.jpg",
+    "pictures/moon.jpg",
+    "pictures/count.jpg",
+    "pictures/gps.jpg",
+    "pictures/hubble.jpg",
+    "pictures/howto.jpg",
+    "pictures/letters.jpg"
+   ],
+   "style": "tunnel"
+  },
+  {
+   "say": "One *film* out.",
+   "style": "giant"
+  },
+  {
+   "logo": "From one line to a finished film."
+  }
+ ]
+}
