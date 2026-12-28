@@ -29,7 +29,7 @@ SETS = {"sea": dict(ground="sea", sky="day", seen=True, power=.30, key=0, grade=
         "city": dict(ground="street", sky="city", seen=True, power=.10, key=.12, neon=True, grade="teal", lens=40, eye=.5, line=.62, go=(.25, .35), focus=6, stop=2.8, sun=300),
         "desk": dict(ground="table", sky="loft", seen=True, power=.16, key=.5, beams="window", grade="warm", lens=40, eye=.25, dist=1.75, line=.36, go=(.07, .1), focus=1.75, stop=2.0, sun=120, air="dust",
                      things=[("book_encyclopedia_set_01", -.70, .16, .35, 1), ("potted_plant_04", .74, .22, 0, 1.2), ("desk_lamp_arm_01", -.56, .66, 2.4, 1), ("ceramic_vase_03", .54, .66, 0, 1)]),
-        "gallery": dict(ground="room", sky="room", power=.42, key=.9, beams="window", haze=.12, grade="film", lens=48, eye=1.5, line=.60, go=(.2, .3), air="dust", dist=5.6,
+        "gallery": dict(ground="room", sky="room", power=.42, key=.9, beams="window", grade="film", lens=48, eye=1.5, line=.60, go=(.2, .3), air="dust", dist=5.6,
                         things=[("potted_plant_01", 3.0, 3.6, 0, 2.4), ("modern_arm_chair_01", -3.0, 3.1, .7, 1)]),
         "stage": dict(ground="stage", key=.7, beams="top", haze=1, grade="film", lens=40, eye=.9, line=.62, go=(.2, .5), air="dust", halo=4)}
 OWN = "haze air grade key power blur".split()                               # what a film may change in every place
@@ -169,7 +169,7 @@ def hills(name, m, x0, x1, y0, y1, n, height):
 def ground_sea(J, A, brand):
     """real waves: Blender's model of an ocean, with small ripples on them"""
     m = plain((.003, .014, .020), .06, IOR=1.33); N = Nodes(m); b = m.node_tree.nodes["Principled BSDF"].inputs; r = N("TexNoise", noise_dimensions="4D", Vector=N("Mapping", i0=N("TexCoord", 3), Scale=(.8, 1.3, 1.0)), Scale=2.6, Detail=5.0, Roughness=.55); N.put(b["Normal"], N("Bump", Strength=.16, Distance=.12, Height=r)); last = LONG * J["fps"]; moving((r.node.inputs["W"], "default_value"), 0.0, .3 * LONG, last)
-    o = add(bpy.data.meshes.new("ground"), "ground", m, (-190, -14, 0)); q = o.modifiers.new("sea", "OCEAN"); q.geometry_mode = "GENERATE"; q.spatial_size = 64; q.resolution = q.viewport_resolution = 15; q.repeat_x = 6; q.repeat_y = 8; q.wave_scale = A.get("waves", .55); q.wave_scale_min = .01; q.choppiness = 1.15; q.wind_velocity = 6.5; q.wave_alignment = .25; q.damping = .4; q.random_seed = 4; moving((q, "time"), 0.0, .8 * LONG, last)
+    o = add(bpy.data.meshes.new("ground"), "ground", m, (-190, -14, 0)); q = o.modifiers.new("sea", "OCEAN"); q.geometry_mode = "GENERATE"; q.spatial_size = 64; q.resolution = q.viewport_resolution = 12; q.repeat_x = 6; q.repeat_y = 8; q.wave_scale = A.get("waves", .55); q.wave_scale_min = .01; q.choppiness = 1.15; q.wind_velocity = 6.5; q.wave_alignment = .25; q.damping = .4; q.random_seed = 4; moving((q, "time"), 0.0, .8 * LONG, last)
     if A.get("mist"): mist(m, A["mist"], A["far"])
     sheet("ground", m, [(-3000, 480, -.1), (3000, 480, -.1), (3000, 3500, -.1), (-3000, 3500, -.1)])
 

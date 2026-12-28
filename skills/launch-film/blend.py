@@ -78,6 +78,7 @@ def place(J):
     cam.dof.use_dof = "focus" in A or bool(move); cam.dof.aperture_fstop = A.get("stop", 2.8); cam.dof.focus_distance = dist if move else A.get("focus", 8); cam.clip_end = 4000
     world = bpy.data.worlds.new("world"); s.world = world; b = world.node_tree.nodes["Background"]; b.inputs[0].default_value = (.02, .022, .028, 1); b.inputs[1].default_value = A.get("fill", .3)
     A["far"] = A.get("sky") and real.sky(world, A["sky"], A["power"], bool(A.get("seen")), math.radians(A.get("sun", 112)), (.02, .02, .02)) or (.5, .5, .5); real.put(A.get("things", ())); A.get("ground") and getattr(real, "ground_" + A["ground"])(J, A, brand)
+    if not A.get("ground"): c.samples, c.use_denoising = min(c.samples, 8), False      # only a photo and what floats in the air: nothing here is noisy
     if A.get("key"): real.lamps(A, dist, brand, lin(Q["a2"] or Q["a"])[:3])
     if A["haze"]: real.haze(A["haze"], A.get("room", (150, 150, 60)))
     if A["air"] not in (None, "none"): real.specks(A["air"], J["fps"], (half * dist * 1.3, -dist * .4, dist * .6, dist * .55), [brand, lin(Q["a2"] or Q["a"])[:3], (1, 1, 1)], dist)
