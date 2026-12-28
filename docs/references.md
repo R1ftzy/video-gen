@@ -1,17 +1,20 @@
 # References
 
 We compared these projects on 28 December 2026. The numbers of stars come from the GitHub API on that date.
-We read the code or the documents of about 50 of them. We ran none of them, so a verdict is about the design, not about the quality of a film.
+We read the code or the documents of about 50 of them. We ran two of them (see [What we measured](#what-we-measured)). For the others, a verdict is about the design, not about the quality of a film.
 
 1. [What we found](#what-we-found)
-2. [Video editors and engines](#video-editors-and-engines)
-3. [Skills for launch films and motion graphics](#skills-for-launch-films-and-motion-graphics)
-4. [Skills for stories and explainers](#skills-for-stories-and-explainers)
-5. [Clips from long recordings](#clips-from-long-recordings)
-6. [B-roll](#b-roll)
-7. [Launch films as a craft](#launch-films-as-a-craft)
-8. [Before you install a skill](#before-you-install-a-skill)
-9. [Sources of the facts in our films](#sources-of-the-facts-in-our-films)
+2. [What we measured](#what-we-measured)
+3. [Picture and movement models](#picture-and-movement-models)
+4. [Video editors and engines](#video-editors-and-engines)
+5. [Skills for launch films and motion graphics](#skills-for-launch-films-and-motion-graphics)
+6. [Skills for stories and explainers](#skills-for-stories-and-explainers)
+7. [Clips from long recordings](#clips-from-long-recordings)
+8. [B-roll](#b-roll)
+9. [Launch films as a craft](#launch-films-as-a-craft)
+10. [3D projects](#3d-projects)
+11. [Before you install a skill](#before-you-install-a-skill)
+12. [Sources of the facts in our films](#sources-of-the-facts-in-our-films)
 
 ## What we found
 
@@ -20,6 +23,33 @@ We read the code or the documents of about 50 of them. We ran none of them, so a
 - We found no project that makes a film of 90 seconds from a short brief, with a voice, on your own computer. For this reason we made one: one fixed engine, and one line for each scene.
 - One agent is sufficient for one film. A fixed engine does the same work as many agents, with no tokens.
 
+## What we measured
+
+All our own numbers come from one computer without a graphics card (64 threads), on 28 December 2026.
+
+| Who | Film | Time | Tokens | What we saw |
+|---|---|---|---|---|
+| [viral-hook-launch](https://github.com/atharvamhaske/viral-hook-launch), run by us | 7 s, 30 scenes, 60 fps, no sound | 13 s to read the site, 22 s to render | none for a first film | A very good opening: the logo stands still and flat scenes cut around it. The first words are placeholders |
+| [launch-video-skill](https://github.com/SiddDevZ/launch-video-skill), run by us | its own demo: 7 s, 23 shots, with ticks | 4 s to check, 8 s to render | for each new film the agent writes about 60 lines of settings, 5 to 8 drawings and 3 to 6 scenes | The same form, with very clean pictures |
+| ours, scene `pin` (format `hook`) | 11.7 s, 25 scenes, 60 fps, music and sounds | 14 s to render | one line of the brief | We had no such scene. Because of these two projects we made one, with our own code |
+| [givemotion](https://github.com/givemotion/givemotion), [its own numbers](https://github.com/givemotion/givemotion/blob/main/docs/experiments/2026-12-styles-showcase.md) | 12 films of 12 s | 10 to 45 minutes for each | 111,000 to 157,000 in and 35,000 to 65,000 out for each | The agent writes each film as code |
+| ours, a new Claude session that knew only the skill | 94 s with a voice | | 71,000 in total | |
+
+A [public test](https://github.com/zhuyansen/agent-skills-hub/blob/main/ops/video-runs/RESULTS.md) gave one brief (15 seconds, five exact lines) to eleven skills, and to one agent with no skill. An agent needed from 2 minutes (explainroo) to 23.5 minutes (hyperframes). We made a film from the same brief with our script: the two drawn pictures took 267 seconds and the film took 68 seconds. That test found two faults in our work, a marked word that was hard to read on a picture and a row of cards with two kinds of drawings. Both are repaired.
+
+## Picture and movement models
+
+| Model | Made | Licence | What we did | Verdict |
+|---|---|---|---|---|
+| [MOSS-Image](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT) with a [4-step LoRA](https://huggingface.co/lvladikov/MOSS-SFT-Distill-4step-LoRA) | 2026-10, 2026-11 | Apache-2.0 | Drew 8 scenes in 8 styles, 69 to 198 s for each | **In use** for all drawings |
+| [Ming-Image 0.2](https://huggingface.co/inclusionAI/Ming-Image-0.2-Design) | 2026-11 | MIT | Drew 4 of the same scenes, 241 to 584 s for each. It is the best open model on [Artificial Analysis](https://artificialanalysis.ai/image/leaderboard/text-to-image/open-weights) | Equally good, 2 to 8 times slower. Not used |
+| [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) | 2026-01 | Apache-2.0 | Our first model. The same 8 scenes | Flat and empty beside the two above. Replaced |
+| FLUX 3 Klein, Qwen-Image 2.1, Fibo 2.0, H3-Image | 2026 | with conditions, or not for commercial use | One scene with FLUX 3 Klein | Not used, because of the licences |
+| [Wan2.2 TI2V 5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B) with [FastWan](https://huggingface.co/FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers) | 2025-07 | Apache-2.0 | Moved 18 drawings. Walking, running, waving, breathing and blinking hold together. A leap does not | **In use** for `live` |
+| [LingBot-Video 1.3B](https://huggingface.co/robbyant/lingbot-video-dense-1.3b) | 2026-07 | Apache-2.0 | Read | The program that we use can start it only from words, not from a drawing |
+| [MiniMax H3](https://huggingface.co/MiniMaxAI/MiniMax-H3) | 2026-07 | its own | Read | The best open model for movement. The licence does not permit its use, or the showing of its results, in the EU, the UK, South Korea and the USA |
+| [LTX-2.5](https://huggingface.co/Lightricks/LTX-2.5) | 2026-07 | its own | Read | At least 19 GB for one of its files: too large for a card with 12 GB |
+
 ## Video editors and engines
 
 | Repository | Stars | Created | Licence | What it is | Verdict |
@@ -27,7 +57,7 @@ We read the code or the documents of about 50 of them. We ran none of them, so a
 | [heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) | 114,919 | 2026-03 | Apache-2.0 | Page to film engine. Most new skills use it | Good engine. It does not write the film |
 | [nexu-io/openmotion](https://github.com/nexu-io/openmotion) | 21,166 | 2026-05 | Apache-2.0 | Turns a reference film into motion graphics that you can edit | Needs a reference film |
 | [palmier-io/palmier-pro](https://github.com/palmier-io/palmier-pro) | 14,894 | 2026-04 | GPL-3.0 | Video editor for macOS | macOS and GPL |
-| [openfilm/openfilm](https://github.com/openfilm/openfilm) | 11,428 | 2026-10 | MIT | Makes a video agent of a coding agent, with editors | Large system, not tested |
+| [openfilm/openfilm](https://github.com/openfilm/openfilm) | 11,428 | 2026-10 | MIT | Makes a video agent of a coding agent, with editors | Large system with editors. Not run |
 | [nexu-io/html-video](https://github.com/nexu-io/html-video) | 5,078 | 2026-05 | Apache-2.0 | Page to film | Same idea as our engine |
 | [0xsline/OpenChatCut](https://github.com/0xsline/OpenChatCut) | 3,840 | 2026-07 | AGPL-3.0 | Editor that you speak to | AGPL |
 | [Forward-Future/scarlet](https://github.com/Forward-Future/scarlet) | 2,213 | 2026-11 | MIT | Editor for macOS and Windows | A window to work in |
@@ -35,9 +65,9 @@ We read the code or the documents of about 50 of them. We ran none of them, so a
 | [Hao0321/Editkin](https://github.com/Hao0321/Editkin) | 1,491 | 2026-09 | GPL-3.0 | Local editor with commands for an agent | GPL |
 | [MartinDelophy/ai-video-editor](https://github.com/MartinDelophy/ai-video-editor) | 1,093 | 2026-07 | MIT | Editor in the browser | A window to work in |
 | [ronak-create/FableCut](https://github.com/ronak-create/FableCut) | 875 | 2026-07 | MIT | Timeline that an agent changes | A window to work in |
-| [Orkas-AI/Orkas-VideoStudio](https://github.com/Orkas-AI/Orkas-VideoStudio) | 843 | 2026-06 | MIT | Edits footage, adds graphics, voice and captions | Agent writes each film, not tested |
-| [givemotion/givemotion](https://github.com/givemotion/givemotion) | 624 | 2026-10 | MIT | Engine for agents, motion graphics to MP4 | Agent writes each film, not tested |
-| [0xS4N4TG/kinetograph](https://github.com/0xS4N4TG/kinetograph) | 594 | 2026-10 | Apache-2.0 | Engine for agents, films from code | Agent writes each film, not tested |
+| [Orkas-AI/Orkas-VideoStudio](https://github.com/Orkas-AI/Orkas-VideoStudio) | 843 | 2026-06 | MIT | Edits footage, adds graphics, voice and captions | Agent writes each film. Not run |
+| [givemotion/givemotion](https://github.com/givemotion/givemotion) | 624 | 2026-10 | MIT | Engine for agents, motion graphics to MP4 | Agent writes each film. Not run |
+| [0xS4N4TG/kinetograph](https://github.com/0xS4N4TG/kinetograph) | 594 | 2026-10 | Apache-2.0 | Engine for agents, films from code | Agent writes each film. Not run |
 
 ## Skills for launch films and motion graphics
 
@@ -45,8 +75,8 @@ We read the code or the documents of about 50 of them. We ran none of them, so a
 |---|---|---|---|---|---|
 | [Vincentwei1021/video-shotcraft](https://github.com/Vincentwei1021/video-shotcraft) | 29,398 | 2026-07 | Apache-2.0 | 124 shot cards and a template (Remotion) | Good look. Claude writes each film |
 | [latent-spaces/brag](https://github.com/latent-spaces/brag) | 24,982 | 2026-06 | MIT | A launch film from your project | Good sound. Claude writes the page |
-| [SiddDevZ/launch-video-skill](https://github.com/SiddDevZ/launch-video-skill) | 146 | 2026-12 | MIT | Small brief, then a script deals the scenes | Nearest to our aim. Short films |
-| [atharvamhaske/viral-hook-launch](https://github.com/atharvamhaske/viral-hook-launch) | 335 | 2026-12 | MIT | One fixed film, only the words change | Lowest cost, one look |
+| [SiddDevZ/launch-video-skill](https://github.com/SiddDevZ/launch-video-skill) | 146 | 2026-12 | MIT | Small brief, then a script deals the scenes | **Run by us.** Nearest to our aim. Films of 7 seconds |
+| [atharvamhaske/viral-hook-launch](https://github.com/atharvamhaske/viral-hook-launch) | 335 | 2026-12 | MIT | One fixed film, only the words change | **Run by us.** Lowest cost, one look, 7 seconds |
 | [Mort1d/motion-graphics-skills](https://github.com/Mort1d/motion-graphics-skills) | 105 | 2026-09 | MIT | Own engine and strong checks | Best checks. High cost for each film |
 | [Tejashmakwana/motionmaxxing](https://github.com/Tejashmakwana/motionmaxxing) | 2,459 | 2026-10 | Apache-2.0 | Gates against the machine-made look | Good rules |
 | [talsiach/take-one](https://github.com/talsiach/take-one) | 593 | 2026-10 | MIT | Very careful film process | Says 0.4 to 0.7 million tokens for 30 s |

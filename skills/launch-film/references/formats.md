@@ -44,7 +44,7 @@ A made-up story in drawn pictures, told by a voice. 90 seconds is about 185 spok
 - A picture text says who, what they do, where, which light, and how far away: "very wide view", "close view", "seen from behind".
 - Put each character in `cast` with looks that can be drawn: shape, colours, one thing that they wear. Use the name in each picture, and say how they feel.
 - Say only what is there. "Without a nose" draws a nose, and "a broken lamp" draws a lamp that shines.
-- `live` makes a drawn picture move for real. Use it on 4 to 8 pictures in which somebody acts. Say only what moves. It needs some minutes for each picture, one time.
+- `live` makes a drawn picture move for real. Use it on 4 to 8 pictures in which somebody acts. Say only what moves, and only steady movement: walks, waves, breathes, blinks. It needs some minutes for each picture, one time.
 - `"move": "draw"`: a pencil draws the picture, then the colour runs in. Use it on the first picture and not more than one other. With `live` the figure is drawn, gets its colour and then begins to move: a good way to meet the hero.
 - `<0.5>` in `vo` is a pause of half a second. A pause before the last words makes them count.
 - Do not draw real persons, brands or the characters of others, and do not name a living artist in `style`.

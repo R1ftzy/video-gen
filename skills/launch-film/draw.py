@@ -33,8 +33,8 @@ MODELS = {"moss.gguf": HF + "unsloth/MOSS-Image-SFT-GGUF/resolve/40d3b35cea314e6
           "moss-vae.safetensors": HF + "Comfy-Org/MOSS-Image/resolve/2929efe3cdd506c0a430bcfca70a9a8d805cc095/vae/flux2-vae.safetensors", "cut.onnx": HF + "onnx-community/BiRefNet_lite-ONNX/resolve/de15b22ba131738a16dff04aab8bdf8dc32e3ac1/onnx/model.onnx",
           "depth.onnx": HF + "onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/onnx/model.onnx"}
 STEPS = 1.0, .910, .717, .024, 0.0                                          # how much noise is left after each step: the four that the small LoRA was trained for
-MOVE = {"move.gguf": HF + "QuantStack/Wan2.2-TI2V-5B-GGUF/resolve/main/Wan2.2-TI2V-5B-Q8_0.gguf", "fast/fast.safetensors": HF + "Kijai/WanVideo_comfy/resolve/main/FastWan/Wan2_2_5B_FastWanFullAttn_lora_rank_128_bf16.safetensors",
-        "move-words.gguf": HF + "city96/umt5-xxl-encoder-gguf/resolve/main/umt5-xxl-encoder-Q8_0.gguf", "move-tae.safetensors": "https://github.com/madebyollin/taehv/raw/refs/heads/main/safetensors/taew2_2.safetensors"}
+MOVE = {"move.gguf": HF + "QuantStack/Wan2.2-TI2V-5B-GGUF/resolve/57437632ddd08bdcbd1508c866aa22e126ed51d2/Wan2.2-TI2V-5B-Q8_0.gguf", "fast/fast.safetensors": HF + "Kijai/WanVideo_comfy/resolve/8260d429d19fd7a72304cad059160b95d843913f/FastWan/Wan2_2_5B_FastWanFullAttn_lora_rank_128_bf16.safetensors",
+        "move-words.gguf": HF + "city96/umt5-xxl-encoder-gguf/resolve/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7/umt5-xxl-encoder-Q8_0.gguf", "move-tae.safetensors": "https://github.com/madebyollin/taehv/raw/fa579a9a726b0a55951998d73e309bfdf0abd342/safetensors/taew2_2.safetensors"}
 STYLES = {                                                                  # each one says where the light and the contrast come from; a picture without them looks flat
     "anime": "frame of a hand-painted anime film, cel-shaded figures with clean lines, richly painted detailed background, strong light and shadow, deep blue against warm colours",
     "manga": "black and white manga art, fine ink lines, screentone shading, strong solid blacks, one single picture",
@@ -232,23 +232,23 @@ def told(t, cast):
 def make(d, J):
     """J: {style, cast {name: looks}, seed, size [W, H], items [{id, text, kind, take}], live [{id, words, n}]} -> {id: {file, depth, w, h, live {words: {dir, n, w, h}}}}"""
     from PIL import Image
-    style = STYLES.get(J.get("style") or "storybook", J.get("style")); cast = J.get("cast") or {}; C = d / ".cache/draw"; W, H = J["size"]; shape = "wide" if W > 1.2 * H else "square" if W > .95 * H else "post" if W > .7 * H else "tall"; n = 2 if cores >= 48 and not nvidia() else 1; th = max(2, (cores - 4) // n); R = {}
+    style = STYLES.get(J.get("style") or "storybook", J.get("style")); cast = J.get("cast") or {}; C = d / ".cache/draw"; W, H = J["size"]; shape = "wide" if W > 1.2 * H else "square" if W > .95 * H else "post" if W > .7 * H else "tall"; crew = lambda jobs: min(len(jobs), 2 if cores >= 48 and not nvidia() else 1) or 1; threads = lambda n: max(2, (cores - 4) // n); R = {}
     def plan(q):
         kind = q.get("kind", "full"); w, h = SIZES[shape if kind == "full" else kind]; w, h = (round(v * 1.43 / 16) * 16 for v in (w, h)) if kind == "full" and nvidia() else (w, h); s = J.get("seed", 7) + 101 * (int(q.get("take", 1)) - 1)      # with a card, in the full size of the film
         t = told(q["text"].strip().rstrip("."), cast); p = f"{t}{CLOSED if WOMAN.search(t) else ''}. {style}. { {'pose': GREEN, 'cut': ALONE}.get(kind, FULL)}."; return p, w, h, s, C / f"{key('moss-4', p, w, h, s)}.png"
     P = {q["id"]: plan(q) for q in J["items"]}; todo = list({p[4]: p for p in P.values()}.values())
-    with ThreadPoolExecutor(n) as ex: list(ex.map(lambda k: paint(todo[k::n], th), range(n)))
+    with ThreadPoolExecutor(n := crew(todo)) as ex: list(ex.map(lambda k: paint(todo[k::n], threads(n)), range(n)))
     for q in J["items"]:
         png = P[q["id"]][4]
         if q["kind"] == "cut": R[q["id"]] = {"raw": png.name}; continue
         name = "-".join(re.findall(r"[a-z0-9]+", q["text"].lower())[:6]) + "-" + png.stem[:6]; full = q.get("kind", "full") == "full"
         f = cutout(png, d / f"pictures/{name}.png") if q.get("kind") == "pose" else finish(png, d / f"pictures/{name}.jpg", W if full else 0, H if full else 0); w, h = Image.open(f).size; R[q["id"]] = {"file": f.relative_to(d).as_posix(), "w": w, "h": h, "raw": png.name}
     def move(q):
-        r = R[q["id"]]; t = told(q["words"], cast); f = C / f"live-{key(r['raw'], t, q['n'], W, H, 1)}"; animate(C / r["raw"], f"{t}. {style}", f, q["n"], W, H, th); i, w, h = map(int, (f / "ready").read_text().split()); r.setdefault("live", {})[q["words"]] = {"dir": f.relative_to(d).as_posix(), "n": i, "w": w, "h": h}
+        r = R[q["id"]]; t = told(q["words"], cast); f = C / f"live-{key(r['raw'], t, q['n'], W, H, 1)}"; animate(C / r["raw"], f"{t}. {style}", f, q["n"], W, H, threads(crew(L))); i, w, h = map(int, (f / "ready").read_text().split()); r.setdefault("live", {})[q["words"]] = {"dir": f.relative_to(d).as_posix(), "n": i, "w": w, "h": h}
     L = J.get("live") or []
     if L and not all((HOME / "models" / x).exists() for x in MOVE): print("LOOK  this computer has no model for live pictures, so they stay still. Run once: draw.py --setup --move (12 GB)")
     else:
-        with ThreadPoolExecutor(n) as ex: list(ex.map(move, L))
+        with ThreadPoolExecutor(crew(L)) as ex: list(ex.map(move, L))
     return R
 
 

@@ -132,7 +132,7 @@ The computer draws them itself, with no account. One time for each computer: `$S
   `draw`: a pencil draws the lines of the picture, then the colour runs in. Good for the first picture of a story.
 - `behind`: one or two giant words between the figure and the background.
 - `air`: `snow` `rain` `dust` `embers` `fireflies` `leaves` `petals` `bubbles` `stars` `fog` `oldfilm` `none`. It also has a sound.
-- `live`: words that say what moves. The figure then moves for real. Some minutes for each picture.
+- `live`: words that say what moves. The figure then moves for real. Some minutes for each picture. Name steady movement: walks, runs, waves, breathes, blinks, hair in the wind. A leap, a fight, or a thing that leaves the picture falls apart.
 - `spot`: `[x, y, "label"]`: the camera goes to this point and a pen draws a ring around it.
 - `say` and `place`: `center`, `name` and `role`: words on the picture. `take: 2`: draw it again in another way.
 - `cards`, `wall` and `feature` take `"img": "draw: words"` or `"search: words"` too. In `cards`, `"draw: a red fox|Fast"` is a card with a picture and a title.

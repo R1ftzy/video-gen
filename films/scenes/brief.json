@@ -8,6 +8,10 @@
  "look": "studio",
  "icon": "rocket",
  "music": "bright",
+ "style": "storybook",
+ "cast": {
+  "Pip": "a small white creature with a big perfectly round smooth head on a small round body, two big amber eyes, pink cheeks, a small smiling mouth, short soft arms and small round feet like a plush toy, a red knitted scarf with one long end"
+ },
  "scenes": [
   {
    "say": "Deploys in *12 seconds*."
@@ -20,6 +24,9 @@
    "say": "Set to the *left*, with a small line below",
    "sub": "This is the small line",
    "style": "left"
+  },
+  {
+   "say": "Meet your {engineer|writer|designer}"
   },
   {
    "say": "Solid",
@@ -36,6 +43,11 @@
   {
    "say": "Particles",
    "style": "particles"
+  },
+  {
+   "mask": "WINDOWS",
+   "say": "The letters are *windows*",
+   "text": "Small lines run in the letters. The camera comes out of one of them. Write your own text here, or name a picture. Without it, the words of the film run in the letters."
   },
   {
    "beat": [
@@ -57,6 +69,11 @@
     "teasers"
    ],
    "say": "Made for"
+  },
+  {
+   "doc": "The committee met in the spring. After a long debate the members agreed that ==every public record must be readable by a machine== and that the text of each law must be free to copy. The rule applies from the first day of the next year.",
+   "title": "Minutes of the open data group",
+   "from": "Example page 4 of 12"
   },
   {
    "chapter": "A chapter",
@@ -108,6 +125,34 @@
     "✓ ready on port 3000"
    ],
    "title": "terminal"
+  },
+  {
+   "form": [
+    "Work email: ana@acme.dev",
+    "Plan: {Free|*Team*|Pro}",
+    "Weekly report: on"
+   ],
+   "button": "Create workspace"
+  },
+  {
+   "keys": [
+    "cmd",
+    "K"
+   ],
+   "say": "Everything, two keys away"
+  },
+  {
+   "pin": [
+    "waves:Swell",
+    "wind:Wind",
+    "umbrella:Rain",
+    "map-pin:2,400 beaches",
+    "sunrise:Every morning",
+    "bell:Warnings",
+    "ship:Tides",
+    "thermometer:Water"
+   ],
+   "say": "The logo *stands still*"
   },
   {
    "cards": [
@@ -165,6 +210,26 @@
   {
    "cards": [
     {
+     "title": "Passed",
+     "icon": "circle-check",
+     "accent": "#17A34A"
+    },
+    {
+     "title": "Waits",
+     "icon": "clock",
+     "accent": "#F59E0B"
+    },
+    {
+     "title": "Failed",
+     "icon": "circle-x",
+     "accent": "#DC2626"
+    }
+   ],
+   "style": "row"
+  },
+  {
+   "cards": [
+    {
      "img": "pictures/print-08.jpg",
      "title": "Tall pictures"
     },
@@ -214,6 +279,29 @@
    ]
   },
   {
+   "logos": [
+    "brand:github:GitHub",
+    "brand:figma:Figma",
+    "brand:notion:Notion",
+    "brand:linear:Linear",
+    "brand:discord:Discord",
+    "brand:stripe:Stripe",
+    "brand:vercel:Vercel",
+    "brand:python:Python"
+   ],
+   "say": "Works with what you have"
+  },
+  {
+   "timeline": [
+    "1990: Launched into orbit",
+    "1993: First repair",
+    "1995: The Pillars of Creation",
+    "2004: Ultra Deep Field",
+    "2009: Last service mission"
+   ],
+   "say": "Five dates that matter"
+  },
+  {
    "chart": [
     2,
     4,
@@ -250,6 +338,65 @@
    "say": "A line, with its scale"
   },
   {
+   "chart": [
+    412,
+    388,
+    301,
+    254,
+    120
+   ],
+   "x": [
+    "Bengaluru",
+    "Hyderabad",
+    "Pune",
+    "Chennai",
+    "Kochi"
+   ],
+   "type": "rows",
+   "say": "Rows, for *names*"
+  },
+  {
+   "chart": [
+    58,
+    27,
+    15
+   ],
+   "x": [
+    "Editing",
+    "Search",
+    "Export"
+   ],
+   "type": "donut",
+   "say": "Parts of a *whole*"
+  },
+  {
+   "chart": [
+    73
+   ],
+   "type": "dots",
+   "say": "73 of 100"
+  },
+  {
+   "race": {
+    "By hand": 240,
+    "Acme": 4
+   },
+   "unit": "min",
+   "say": "The same work, on one *clock*"
+  },
+  {
+   "bill": {
+    "Video editor": 35,
+    "Stock music": 17,
+    "Voice tool": 22,
+    "Clip maker": 29
+   },
+   "unit": "$",
+   "per": "a month",
+   "now": "$0",
+   "say": "Prices that add up"
+  },
+  {
    "versus": [
     [
      "Before",
@@ -279,9 +426,65 @@
    "say": "It *runs itself*."
   },
   {
+   "table": [
+    [
+     "",
+     "Acme",
+     "Editor A",
+     "Editor B"
+    ],
+    [
+     "Works offline",
+     true,
+     false,
+     false
+    ],
+    [
+     "No account",
+     true,
+     true,
+     false
+    ],
+    [
+     "Price a month",
+     "$0",
+     "$24",
+     "$39"
+    ]
+   ],
+   "say": "Side by side"
+  },
+  {
+   "compare": [
+    "pictures/old.png|Our old drawings",
+    "pictures/new.png|Our new drawings"
+   ],
+   "say": "One *slider*, two pictures"
+  },
+  {
    "quote": "I write one line. I get one scene.",
    "by": "A name",
    "role": "Their role"
+  },
+  {
+   "posts": [
+    {
+     "by": "A customer",
+     "role": "Their role",
+     "text": "The best thing is that ==it tells me what is wrong== and what is right."
+    },
+    {
+     "by": "One more",
+     "role": "Their role",
+     "text": "I changed one word and the film was new."
+    },
+    {
+     "by": "And one more",
+     "role": "Their role",
+     "text": "Short enough to read."
+    }
+   ],
+   "say": "Exact words"
   },
   {
    "globe": [
@@ -340,6 +543,11 @@
    "style": "notes"
   },
   {
+   "picture": "Pip walks through deep snow in a blizzard at night and leans into the wind, small footprints behind him, his lantern gives a very small light",
+   "live": "Pip walks forward through the deep snow step by step, his red scarf flaps in the strong wind",
+   "air": "snow"
+  },
+  {
    "picture": "pictures/lamp.jpg",
    "move": "draw"
   },
@@ -354,6 +562,28 @@
     "pictures/2-5d-14.jpg|prints",
     "pictures/2-5d-09.jpg|with names"
    ]
+  },
+  {
+   "collage": [
+    "search: typewriter"
+   ],
+   "say": "Cut out by the *script*"
+  },
+  {
+   "collage": [
+    "search: hubble telescope"
+   ],
+   "style": "rays",
+   "say": "Look *up*"
+  },
+  {
+   "collage": [
+    "search: globe",
+    "search: space shuttle discovery"
+   ],
+   "style": "strip",
+   "say": "Old things, *new* story",
+   "print": true
   },
   {
    "clip": "../one-light-day/film-plain.mp4",
