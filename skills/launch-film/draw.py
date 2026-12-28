@@ -210,7 +210,7 @@ def sticker(png, out, dots):
 
 def animate(png, words, out, n, W, H, threads):
     """out/00001.jpg ...: the drawing moves. n frames, made to be shown 12 in a second as in a drawn film; the first one is the drawing itself"""
-    if (out / "ready").exists(): return
+    if (r := out / "ready").exists() and (out / f"{int(r.read_text().split()[0]):05d}.jpg").exists(): return
     import cv2
     from PIL import Image
     w, h = (832, 480) if W > 1.2 * H else (480, 832) if H > 1.05 * W else (640, 640); im = Image.open(png).convert("RGB"); k = max(w / im.width, h / im.height); im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS); x, y = (im.width - w) // 2, (im.height - h) // 2
