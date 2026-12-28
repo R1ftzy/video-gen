@@ -7,14 +7,16 @@
 5. [Kinds of films](#kinds-of-films)
 6. [Voice](#voice)
 7. [Pictures and footage](#pictures-and-footage)
-8. [Looks, grounds and cuts](#looks-grounds-and-cuts)
-9. [Sizes and versions](#sizes-and-versions)
-10. [Short clips from a long recording](#short-clips-from-a-long-recording)
-11. [Use an NVIDIA card](#use-an-nvidia-card)
-12. [Use a second computer](#use-a-second-computer)
-13. [What the script checks, and what you check](#what-the-script-checks-and-what-you-check)
-14. [When something goes wrong](#when-something-goes-wrong)
-15. [Inside the engine](#inside-the-engine)
+8. [Characters](#characters)
+9. [Realistic films](#realistic-films)
+10. [Looks, grounds and cuts](#looks-grounds-and-cuts)
+11. [Sizes and versions](#sizes-and-versions)
+12. [Short clips from a long recording](#short-clips-from-a-long-recording)
+13. [Use an NVIDIA card](#use-an-nvidia-card)
+14. [Use a second computer](#use-a-second-computer)
+15. [What the script checks, and what you check](#what-the-script-checks-and-what-you-check)
+16. [When something goes wrong](#when-something-goes-wrong)
+17. [Inside the engine](#inside-the-engine)
 
 ## Install
 
@@ -154,12 +156,12 @@ Marks in the words: `*accent*`, `_serif_`, `==marker==`, `~struck out~`, `((circ
 |---|---|---|---|
 | (none) | a launch film with music | about 90 s | [launch-film](../films/launch-film/brief.json) |
 | `yc` | a startup launch: pain, name, demo, proofs, one number, the ask | 60 to 105 s | [yc](../films/yc/brief.json), [film-skills](../films/film-skills/brief.json) |
-| `story` | a made-up story in drawn pictures | 60 to 120 s | [small-lights](../films/small-lights/brief.json) |
+| `story` | a made-up story in drawn pictures, or with stick figures | 40 to 120 s | [small-lights](../films/small-lights/brief.json), [stick-story](../films/stick-story/brief.json) |
 | `documentary` | a true story with pictures from archives | 90 s and more | [one-light-day](../films/one-light-day/brief.json), [hubble](../films/hubble/brief.json) |
 | `explainer` | how something works | 60 to 120 s | [gps](../films/gps/brief.json) |
 | `data` | what the numbers say | 45 to 90 s | [keeling](../films/keeling/brief.json) |
 | `tutorial` | how to do one task | 60 to 150 s | [howto](../films/howto/brief.json) |
-| `changelog` | what is new | 40 to 75 s | [changelog](../films/changelog/brief.json) |
+| `changelog` | what is new | 40 to 75 s | [version-2](../films/version-2/brief.json), [changelog](../films/changelog/brief.json) |
 | `testimonial` | what a real customer says | 45 to 90 s | |
 | `reel` | a tall film for the phone | 15 to 35 s | [reel1](../films/reel1/brief.json) |
 | `teaser` | fast words before a launch | 15 to 30 s | [teaser](../films/teaser/brief.json) |
@@ -223,6 +225,65 @@ $S/draw.py --setup --move        # 12 GB more, for pictures that move
 - `"air": "snow"` adds snow. Other values: `rain` `dust` `embers` `fireflies` `leaves` `petals` `bubbles` `stars` `fog` `oldfilm`.
 
 Do not draw real persons, brands, or figures that belong to others.
+
+## Characters
+
+| You want | Write | It needs |
+|---|---|---|
+| people as in a cinema film | `"style": "film"` at the top, and `cast` | the picture model |
+| people as in an anime film | `"style": "anime"` at the top, and `cast` | the picture model |
+| a short or funny story | the scene `stick` | nothing |
+
+The script does not invent mascots, dolls or toys.
+
+**Stick figures.** One line is one action. Each action comes when the voice says the word after `^`:
+
+```json
+{"stick": ["Ana: walks in", "Ben: holds a key", "both: shake hands", "Ana: says It works!"], "set": "street",
+ "vo": "^Ana had a door. ^Ben had the key. ^They met on a Monday, <0.2> ^and it worked."}
+```
+
+They can walk, run, climb, push, carry, hold, give, wave, point, explain, type, sit, think, shrug, cheer, laugh, fall, sleep, dance and more. Places are `street` `hill` `stairs` `room` `night` `nature`. [All actions](../skills/launch-film/references/brief.md#stick-figures). An example: [stick-story](../films/stick-story/brief.json).
+
+## Realistic films
+
+Flat scenes are the standard, and they are right for most films. Blender works only when a film must look real, and only when you write `"real": {}` at the top of the brief.
+
+| You want | Use |
+|---|---|
+| a launch film, an explainer, numbers, a tutorial | flat scenes |
+| a story with people | `picture`, or `stick` |
+| words, a laptop, your logo or a 3D file as real things in real light | `"real": {}` and the scene `blender` |
+
+```json
+{"name": "Acme", "real": {"grade": "film"}, "scenes": [
+ {"blender": "Now *live*", "set": "sunset", "material": "gold"},
+ {"blender": "home", "set": "desk"},
+ {"blender": "chair.glb", "set": "gallery"}
+]}
+```
+
+These are the places: `studio` `stage` `gallery`, then `marble` `desk` `sunset`, then `day` `night` `snow`.
+
+<img src="images/places.jpg" width="100%" alt="The words Now live, or a laptop, in nine places with real light: studio, stage, gallery, marble, desk, sunset, day, night and snow">
+
+Each part of the realism has its own field. A field stands in `real` for the full film, or in one scene.
+
+| Part | Field | Time for one frame without it |
+|---|---|---|
+| Soft light through haze | `haze`, `beams` | 45 % shorter |
+| Traces of use: noise in colour, height and gloss, dark corners | `wear` | 3 % shorter |
+| Dust, snow, embers, bubbles | `air` | 8 % shorter |
+| Motion blur | `blur` | 3 % shorter |
+| Colours of a cinema film | `grade` | the same |
+| Reflections on the floor | `floor`: `gloss` `mirror` `wet` `water` | 32 % longer: a `paper` floor spreads the light |
+| Light of a real sky or room | `sky`, `power` | |
+| Real surfaces with normal and roughness maps | `material`, `floor`: `oak` `concrete` `brick` … | |
+| Light that goes into the thing | `material`: `wax` `clay`; `floor`: `marble` `snow` | |
+
+We measured the time on the `stage`. The place matters more: `desk` and `night` are the fastest, `gallery`, `marble` and `snow` need up to 2.7 times as long.
+
+Soft shadows are always on. `"quality": "fast"` is for a first look, `"best"` for the last version. All skies and surfaces come from [Poly Haven](https://polyhaven.com) (CC0).
 
 ## Looks, grounds and cuts
 
@@ -341,7 +402,9 @@ The other computer needs `ffmpeg` and `rsync`. The script brings `uv`.
 | `broll.py` | finds free pictures and footage |
 | `clip.py` | cuts recordings into clips |
 | `engine/film.js` | plans the film: looks, grounds, cuts, camera, music beat |
-| `engine/scenes.js`, `story.js`, `desk.js`, `live.js` | one function for each kind of scene |
+| `engine/scenes.js`, `more.js`, `story.js`, `desk.js`, `live.js`, `pin.js` | one function for each kind of scene |
+| `engine/figure.js` | the stick figures: poses, steps, things and places |
+| `blend.py`, `engine/real.py`, `engine/grade.py` | realistic scenes: Blender, its light and surfaces, and the colours of a cinema film |
 | `engine/space.js` | 3D scenes, with three.js |
 | `engine/picture.js` | pictures with depth, snow, rain, dust and old film |
 | `engine/worlds.js` | the grounds |

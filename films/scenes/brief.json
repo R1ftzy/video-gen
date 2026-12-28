@@ -8,9 +8,10 @@
  "look": "studio",
  "icon": "rocket",
  "music": "bright",
- "style": "storybook",
+ "style": "anime",
  "cast": {
-  "Pip": "a small white creature with a big perfectly round smooth head on a small round body, two big amber eyes, pink cheeks, a small smiling mouth, short soft arms and small round feet like a plush toy, a red knitted scarf with one long end"
+  "Mira": "a twelve-year-old girl with short messy black hair, big brown eyes and a yellow raincoat",
+  "Kit": "a small fox made of glowing golden light"
  },
  "scenes": [
   {
@@ -543,18 +544,53 @@
    "style": "notes"
   },
   {
-   "picture": "Pip walks through deep snow in a blizzard at night and leans into the wind, small footprints behind him, his lantern gives a very small light",
-   "live": "Pip walks forward through the deep snow step by step, his red scarf flaps in the strong wind",
-   "air": "snow"
+   "stick": [
+    "Ana: walks in",
+    "Ben: walks in",
+    "both: shake hands",
+    "Ana: says It works!"
+   ],
+   "set": "street"
   },
   {
-   "picture": "pictures/lamp.jpg",
+   "stick": [
+    "types",
+    "has an idea",
+    "says What if a script did it?"
+   ],
+   "set": "room"
+  },
+  {
+   "stick": [
+    "pushes a rock",
+    "falls",
+    "is sad"
+   ],
+   "set": "hill",
+   "say": "Every launch, *again*"
+  },
+  {
+   "stick": [
+    "Ana: runs in with a letter",
+    "Ben: thinks",
+    "Ana: gives a letter",
+    "Ben: laughs"
+   ],
+   "set": "nature"
+  },
+  {
+   "picture": "Mira leans over the wooden counter of a tiny umbrella shop with wide eyes, Kit sleeps curled up on the counter and lights her face gold, dark blue shop behind her",
+   "live": "Kit breathes slowly in its sleep, its golden light grows and fades, Mira leans closer and blinks",
+   "air": "none"
+  },
+  {
+   "picture": "pictures/keeper.jpg",
    "move": "draw"
   },
   {
-   "picture": "pictures/moon.jpg",
+   "picture": "pictures/storm.jpg",
    "move": "orbit",
-   "air": "snow"
+   "air": "rain"
   },
   {
    "picture": [

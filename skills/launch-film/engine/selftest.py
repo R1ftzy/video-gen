@@ -78,7 +78,8 @@ def run(L):
             bad = [x for x in L.faults({"cast": {"Mira": "x"}, "logo": "x.svg", **({"real": {}} if "blender" in s else {}), "scenes": [s]}) if "write <<" not in x]; assert not bad, (f.name, s, bad); n += 1
     names = re.findall(r"^## (\S+)$", (L.HERE / "references/formats.md").read_text(), re.M)
     for k in names: B = fill(L.plan(k)[1]); assert not L.faults(B), (k, L.faults(B))
-    e = L.HERE / "references/example.json"; assert not e.exists() or not L.faults(json.loads(e.read_text())); ok(f"{n} example scenes and {len(names)} formats are valid")
+    e = L.HERE / "references/example.json"; assert not e.exists() or not L.faults(json.loads(e.read_text())); films = {f.parent.name: L.faults(json.loads(f.read_text())) for f in (L.HERE.parents[1] / "films").glob("*/brief.json")}; assert not any(films.values()), {k: v for k, v in films.items() if v}
+    ok(f"{n} example scenes, {len(names)} formats and {len(films)} films of the repository are valid")
     # 3 the script and the engine know the same names
     with tempfile.TemporaryDirectory() as t:
         d = Path(t) / "small"; d.mkdir(); (d / "brief.json").write_text(json.dumps({"name": "Small", "accent": "#5B4BFF", "scenes": [{"say": "It *works*."}, {"cards": ["zap:One", "bell:Two", "box:Three"]}, {"count": "42", "label": "good reasons"}, {"desk": ["Mail: One more", "Slack: Hello"], "say": "Now it is *calm*."}, {"clip": "beep.mp4", "secs": 3, "sound": True}, {"logo": "The end.", "cta": "Go"}]}))

@@ -1,0 +1,86 @@
+{
+ "name": "Launch Film",
+ "url": "a skill for Claude",
+ "icon": "clapperboard",
+ "accent": "#E5383B",
+ "voice": "story",
+ "scenes": [
+  {
+   "stick": [
+    "Ana: types",
+    "cheers: It works!"
+   ],
+   "set": "room",
+   "vo": "^For six months, Ana built an app. <0.3> And one night, ^it worked."
+  },
+  {
+   "stick": [
+    "Ana: walks in with a laptop",
+    "Ben: walks in",
+    "Ben: says What is it?"
+   ],
+   "set": "street",
+   "vo": "^So she went out to tell the world. ^The world had ^one question."
+  },
+  {
+   "stick": [
+    "Ana: explains",
+    "Ben: waits",
+    "Ben: sleeps"
+   ],
+   "vo": "^She explained it. ^Every feature. <0.2> And ^nobody stayed awake."
+  },
+  {
+   "stick": [
+    "pushes a rock",
+    "falls",
+    "is sad"
+   ],
+   "set": "hill",
+   "say": "So she made a *video*",
+   "vo": "^She tried to make a video. Cut by cut, night after night. <0.3> Then ^one screenshot changed, <0.3> and it all ^started again."
+  },
+  {
+   "stick": [
+    "Ana: is sad",
+    "Ben: walks in",
+    "Ben: has an idea",
+    "Ben: says Let a script do it"
+   ],
+   "set": "room",
+   "vo": "^She was ready to give up. ^Then a friend came by, ^with an idea. <0.2> ^Let a script do it."
+  },
+  {
+   "code": [
+    "$ launch.py https://ana.app",
+    "✓ film.mp4"
+   ],
+   "title": "terminal",
+   "vo": "^One line went in. <0.3> ^One film came out."
+  },
+  {
+   "stick": [
+    "climbs with a flag",
+    "cheers"
+   ],
+   "set": "stairs",
+   "say": "Shipped on *Friday*",
+   "vo": "^She shipped on a Friday, <0.2> ^with a day to spare."
+  },
+  {
+   "stick": [
+    "Ana: waits",
+    "Ben: runs in",
+    "Cem: runs in",
+    "all: dance"
+   ],
+   "set": "street",
+   "vo": "^And the world? <0.4> This time, ^it came ^running, <0.2> ^all of it."
+  },
+  {
+   "logo": "Tell it with a film.",
+   "vo": "Tell it with a film."
+  }
+ ],
+ "look": "swiss"
+}

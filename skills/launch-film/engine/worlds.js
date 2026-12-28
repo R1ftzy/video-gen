@@ -39,7 +39,8 @@ const WORLD = {
   },
   aurora(box, T, key) {
     const [L, C, Hu] = T.raw, m = Math.max(W, H), dark = T.dark && T.name !== 'accent', base = T.name === 'accent' ? rgb2lch([0, 0, 0].map((_, i) => +T.bg.match(/\d+/g)[i] / 255)) : [L, C, Hu];
-    const hs = [0, 45, -40, 80, -70], cols = hs.map((d, i) => [clamp(base[0] + (dark ? -.18 : .08) + (i % 2 ? .1 : -.06)), Math.min(.21, Math.max(base[1], .12)), base[2] + d]);
+    const green = base[2] > 90 && base[2] < 230, olive = d => { const q = (base[2] + d + 360) % 360; return !dark && q > (green ? 40 : 100) && q < 136; };      // a light that would turn to olive goes to the other side of the colour circle
+    const cols = [0, 45, -40, 80, -70].map((d, i) => { const c = [clamp(base[0] + (dark ? -.18 : .08) + (i % 2 ? .1 : -.06)), Math.min(.21, Math.max(base[1], .12)), base[2] + (olive(d) ? -d : d)]; return olive(d) && T.dark ? readable(c, [1, 0, 0], 2.2) : c; });
     const bs = cols.map((c, i) => blob(box, alpha(c, dark ? .55 : .8), m * (.75 + .2 * rand(key, i))));
     return (t, pulse) => bs.forEach((e, i) => { const a = t * .22 + i * TAU / 5 + rand(key, i, 'a') * 2; e.style.transform = `translate(${f2(W * (.5 + .46 * Math.cos(a)))}px,${f2(H * (.55 + .5 * Math.sin(a * 1.3)))}px) scale(${f2(1 + .06 * pulse)})`; });
   },
