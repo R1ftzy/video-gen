@@ -57,6 +57,7 @@ STYLES = {                                                                  # ea
     "film": "cinematic film still, 35 mm, natural light, deep shadows and warm highlights, shallow depth of field",
 }
 SIZES = {"wide": (1344, 768), "tall": (768, 1344), "square": (1024, 1024), "post": (912, 1136), "card": (1152, 768), "pose": (768, 1024), "cut": (1024, 1024)}
+WOMAN = re.compile(r"\b(wom[ae]n|lad(y|ies)|mothers?|queen|princess|heroine|actress|dancer)\b", re.I); CLOSED = ", in clothes that are closed up to the neck"      # the model likes to open a collar that nobody spoke about
 GREEN = "Full body, the whole figure is visible from head to feet, alone, centred, on a plain solid pure green #00FF00 background, no shadow"
 ALONE = "The whole thing is visible, alone, centred, on a plain solid pure green #00FF00 background, no shadow, no ground"
 FULL = "The picture fills the whole frame to its edges"                    # never write "blank signs" or "no text" here: the model draws what it reads
@@ -234,7 +235,7 @@ def make(d, J):
     style = STYLES.get(J.get("style") or "storybook", J.get("style")); cast = J.get("cast") or {}; C = d / ".cache/draw"; W, H = J["size"]; shape = "wide" if W > 1.2 * H else "square" if W > .95 * H else "post" if W > .7 * H else "tall"; n = 2 if cores >= 48 and not nvidia() else 1; th = max(2, (cores - 4) // n); R = {}
     def plan(q):
         kind = q.get("kind", "full"); w, h = SIZES[shape if kind == "full" else kind]; w, h = (round(v * 1.43 / 16) * 16 for v in (w, h)) if kind == "full" and nvidia() else (w, h); s = J.get("seed", 7) + 101 * (int(q.get("take", 1)) - 1)      # with a card, in the full size of the film
-        p = f"{told(q['text'].strip().rstrip('.'), cast)}. {style}. { {'pose': GREEN, 'cut': ALONE}.get(kind, FULL)}."; return p, w, h, s, C / f"{key('moss-4', p, w, h, s)}.png"
+        t = told(q["text"].strip().rstrip("."), cast); p = f"{t}{CLOSED if WOMAN.search(t) else ''}. {style}. { {'pose': GREEN, 'cut': ALONE}.get(kind, FULL)}."; return p, w, h, s, C / f"{key('moss-4', p, w, h, s)}.png"
     P = {q["id"]: plan(q) for q in J["items"]}; todo = list({p[4]: p for p in P.values()}.values())
     with ThreadPoolExecutor(n) as ex: list(ex.map(lambda k: paint(todo[k::n], th), range(n)))
     for q in J["items"]:

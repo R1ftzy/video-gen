@@ -31,8 +31,8 @@ jobs:
         run: uvx playwright install-deps chromium
       - name: self-test
         run: uv run --script skills/launch-film/launch.py test
-      - name: sheet of a long film
-        run: uv run --script skills/launch-film/launch.py sheet films/launch-film
+      - name: sheet of all cuts
+        run: uv run --script skills/launch-film/launch.py sheet films/cuts
       - name: a short film with a voice
         shell: bash
         run: |
@@ -42,5 +42,5 @@ jobs:
         with:
           name: films-${{ matrix.os }}
           path: |
-            films/launch-film/sheet.jpg
+            films/cuts/sheet.jpg
             hello/film.mp4
