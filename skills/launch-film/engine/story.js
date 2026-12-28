@@ -55,7 +55,7 @@ const big = (kind, str, sub, c) => {
   return { need: end, words: countWords(str) + (sub ? countWords(sub) : 0), energy: 2, heavy: m.heavy, cues: m.cues, solid: m.solid ? () => solidSpot(m.solid) : null, settle: T => Math.min(T - .1, Math.max(m.ready + .1, sb ? sb.done : 0)), draw(t, T) { const j = m.draw(t, T); sb?.play(t); return j; } };
 };
 const canSolid = str => plain(str).length <= (P ? 18 : 24) && /^[\x20-\x7e]+$/.test(plain(str)) && !/[{\[]/.test(str);
-K.chapter = (s, c) => { const n = plain(s.chapter).length, k = c.fresh('big', [...(canSolid(s.chapter) ? ['solid'] : []), 'giant', ...(n <= 22 ? ['rows'] : []), 'particles'], s.style); return big(k, s.chapter, s.sub, c); };
+K.chapter = (s, c) => { const n = plain(s.chapter).length, k = c.fresh('big', [...(canSolid(s.chapter) && !c.place ? ['solid'] : []), 'giant', ...(n <= 22 ? ['rows'] : []), 'particles'], s.style); return big(k, s.chapter, s.sub, c); };
 { const say = K.say; K.say = (s, c) => typeof s.say === 'string' && BIG[s.style] ? (c.fresh('big', [s.style], s.style), big(s.style, s.say, s.sub, c)) : say(s, c); }
 
 /* ---- a way of working: the camera travels with the signal, then shows the whole road ---- */

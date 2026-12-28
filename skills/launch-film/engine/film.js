@@ -135,12 +135,12 @@ function compile() {
     if (!tone) { tone = i === 0 ? base : kind === 'chapter' ? (chapters % 2 && prev !== 'accent' ? 'accent' : prev === alt ? base : alt) : kind === 'logo' ? (prev === alt ? base : alt) : kind === 'mask' ? 'dark' : /^(versus|switch)$/.test(kind) ? base : run >= 2 ? (prev === alt ? base : rand(key, 'tone') < .35 && kind === 'say' ? third : alt) : prev === base ? base : prev === alt && run < 2 && rand(key, 'stay') < .3 ? alt : base; }
     const low = kind !== 'say' && !(kind === 'chapter' && !s.sub) && !(kind === 'count' && !/%/.test(s.count)); if (look.land && !s.tone && tone === alt && low) tone = base;      // on a landscape: windows are white, only words are white on a dark sky
     run = tone === prev ? run + 1 : 1; prev = tone;
-    const T = set_[tone], root = h('section.scene', { style: toneVars(T) });
+    const T = here ? onPlace(set_[tone], set_.light) : set_[tone], root = h('section.scene', { style: toneVars(T) });
     const bg = h('div.bg'), wrap = h('div.wrap'), cam = h('div.cam', { style: { width: W, height: H } }), picks = {}; wrap.append(cam); root.append(bg, wrap); stage.append(root);
     const c = { i, n, key, root, bg, wrap, cam, T, tone, act, beat: film.beat, film, lead: i ? LEAD : .34, first: i === 0, next: specs[i + 1], long: n > 14,
       /* the variant that was used longest ago; "want" is the brief's own choice */
       fresh(name, list, want) { const m = film.mem[name] ||= [], back = lastOf(m, Math.min(list.length - 1, 3)), ok = list.filter(x => !back.includes(x)), v = want || ok[Math.floor(rand(key, name) * ok.length)]; m.push(v); return picks[name] = v; },
-      vo: FILM.voice?.[i], v0: (i ? LEAD : .34) + .08, floor: written(s, FILM.voice?.[i]) ? H * (P ? .755 : .88) : H,      // floor: how low the content may stand
+      vo: FILM.voice?.[i], v0: (i ? LEAD : .34) + .08, place: here, floor: written(s, FILM.voice?.[i]) ? H * (P ? .755 : .88) : H,      // floor: how low the content may stand
       /* when item i of a list appears: at its ^ mark, when the voice says one of its words, else spread over the speech; without a voice as the scene likes */
       cue(labels, def) {
         if (!c.vo) return def; const { words: V, marks = [], dur } = c.vo, n = labels.length, k0 = HEAR.k; if (marks.length >= n) return j => c.v0 + marks[j] - .1;
@@ -149,7 +149,7 @@ function compile() {
         const t = fillIn(at); return j => c.v0 + t[j] - .1;
       } };
     if (low) bg.dataset.low = 1;
-    const flat = x => FILM.sets[x] ? '' : x, shot = kind === 'model' ? [here, s.model, s.play].join('|') : here, wn = here || look.land && kind === 'mask' || kind === 'stick' && !s.world || kind === 'picture' && (FILM.pictures[i] || []).length < 2 ? 'plain' : flat(s.world) || flat(B.world) && (tone === base || look.land && tone !== 'accent') && B.world || kind === 'logo' && look.end || look.acts[act % look.acts.length][tone] || 'plain', paint = last ? after(bg, T, last) : here ? place3(bg, T, i, shot, FILM.sets[here][1], kind) : FILM.lands[wn] ? land(bg, T, key, wn, kind) : (WORLD[wn] || WORLD.plain)(bg, T, key);
+    const flat = x => FILM.sets[x] ? '' : x, shot = kind === 'model' ? [here, s.model, s.play].join('|') : here, wn = here || (look.land && kind === 'mask' || kind === 'stick' && !s.world || kind === 'picture' && (FILM.pictures[i] || []).length < 2 ? 'plain' : flat(s.world) || flat(B.world) && (tone === base || look.land && tone !== 'accent') && B.world || kind === 'logo' && look.end || look.acts[act % look.acts.length][tone] || 'plain'), paint = last ? after(bg, T, last) : here ? place3(bg, T, i, shot, FILM.sets[here][1], kind) : FILM.lands[wn] ? land(bg, T, key, wn, kind) : (WORLD[wn] || WORLD.plain)(bg, T, key);
     let sc; HEAR = c.vo ? { v: c.vo, t0: c.v0, k: 0, alone: ['say', 'chapter', 'versus', 'quote', 'chart'].includes(kind) ? 1 : ['list', 'cards', 'flow', 'layers', 'timeline', 'race', 'form', 'table', 'bill', 'posts', 'keys'].includes(kind) ? 2 : 0 } : null; const aside = s.friend && !['picture', 'clip', 'talk', 'split'].includes(kind) ? (P ? [W, H * .74] : [W * .8, H]) : c.floor < H && !FULL.test(kind) && !MIDDLE.test(kind) ? [W, c.floor] : null;      // the scene makes room for the figure beside it, or for the spoken words under it
     try { sc = aside ? beside(K[kind], s, c, aside) : K[kind](s, c); } catch (e) { throw Error(`scene ${i + 1} (${kind}): ${e.message}`); }
     film.scenes.push(Object.assign(sc, { i, kind, spec: s, root, bg, wrap, cam: sc.box || cam, tn: T, tone, act, paint, key, picks, wn, shot, vo: c.vo, v0: c.v0 })); HEAR = null;
@@ -188,6 +188,9 @@ function timeline() {
   });
   film.duration = Math.ceil(cut * film.fps - 1e-6) / film.fps;
 }
+/* colours on a place: cards are white, as on a landscape; lines, quiet bars and small words are a part of black or white, which fits every photo */
+const onPlace = (T, light) => { const c = q => `rgba(${T.dark ? '255, 255, 255' : '16, 20, 28'}, ${q})`; return { ...T, dim: c(.8), faint: c(.5), line: c(.24), soft: c(.2), card: 'rgb(255, 255, 255)', face: light }; };
+
 /* the shots of the places. Scenes that follow each other in one place go on in the same shot, so its camera does not jump; a shot that would become longer than 12 seconds begins again, at a cut */
 function shoots() {
   const R = {}; film.scenes.forEach((s, i) => { if (!s.shot) return; const a = film.scenes[i - 1], q = R[s.shot] ||= { set: s.wn, secs: 0, file: s.spec.model, play: s.spec.play }; s.roll = a?.shot === s.shot && s.to - a.roll <= 12 ? a.roll : s.from; q.secs = Math.max(q.secs, s.to - s.roll); }); film.shoots = Object.entries(R);

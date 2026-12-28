@@ -15,7 +15,7 @@ jobs:
       - name: 3D stills from Blender
         shell: bash
         run: |
-          mkdir real && echo '{"name": "Real", "accent": "#E8B04A", "real": {}, "scenes": [{"blender": "Now *live*", "set": "sunset", "material": "gold"}, {"logo": "The end."}]}' > real/brief.json
+          mkdir real && echo '{"name": "Real", "accent": "#E8B04A", "real": {}, "scenes": [{"say": "Now *live*", "world": "sunset"}, {"logo": "The end."}]}' > real/brief.json
           uv run --script skills/launch-film/launch.py sheet real
       - name: the picture model
         run: uv run --script skills/launch-film/draw.py --setup

@@ -2,7 +2,7 @@
 
 Each picture is one line of a brief. All of them come from [one film](../films/scenes/brief.json).
 
-Two kinds are not shown here. `talk` shows a person who speaks in your own recording, see [the guide](guide.md#voice). `blender` is for realistic films only, see [realistic films](guide.md#realistic-films).
+Two kinds are not shown here. `talk` shows a person who speaks in your own recording, see [the guide](guide.md#voice). `model` shows your own 3D file in a realistic film, see [realistic films](guide.md#realistic-films).
 
 [Words](#words) · [Your product](#your-product) · [Parts and features](#parts-and-features) · [How it works](#how-it-works) · [Numbers](#numbers) · [Two sides](#two-sides) · [People and places](#people-and-places) · [Many things at the same time](#many-things-at-the-same-time) · [Stick figures](#stick-figures) · [Pictures and footage](#pictures-and-footage) · [The end, and two scenes together](#the-end-and-two-scenes-together) · [Cuts](#cuts)
 

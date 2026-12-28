@@ -1,6 +1,6 @@
 ---
 name: launch-film
-description: Make a finished film from a web address or a short JSON brief - product launch film, YC-style startup video, founder video, demo, explainer, tutorial, changelog, data story, documentary with archive pictures, drawn story with characters, testimonial, reel or teaser. From 15 seconds to several minutes, wide, tall or square, with flat motion graphics, a spoken voice, captions, drawn pictures, cut-outs, music and sound effects, or as a realistic 3D film from Blender. One Python script does all the work on the user's own machine, with no accounts and few tokens. It also cuts a long talk, podcast or webinar into captioned short clips, and finds free b-roll. Use when the user asks for a launch video, product film, promo, YC video, demo or explainer video, story or narrated video, motion graphics, kinetic typography, an eizoki-style film, "make a video of this site or repo", short clips from a recording, or b-roll.
+description: Make a finished film from a web address or a short JSON brief - product launch film, YC-style startup video, founder video, demo, explainer, tutorial, changelog, data story, documentary with archive pictures, drawn story with characters, testimonial, reel or teaser. From 15 seconds to several minutes, wide, tall or square, with flat motion graphics, a spoken voice, captions, drawn pictures, cut-outs, music and sound effects, or in front of real places from Blender. One Python script does all the work on the user's own machine, with no accounts and few tokens. It also cuts a long talk, podcast or webinar into captioned short clips, and finds free b-roll. Use when the user asks for a launch video, product film, promo, YC video, demo or explainer video, story or narrated video, motion graphics, kinetic typography, an eizoki-style film, "make a video of this site or repo", short clips from a recording, or b-roll.
 ---
 
 # Launch film
@@ -19,7 +19,7 @@ Do not write animation code, HTML or ffmpeg commands. Do not read the files in `
 | Another kind of film | "Make a film", with a `--format` from this table | 10,000 to 15,000 |
 | Short clips from a recording | "Cut clips" | 14,000 for each hour of speech |
 
-**Motion graphics or realistic:** make motion graphics: flat, plain grounds, no Blender. Use Blender only when the user asks for a realistic, animated 3D film: then write `"real": {}` at the top of the brief and read "Realistic films" in `references/brief.md`.
+**Motion graphics or realistic:** make motion graphics: flat, plain grounds, no Blender. Only when the user asks for a realistic film, write `"real": {}` at the top of the brief: then Blender draws the place behind a scene, and words, cards and logos stay flat in front of it. Read "Realistic films" in `references/brief.md`.
 
 | `--format` | Kind of film |
 |---|---|

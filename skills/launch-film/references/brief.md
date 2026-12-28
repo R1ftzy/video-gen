@@ -7,7 +7,7 @@
 Decide this one time for each film.
 
 - **Motion graphics** (almost every film): launch, demo, explainer, data, changelog, story. The engine draws flat graphics on plain grounds. Blender is not used.
-- **Realistic**: only when the user asks for a realistic, animated 3D film. Write `"real": {}` at the top of the brief. Only then `blender` scenes are possible. See "Realistic films".
+- **Realistic**: only when the user asks for a realistic film. Write `"real": {}` at the top of the brief. Then Blender can draw the place behind a scene. Words, cards, charts and logos stay flat. See "Realistic films".
 
 ## The film
 
@@ -101,7 +101,7 @@ Decide this one time for each film.
 | `split` | two scenes side by side | |
 | `stick` | a small story with stick figures: up to 8 actions of up to 3 figures: `["Ana: walks in", "Ben: holds a key", "both: shake hands", "Ana: says It works!"]`. A line without a name goes on with the same figure. Each action comes at its `^` | `say`: a title; `set`: `street` `hill` `stairs` `room` `night` `nature` |
 | `recap`, `logo` | `true`; the last line of the film | `say`; `cta`, `url` |
-| `blender` | only with `real` | see "Realistic films" |
+| `model` | only with `real`: your own 3D file | `say`, `play`; see "Realistic films" |
 
 Video, voice and music files can be in the film folder or in another folder: `"clip": "../footage/demo.mp4"`. Pictures, logos and fonts must be in the film folder.
 
@@ -150,21 +150,30 @@ The computer draws them itself, with no account. One time for each computer: `$S
 
 ## Realistic films
 
-With `"real": {}` Blender draws the `blender` scenes with real light and real surfaces, and all pictures get the colours of a cinema film. The first use fetches Blender (0.4 GB).
+With `"real": {}` at the top of the brief, Blender draws the place behind a scene. It draws only the place: all words, cards, charts, windows and logos stay flat graphics in front of it. Drawn pictures get the colours of a cinema film. The first use fetches Blender (0.4 GB).
 
-`{"blender": "Now *live*", "set": "sunset", "material": "gold"}`. The value is one of: words; `home`, `page` or an image file (it is shown on a laptop, a tall one on a phone); `logo`; a 3D file (`.glb` `.obj` `.stl` `.fbx` `.usdz` `.ply`). A figure in a `.glb` or `.fbx` repeats its movement until the scene ends; `"play": "Walk"` names one of several. When it walks, runs or rolls, the ground goes by. Take movements without "root motion".
+`{"say": "A sea at *sunset*", "world": "sunset"}`. A `world` at the top of the brief gives all scenes one place. Scenes that follow each other in one place share one shot.
 
-These fields stand in `real` for the whole film, or in one scene:
+| `world` | The place |
+|---|---|
+| `sea` `sunset` | open water, by day and in the evening |
+| `mountains` | snow on rocks, and high peaks |
+| `forest` `winter` | tall trees in fog; trees in snow |
+| `night` | the stars above dark hills |
+| `city` | a wet street in the evening |
+| `desk` `gallery` | a wooden table; a room with light through a window |
+| `stage` | three beams of light in the colour of the brand |
+
+These kinds bring their own ground and show no place: `picture` `clip` `talk` `wall` `collage` `compare` `versus` `split` `mask` `beat` `pin` `switch` `desk` `stick` `recap`.
+
+`{"model": "fox.glb", "play": "Walk", "world": "city"}` shows your own 3D file (`.glb` `.gltf` `.obj` `.stl` `.ply` `.fbx` `.usdz`) in `city`, `desk`, `gallery` or `stage`. A figure repeats its movement until the scene ends; `play` names one of several. When it walks, runs or rolls, the ground goes by. Take movements without "root motion".
+
+These fields stand in `real`, for all places of the film:
 
 | Field | Value |
 |---|---|
-| `set` | `studio` `stage` `gallery` `marble` `desk` `sunset` `day` `night` `snow` |
-| `material` | `clay` `plastic` `paper` `wax` `glass` `chrome` `gold` `brushed` `neon` `concrete` `wood` `oak` `planks` `asphalt` `plaster` `leather` `denim` `steel` `rust` `sand` `brick` |
-| `floor` | `paper` `gloss` `mirror` `marble` `wet` `water` `snow`, or a material from `concrete` to `brick` |
-| `sky` | the light of a real place: `room` `loft` `day` `sunset` `dawn` `overcast` `night` `city` `street` |
-| `beams`, `haze` | light in the air: `top` `window` `none`; how much, 0 to 1 |
-| `air` | `dust` `embers` `snow` `confetti` `bubbles` `none` |
 | `grade` | the colours: `none` `clean` `film` `teal` `warm` `cold` `vivid` `bleach` `noir` |
-| `wear`, `blur` | 0 to 1: traces of use; motion blur |
-| `key`, `power` | 0 to 4: the main light; the light of the place |
+| `air` | `dust` `embers` `snow` `confetti` `bubbles` `none` |
+| `haze`, `blur` | 0 to 1: haze that shows the light; motion blur |
+| `key`, `power` | 0 to 4: the lamps; the light of the sky |
 | `quality` | `fast` `good` `best` |

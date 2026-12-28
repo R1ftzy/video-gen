@@ -5,15 +5,60 @@
  "look": "night",
  "icon": "clapperboard",
  "voice": "deep",
- "style": "film",
- "real": {"grade": "film"},
+ "real": {},
  "scenes": [
-  {"picture": "An empty dark film studio, one old film camera on a tripod stands in a cone of warm light, dust floats in the air, wide view", "move": "push", "air": "dust", "vo": "Most films need only words, and good timing. <0.4> But some films need real light."},
-  {"blender": "Real *light*", "set": "gallery", "material": "clay", "vo": "Light that falls through a window."},
-  {"blender": "Real *gold*", "set": "sunset", "material": "gold", "vo": "Gold, over quiet water."},
-  {"blender": "screen.webp", "set": "desk", "vo": "Your own film, on a real desk, in a real room."},
-  {"blender": "Real *weather*", "set": "snow", "material": "oak", "vo": "Snow. <0.2> Glass. <0.2> Marble. Every surface has its own scars."},
-  {"blender": "Now *live*", "set": "night", "material": "neon", "vo": "You still write only one line."},
-  {"logo": "Real light, from one line.", "cta": "Make a film", "vo": "And one script builds the place around it."}
+  {
+   "say": "Some films need a *real place*.",
+   "world": "sunset",
+   "vo": "Most films need only words, and good timing. <0.3> But some films need a real place."
+  },
+  {
+   "say": "*One word* is enough.",
+   "sub": "Real waves, in real light",
+   "world": "sunset",
+   "vo": "You write one word. <0.2> This one was sunset."
+  },
+  {
+   "count": "10",
+   "label": "places to choose from",
+   "world": "mountains",
+   "vo": "There are ten of them."
+  },
+  {
+   "say": "A wet *street*, late in the evening.",
+   "world": "city",
+   "vo": "A wet street, late in the evening."
+  },
+  {
+   "cards": [
+    "type:Words",
+    "chart-column:Charts",
+    "app-window:Your product"
+   ],
+   "say": "In front, everything stays *flat*",
+   "world": "desk",
+   "vo": "In front of the place, everything stays flat and sharp. ^Words. ^Charts. ^And your own product."
+  },
+  {
+   "list": [
+    "sun:The light is measured from the sky",
+    "wind:The air moves",
+    "camera:The camera never stands still"
+   ],
+   "say": "What makes it real",
+   "world": "winter",
+   "vo": "The ^light comes from the sky. The ^air moves. And the ^camera never stands still."
+  },
+  {
+   "say": "Words that everybody can *read*.",
+   "world": "forest",
+   "vo": "And the words? <0.2> Everybody can read them."
+  },
+  {
+   "logo": "A real place, from one word.",
+   "cta": "Make a film",
+   "world": "stage",
+   "vo": "Launch Film. <0.2> A real place, from one word."
+  }
  ]
 }

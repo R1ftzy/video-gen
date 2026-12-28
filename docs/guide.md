@@ -233,7 +233,7 @@ Do not draw real persons, brands, or figures that belong to others.
 | people as in a cinema film | `"style": "film"` at the top, and `cast` | the picture model |
 | people as in an anime film | `"style": "anime"` at the top, and `cast` | the picture model |
 | a short or funny story | the scene `stick` | nothing |
-| a 3D figure in a real place | `"real": {}` at the top, and `{"blender": "hero.glb", "play": "Walk"}` | a 3D file with movements |
+| a 3D figure in a real place | `"real": {}` at the top, and `{"model": "hero.glb", "play": "Walk", "world": "city"}` | a 3D file with movements |
 
 The script does not invent mascots, dolls or toys.
 
@@ -250,45 +250,49 @@ They can walk, run, climb, push, carry, hold, give, wave, point, explain, type, 
 
 ## Realistic films
 
-Flat scenes are the standard, and they are right for most films. Blender works only when a film must look real, and only when you write `"real": {}` at the top of the brief.
+Flat scenes are the standard, and they are right for most films. Blender works only when you write `"real": {}` at the top of the brief, and it draws only the place behind a scene. The words, cards, charts, windows and logos stay flat and sharp in front of it.
 
 | You want | Use |
 |---|---|
 | a launch film, an explainer, numbers, a tutorial | flat scenes |
 | a story with people | `picture`, or `stick` |
-| words, a laptop, your logo or a 3D file as real things in real light | `"real": {}` and the scene `blender` |
+| the same scenes, but in front of a real sea, city or room | `"real": {}`, and a place in `world` |
+| your own 3D file in a real room | `"real": {}`, and the scene `model` |
 
 ```json
-{"name": "Acme", "real": {"grade": "film"}, "scenes": [
- {"blender": "Now *live*", "set": "sunset", "material": "gold"},
- {"blender": "home", "set": "desk"},
- {"blender": "chair.glb", "set": "gallery"}
+{"name": "Acme", "real": {}, "world": "sunset", "scenes": [
+ {"say": "Some films need a *real place*."},
+ {"cards": ["type:Words", "chart-column:Charts", "app-window:Your product"], "world": "desk"},
+ {"model": "chair.glb", "world": "gallery"},
+ {"logo": "Go and see it.", "world": "stage"}
 ]}
 ```
 
-These are the places: `studio` `stage` `gallery`, then `marble` `desk` `sunset`, then `day` `night` `snow`.
+<img src="images/places.jpg" width="100%" alt="Ten places from Blender with flat words, cards and charts in front of them: sea, sunset, mountains, forest, winter, night, city, desk, gallery and stage">
 
-<img src="images/places.jpg" width="100%" alt="The words Now live, or a laptop, in nine places with real light: studio, stage, gallery, marble, desk, sunset, day, night and snow">
+| `world` | The place |
+|---|---|
+| `sea` `sunset` | open water, by day and in the evening |
+| `mountains` | snow on rocks, and high peaks |
+| `forest` `winter` | tall trees in fog; trees in snow |
+| `night` | the stars above dark hills |
+| `city` | a wet street in the evening |
+| `desk` `gallery` | a wooden table; a room with light through a window |
+| `stage` | three beams of light in the colour of the brand |
 
-The word between `*` has your brand colour. If the place has nearly the same colour, the word takes the opposite one: a blue brand becomes orange on blue water.
+Scenes that follow each other in one place share one shot, so the camera does not jump. Behind cards and windows the place is out of focus. A soft shade behind the words keeps them easy to read.
 
-Each part of the realism has its own field. A field stands in `real` for the full film, or in one scene.
+These fields stand in `real`, for all places of the film:
 
-| Part | Field | Time for one frame without it |
-|---|---|---|
-| Soft light through haze | `haze`, `beams` | 45 % shorter |
-| Traces of use: noise in colour, height and gloss, dark corners | `wear` | 3 % shorter |
-| Dust, snow, embers, bubbles | `air` | 8 % shorter |
-| Motion blur | `blur` | 3 % shorter |
-| Colours of a cinema film | `grade` | the same |
-| Reflections on the floor | `floor`: `gloss` `mirror` `wet` `water` | 32 % longer: a `paper` floor spreads the light |
-| Light of a real sky or room | `sky`, `power` | |
-| Real surfaces with normal and roughness maps | `material`, `floor`: `oak` `concrete` `brick` … | |
-| Light that goes into the thing | `material`: `wax` `clay`; `floor`: `marble` `snow` | |
+| Part | Field |
+|---|---|
+| Colours of a cinema film | `grade`: `film` `teal` `warm` `cold` `vivid` … |
+| Dust, snow, embers, bubbles in the air | `air` |
+| Haze that shows the light, motion blur | `haze`, `blur`: 0 to 1 |
+| The lamps, and the light of the sky | `key`, `power`: 0 to 4 |
+| Time against sharpness | `quality`: `fast` `good` `best` |
 
-We measured the time on the `stage`. The place matters more: `desk` and `night` are the fastest, `gallery`, `marble` and `snow` need up to 2.7 times as long.
-
-Soft shadows are always on. `"quality": "fast"` is for a first look, `"best"` for the last version. All skies and surfaces come from [Poly Haven](https://polyhaven.com) (CC0).
+The skies, the surfaces and the things on the desk are photographs from [Poly Haven](https://polyhaven.com). They are free (CC0).
 
 ## Looks, grounds and cuts
 
@@ -346,7 +350,7 @@ uv run --script $S\launch.py gpu                       # Windows
 |---|---|---|
 | Drawn pictures | CUDA, 1920 x 1104 | the processor, 1344 x 768 |
 | Pictures that move (`live`) | CUDA | the processor, some minutes for each scene |
-| Realistic films (`blender`) | OptiX | the processor |
+| The places of a realistic film | OptiX | the processor |
 | 3D letters, pictures with depth | Vulkan, or Direct3D 11 on Windows | the processor |
 | The video file | NVENC | the processor |
 
@@ -409,7 +413,7 @@ The other computer needs `ffmpeg` and `rsync`. The script brings `uv`.
 | `engine/film.js` | plans the film: looks, grounds, cuts, camera, music beat |
 | `engine/scenes.js`, `more.js`, `story.js`, `desk.js`, `live.js`, `pin.js` | one function for each kind of scene |
 | `engine/figure.js` | the stick figures: poses, steps, things and places |
-| `blend.py`, `engine/real.py`, `engine/grade.py` | realistic scenes: Blender, its light and surfaces, and the colours of a cinema film |
+| `blend.py`, `engine/real.py`, `engine/grade.py` | the places of realistic films: Blender, its light and surfaces, and the colours of a cinema film |
 | `engine/space.js` | 3D scenes, with three.js |
 | `engine/picture.js` | pictures with depth, snow, rain, dust and old film |
 | `engine/worlds.js` | the grounds |
