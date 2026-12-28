@@ -130,9 +130,32 @@ The best split of the work: a script writes down the speech, Claude chooses only
 - A startup launch film has one founder, one clear sentence about the product, a real demo, and one request at the end.
 - A story has one person or thing, one wish, one obstacle, a change, and a last picture that answers the first one.
 
+## 3D projects
+
+We looked at these projects for one question: do they make our films better? We tested what a computer without a card can run. For the others we read the requirements.
+
+| Project | What it is | Verdict |
+|---|---|---|
+| [Poly Haven](https://polyhaven.com) | free (CC0) skies, surfaces and objects | **In use**: the light and the surfaces of realistic films. The [add-on](https://github.com/Poly-Haven/polyhavenassets) for Blender costs money, and we do not need it |
+| [Blender](https://www.blender.org) as a [Python package](https://pypi.org/project/bpy/) | the 3D program itself | **In use**, only for films with `"real"` |
+| [Depth Anything 3](https://github.com/ByteDance-Seed/Depth-Anything-3) | depth from one picture | **Tested** on 8 drawings against version 2, which we use. `small` and `base` lose figures and faces. `mono-large` is equally good, but 7 times larger and 5 times slower. Version 2 stays |
+| [MCP for Blender](https://github.com/ahujasid/mcp-for-blender), [Blender Skills](https://github.com/EL4CTEO/blender-skills), [Open 3D Skills](https://github.com/Moh4696/open-3d-skills) | an assistant writes the 3D scene with code | Not used. Each film costs many tokens. Our scenes are ready, and a brief has one line for each |
+| [TRELLIS.2](https://github.com/microsoft/TRELLIS.2), [TripoSG](https://github.com/VAST-AI-Research/TripoSG) | a 3D object from one picture | Not built in. TRELLIS.2 needs a card with 24 GB. TripoSG needs CUDA and 8 GB, and gives a form without colours. Save the object as `.glb`: `{"blender": "object.glb"}` shows it |
+| [Infinigen](https://github.com/princeton-vl/infinigen), [Blosm](https://github.com/vvoovv/blosm), [HunyuanWorld](https://github.com/Tencent-Hunyuan/HunyuanWorld-1.0) | forests, cities, worlds | Not used. They make a world to walk through. A film shot of four seconds needs one good picture |
+| [three-geospatial](https://github.com/takram-design-engineering/three-geospatial), [Spark](https://github.com/sparkjsdev/spark) | real skies, and scans of real places, in the browser | Not used now. Good for a film about a real place, when you have a scan of it |
+| [Filament](https://github.com/google/filament), [MoonRay](https://github.com/OpenMoonRay/openmoonray), [Babylon.js](https://github.com/BabylonJS/Babylon.js) | other programs that draw 3D | Not used. They do the same work as Blender and three.js |
+| [VGGT](https://github.com/facebookresearch/vggt), [MeshLab](https://github.com/cnr-isti-vclab/meshlab), [Dream Textures](https://github.com/carson-katri/dream-textures) | 3D from many photos, repair of 3D models, painted surfaces | Not used. Our films have no such step |
+| [Kimodo](https://github.com/nv-tlabs/kimodo), [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) | movements for 3D persons | Not used. Our figures are drawings, and a video model moves them |
+
 ## Before you install a skill
 
-- Look at the owner, the age and the code. A new repository with the name of a famous project can be a trap.
+- Look at the owner, the age and the code. We opened two repositories that looked strange, and we ran what they have:
+
+| Repository | What is in it (28 December 2026) | Result |
+|---|---|---|
+| `binkljinokef/hyperframes` | Made on 17 December 2026, 784 stars, 9 files, 25 KB. The program is one line: `print("{}")`. The README describes tests that are not there, and it points to Telegram groups | It prints `{}`. There is nothing to compare. The real project is [heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) |
+| `creaturegeckobreak/capcut-pro-video-editor-latest` | 92 stars, 2 files, no code. The download button goes through a short link to a site outside GitHub | We did not run the download, because nobody can read what it does |
+
 - The number of stars is not a proof of quality.
 - Search the scripts for uploads and for keys. A skill runs on your computer with your rights.
 - Read the licence. "Noncommercial" and AGPL have conditions that can be a problem for a company.

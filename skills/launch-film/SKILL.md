@@ -8,7 +8,7 @@ description: Make a finished film from a web address or a short JSON brief - pro
 The engine draws, speaks, moves, scores, checks and renders. You write only the words: a brief with one line for each scene.
 Do not write animation code, HTML or ffmpeg commands. Do not read the files in `engine/`.
 
-`S=~/.claude/skills/launch-film`. Run each command from the folder that holds the films. A film is one folder, for example `acme/`.
+`S=~/.claude/skills/launch-film`. On Windows, write `uv run --script` before each script: `uv run --script $S/launch.py sheet acme`. Run each command from the folder that holds the films. A film is one folder, for example `acme/`.
 
 ## Choose the route
 

@@ -10,26 +10,49 @@
 8. [Looks, grounds and cuts](#looks-grounds-and-cuts)
 9. [Sizes and versions](#sizes-and-versions)
 10. [Short clips from a long recording](#short-clips-from-a-long-recording)
-11. [Use a second computer](#use-a-second-computer)
-12. [What the script checks, and what you check](#what-the-script-checks-and-what-you-check)
-13. [When something goes wrong](#when-something-goes-wrong)
-14. [Inside the engine](#inside-the-engine)
+11. [Use an NVIDIA card](#use-an-nvidia-card)
+12. [Use a second computer](#use-a-second-computer)
+13. [What the script checks, and what you check](#what-the-script-checks-and-what-you-check)
+14. [When something goes wrong](#when-something-goes-wrong)
+15. [Inside the engine](#inside-the-engine)
 
 ## Install
 
 You need:
 
-- Linux. We tested Ubuntu 24.04. For macOS, see [Use a second computer](#use-a-second-computer).
+- Linux or Windows. Each change is tested on Ubuntu 24.04 and on Windows Server 2025. For macOS, see [Use a second computer](#use-a-second-computer).
 - [uv](https://docs.astral.sh/uv/getting-started/installation/). It fetches Python and the packages by itself.
-- `ffmpeg`: `sudo apt install ffmpeg`.
+- `ffmpeg`.
 - [Claude Code](https://claude.com/claude-code), if you want Claude to write the words.
 
+### Linux
+
 ```sh
+sudo apt install ffmpeg git
 git clone https://github.com/insightLegion/video-gen
 mkdir -p ~/.claude/skills
 ln -s "$PWD/video-gen/skills/launch-film" ~/.claude/skills/launch-film
 ~/.claude/skills/launch-film/launch.py test
 ```
+
+### Windows
+
+Open PowerShell. Close it and open it again after the first three lines, so that it finds the new programs.
+
+```powershell
+winget install --id astral-sh.uv -e
+winget install --id Gyan.FFmpeg -e
+winget install --id Git.Git -e
+
+git clone https://github.com/insightLegion/video-gen
+mkdir "$HOME\.claude\skills" -Force
+New-Item -ItemType Junction -Path "$HOME\.claude\skills\launch-film" -Target "$PWD\video-gen\skills\launch-film"
+uv run --script "$HOME\.claude\skills\launch-film\launch.py" test
+```
+
+On Windows, write `uv run --script` before each script. An example: `uv run --script $S\launch.py sheet acme`. Set the folder with `$S = "$HOME\.claude\skills\launch-film"`.
+
+### Both systems
 
 The last command makes a small film and checks all parts. It ends with `all good`.
 
@@ -40,7 +63,7 @@ The last command makes a small film and checks all parts. It ends with `all good
 | Picture models | `draw.py --setup` | 12 GB |
 | Models that make pictures move | `draw.py --setup --move` | 12 GB more |
 
-In this guide, `S` is the folder of the skill:
+In this guide, `S` is the folder of the skill (on Linux):
 
 ```sh
 S=~/.claude/skills/launch-film
@@ -157,7 +180,8 @@ Some of these briefs use pictures and clips that are not in this repository. The
 - `vo` holds the spoken words of a scene. Write about 230 words for 90 seconds of a launch and 180 for a story.
 - The voice sets the time. Words, cards, bars and numbers come when they are spoken.
 - `^` before a word brings the next part of the scene at that word. `<0.5>` is a pause of half a second.
-- Write numbers and short forms as you say them: "twenty-six billion", "A P I".
+- Write numbers and short forms as people read them: `$49 a month`, `24/7`, `1990`, `3-5 days`, `acme.dev`, `FAQ`. The voice says them correctly. The captions show the figures.
+- `"said": {"Weespy": "wee spy"}` at the top of the brief gives a new name its sound.
 
 **Your own recording** is better than a computer voice:
 
@@ -188,9 +212,9 @@ $S/draw.py --setup               # 12 GB
 $S/draw.py --setup --move        # 12 GB more, for pictures that move
 ```
 
-`style` sets the look of all drawn pictures. These are the same words in all 14 styles:
+`style` sets the look of all drawn pictures. These are the same words in all 19 styles:
 
-<img src="images/styles.jpg" width="100%" alt="A fox with a red scarf reads a map in a forest, drawn in fourteen styles">
+<img src="images/styles.jpg" width="100%" alt="A girl with a red scarf and a small white dog look at a whale in the sky, drawn in nineteen styles">
 
 - `cast` describes a figure one time. It then looks the same in each picture: `"cast": {"Pip": "a small round white figure, big amber eyes, a red scarf"}`.
 - `"move": "draw"` shows the pencil lines first, then the colour.
@@ -236,6 +260,34 @@ You or Claude choose only the lines. The script cuts at quiet places, follows th
 - Do not change what the speaker means.
 - For slides or screens, add `--fit`.
 
+## Use an NVIDIA card
+
+The script finds the card by itself. You need only a current NVIDIA driver. This command says what the card does:
+
+```sh
+$S/launch.py gpu                                       # Linux
+uv run --script $S\launch.py gpu                       # Windows
+```
+
+| Work | With a card | Without a card |
+|---|---|---|
+| Drawn pictures | CUDA, 1920 x 1104 | the processor, 1344 x 768 |
+| Pictures that move (`live`) | CUDA | the processor, some minutes for each scene |
+| Realistic films (`blender`) | OptiX | the processor |
+| 3D letters, pictures with depth | Vulkan, or Direct3D 11 on Windows | the processor |
+| The video file | NVENC | the processor |
+
+The script draws the same twelve frames on the card and on the processor. It uses the card for the film only when the frames are the same and the card is faster. It does this check one time for each card and driver.
+
+**A card with 12 GB, for example an RTX 3060:**
+
+- The models go to the card one after the other. The words need 4.6 GB. The picture model needs 6.6 GB with its working memory. The last step works in tiles of 3.7 GB.
+- Close games and other AI programs before you draw.
+- `--jobs 4` starts fewer browsers at the same time. With a card, the standard is 6.
+- `LAUNCH_GPU=0` switches the card off (PowerShell: `$env:LAUNCH_GPU = 0`).
+
+**What is tested, and what is not.** We had no computer with an NVIDIA card. At GitHub, a Windows computer draws the test frames through Direct3D 11 in software: 0.01 % of the points are different. CUDA, OptiX and NVENC on a real card are not tested. When a check fails, the script uses the processor, and the film is the same.
+
 ## Use a second computer
 
 Write the SSH name of a Linux computer in one file:
@@ -268,7 +320,7 @@ The other computer needs `ffmpeg` and `rsync`. The script brings `uv`.
 | `this machine has no picture model yet` | Run `draw.py --setup` |
 | `Chromium needs some system libraries` | Run `uvx playwright install-deps chromium` on that computer, one time |
 | The found picture is not the right one | Use `broll.py "words" --image --list` and write the exact number |
-| The voice says a name wrong | Write the name in `vo` as it sounds |
+| The voice says a name wrong | Write its sound at the top of the brief: `"said": {"Weespy": "wee spy"}` |
 | The film is too long | Take words out of `vo`. The voice sets the length |
 | A page is empty on the picture | The site blocks the browser, or it needs a login. Use your own screenshots |
 
