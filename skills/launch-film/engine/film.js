@@ -2,19 +2,32 @@
 /* Compiles the brief into a timeline and draws any moment of it. launch.py injects window.FILM before this runs. */
 let TONES, film;
 /* tones: usual ground, second ground, rare ground. acts: the backgrounds of each chapter in turn. hue: how far a chapter moves the accent, in degrees */
+const DEEP = '#111';
 const LOOKS = {
-  studio: { tones: ['light', 'dark', 'accent'], hue: [0, 32, -34, 64], acts: [{ light: 'glow', dark: 'horizon', accent: 'aurora' }, { light: 'dots', dark: 'waves', accent: 'silk' }, { light: 'silk', dark: 'beams', accent: 'rings' }, { light: 'grid', dark: 'silk', accent: 'aurora' }],
+  studio: { tones: ['light', 'dark', 'accent'], hue: [0, 32, -34, 64], acts: [{ light: 'plain', dark: 'horizon', accent: 'aurora' }, { light: 'glow', dark: 'plain', accent: 'plain' }, { light: 'plain', dark: 'glow', accent: 'silk' }, { light: 'glow', dark: 'silk', accent: 'aurora' }],
     font: 'Geist', wt: 600, wt2: 560, ls: '-.052em', rd: 1, rb: 1, fx: ['blur', 'zoom'], via: ['zoom', 'push', 'blur', 'stairs', 'stack', 'slit', 'mosaic'] },
-  paper: { warm: 1, tones: ['tint', 'accent', 'dark'], hue: [0, 40, -28, 90], acts: [{ tint: 'grid', dark: 'rays', accent: 'plain' }, { tint: 'dots', dark: 'waves', accent: 'rings' }, { tint: 'silk', dark: 'grid', accent: 'silk' }],
+  paper: { warm: 1, tones: ['tint', 'accent', 'dark'], hue: [0, 40, -28, 90], acts: [{ tint: 'plain', dark: 'glow', accent: 'plain' }, { tint: 'glow', dark: 'plain', accent: 'aurora' }],
     font: 'Instrument', wt: 600, wt2: 550, ls: '-.045em', rd: .7, rb: .55, fx: ['rise', 'block'], via: ['stairs', 'push', 'blur', 'slit', 'stack', 'whip'] },
-  night: { tones: ['dark', 'light', 'accent'], hue: [0, 38, -42, 72], acts: [{ dark: 'horizon', light: 'glow', accent: 'aurora' }, { dark: 'silk', light: 'dots', accent: 'silk' }, { dark: 'waves', light: 'silk', accent: 'rings' }, { dark: 'beams', light: 'glow', accent: 'aurora' }],
+  night: { tones: ['dark', 'light', 'accent'], hue: [0, 38, -42, 72], acts: [{ dark: 'glow', light: 'plain', accent: 'aurora' }, { dark: 'plain', light: 'glow', accent: 'plain' }, { dark: 'horizon', light: 'plain', accent: 'silk' }, { dark: 'silk', light: 'glow', accent: 'aurora' }],
     font: 'Geist', wt: 560, wt2: 520, ls: '-.05em', rd: 1.1, rb: 1.6, fx: ['glow', 'blur'], via: ['blur', 'zoom', 'push', 'slit', 'mosaic', 'stack'] },
-  vivid: { tones: ['accent', 'light', 'dark'], hue: [0, 80, -62, 150], acts: [{ accent: 'aurora', light: 'dots', dark: 'dots' }, { accent: 'silk', light: 'silk', dark: 'waves' }, { accent: 'rings', light: 'glow', dark: 'aurora' }],
+  vivid: { tones: ['accent', 'light', 'dark'], hue: [0, 80, -62, 150], acts: [{ accent: 'aurora', light: 'glow', dark: 'glow' }, { accent: 'plain', light: 'plain', dark: 'aurora' }, { accent: 'silk', light: 'glow', dark: 'plain' }],
     font: 'Bricolage', wt: 700, wt2: 600, ls: '-.045em', rd: 1.5, rb: 3, fx: ['wave', 'rise'], via: ['stairs', 'push', 'zoom', 'stack', 'mosaic', 'whip'] },
   /* for told stories: a serif face, dark rooms and paper, slow soft changes */
-  story: { warm: 1, tones: ['dark', 'tint', 'accent'], hue: [0], acts: [{ dark: 'glow', tint: 'plain', accent: 'plain' }, { dark: 'rays', tint: 'grid' }, { dark: 'aurora', tint: 'plain' }],
+  story: { warm: 1, tones: ['dark', 'tint', 'accent'], hue: [0], acts: [{ dark: 'glow' }, { dark: 'aurora' }, { dark: 'silk' }],
     font: 'Iserif', small: 'Instrument', big: 1.2, rest: .5, wt: 400, wt2: 400, ls: '-.022em', rd: .6, rb: .8, fx: ['blur'], soft: 'fade', via: ['ink', 'tear', 'zoom', 'blur'] },
-  mono: { tones: ['light', 'dark', 'accent'], hue: [0], acts: [{}, { dark: 'waves' }, { light: 'grid' }], font: 'Hanken', wt: 700, wt2: 600, ls: '-.055em', rd: .5, rb: .4, fx: ['block', 'rise', 'decode'], via: ['push', 'stairs', 'slit', 'whip'] },
+  mono: { tones: ['light', 'dark', 'accent'], hue: [0], acts: [{}], font: 'Hanken', wt: 700, wt2: 600, ls: '-.055em', rd: .5, rb: .4, fx: ['block', 'rise', 'decode'], via: ['push', 'stairs', 'slit', 'whip'] },
+  /* flat themes: solid colours, no light and no soft shadows. own: their grounds, from the hue and the strength of the accent; sh: the edge of cards and buttons */
+  flat: { own: (H, C) => ({ light: { bg: [.975, .012, H] }, tint: { bg: [.9, Math.min(C, .07), H] }, dark: { bg: [.235, Math.min(C, .075), H], card: [.31, Math.min(C, .09), H] } }), sh: 'none', tones: ['accent', 'light', 'dark'], hue: [0, 46, -50, 130], acts: [{}],
+    font: 'Hanken', wt: 800, wt2: 660, ls: '-.055em', rd: 1, rb: 1.3, fx: ['rise', 'zoom', 'block'], via: ['push', 'stairs', 'mosaic', 'slit', 'whip', 'dots'] },
+  swiss: { own: H => ({ light: { bg: [.935, 0, 0], ink: [.14, 0, 0] }, tint: { bg: [.985, 0, 0], ink: [.14, 0, 0] }, dark: { bg: [.17, 0, 0], ink: [.97, 0, 0], card: [.23, 0, 0] } }), sh: '0 0 0 .2rem var(--ink)', tones: ['light', 'accent', 'dark'], hue: [0], acts: [{}],
+    font: 'Hanken', wt: 700, wt2: 560, ls: '-.05em', rd: 0, rb: 0, fx: ['rise', 'snap'], via: ['push', 'slit', 'whip', 'stairs'] },
+  pastel: { own: (H, C) => ({ light: { bg: [.965, .022, H], ink: [.26, .06, H] }, tint: { bg: [.9, Math.min(C, .065), H], ink: [.27, .08, H] }, dark: { bg: [.31, Math.min(C, .09), H], card: [.38, Math.min(C, .1), H] }, accent: [.83, Math.min(C, .115), H] }), sh: 'none', tones: ['tint', 'accent', 'dark'], hue: [0, 75, -80, 160], acts: [{}],
+    font: 'Bricolage', wt: 700, wt2: 600, ls: '-.045em', rd: 1.7, rb: 3, fx: ['wave', 'rise'], via: ['stairs', 'dots', 'push', 'mosaic', 'stack'] },
+  terminal: { own: H => ({ light: { bg: [.2, .025, H], ink: [.95, .03, H], card: [.25, .03, H] }, tint: { bg: [.24, .03, H], ink: [.95, .03, H], card: [.29, .03, H] }, dark: { bg: [.14, .015, H], ink: [.95, .03, H], card: [.19, .02, H] } }), sh: '0 0 0 .18rem var(--a)', tones: ['dark', 'light', 'accent'], hue: [0], acts: [{}],
+    font: 'Mono', wt: 600, wt2: 500, ls: '-.055em', big: .84, rd: .2, rb: .15, fx: ['decode', 'snap'], via: ['flash', 'slit', 'mosaic', 'whip'] },
+  /* printed paper, shown at 12 pictures a second */
+  zine: { step: 12, own: (H, C) => ({ light: { bg: [.935, .026, 88], ink: [.19, .02, 60], card: [.985, .012, 90] }, tint: { bg: [.86, .05, 82], ink: [.19, .02, 60], card: [.985, .012, 90] }, dark: { bg: [.21, .012, 60], ink: [.95, .025, 88], card: [.28, .014, 60] } }), sh: '.8rem 1rem 0 rgba(20,15,8,.32)', tones: ['light', 'accent', 'tint'], hue: [0, 60, -60], acts: [{}],
+    font: 'Bricolage', wt: 800, wt2: 640, ls: '-.04em', rd: 0, rb: 0, fx: ['snap', 'block'], via: ['tear', 'whip', 'dots', 'push'] },
 };
 /* a chapter never moves the brand colour into mustard or olive: then it moves the other way */
 const hueOf = (hue, d) => { const muddy = x => { x = (x + 360) % 360; return x > 62 && x < 128; }; return d && muddy(hue + d) && !muddy(hue) ? (muddy(hue - d) ? 0 : -d) : d; };
@@ -93,15 +106,15 @@ function compile() {
   const B = FILM.brief, [w, hh] = FILM.size; W = w; H = hh; U = Math.min(W, H) / 1080; P = H > W * 1.05;
   document.documentElement.style.fontSize = 10 * U + 'px';
   const stage = document.getElementById('film'), look = { ...LOOKS[FILM.look], ...(B.type === 'Serif' ? { font: 'Iserif', small: 'Instrument', big: 1.2, wt: 400, wt2: 400, ls: '-.022em' } : B.type ? { font: B.type, small: 0, big: 1 } : {}) }, seed = FILM.seed, warm = look.warm || B.warm, home = rgb2lch(hex2rgb(B.accent));
-  TONES = tones(B.accent, warm, B.accent2); stage.classList.toggle('duo', !!B.accent2);
+  const ton = (a, two) => tones(a, warm, two, look.own); TONES = ton(B.accent, B.accent2); stage.classList.toggle('duo', !!B.accent2); stage.classList.toggle('flat', !!look.sh);
   film = { look, seed, beat: FILM.beat, fps: FILM.fps, scenes: [], vias: [], brief: B, mem: {}, stage };
   film.fx = B.fx || look.fx[Math.floor(rand(seed, 'fx') * look.fx.length)]; film.fx2 = film.fx === 'rise' ? 'rise' : 'blur';
-  for (const [k, v] of Object.entries({ '--font': FILM.font || look.font, '--small': FILM.font || look.small || look.font, '--wt': look.wt, '--wt2': look.wt2, '--ls': look.ls, '--rd': look.rd, '--rb': look.rb })) stage.style.setProperty(k, v);
+  for (const [k, v] of Object.entries({ '--font': FILM.font || look.font, '--small': FILM.font || look.small || look.font, '--wt': look.wt, '--wt2': look.wt2, '--ls': look.ls, '--rd': look.rd, '--rb': look.rb, '--sh': look.sh || 'none' })) stage.style.setProperty(k, v);
   const specs = B.scenes, n = specs.length, seen = {}; const many = specs.filter(s => 'chapter' in s).length > 1; let run = 0, prev = null, act = 0, set_ = TONES, chapters = 0;
   specs.forEach((s, i) => {
     const kind = kindOf(s);
     if (!kind) throw Error(`scene ${i + 1}: no known kind in {${Object.keys(s)}}. Known: ${Object.keys(K).join(', ')}`);
-    if (kind === 'chapter') { act = ++chapters; const dH = hueOf(home[2], many ? look.hue[act % look.hue.length] : 0); set_ = s.accent ? tones(s.accent, warm) : dH ? tones([home[0], home[1], home[2] + dH], warm, TONES.two && [TONES.two[0], TONES.two[1], TONES.two[2] + dH]) : TONES; }
+    if (kind === 'chapter') { act = ++chapters; const dH = hueOf(home[2], many ? look.hue[act % look.hue.length] : 0); set_ = s.accent ? ton(s.accent) : dH ? ton([home[0], home[1], home[2] + dH], TONES.two && [TONES.two[0], TONES.two[1], TONES.two[2] + dH]) : TONES; }
     else if (kind === 'logo' || kind === 'recap') { act = 0; set_ = TONES; }                    // the end belongs to the brand
     const id = hash(JSON.stringify(s)), key = `${seed}-${id}${seen[id] = (seen[id] || 0) + 1}`, [base, alt, third] = look.tones; let tone = s.tone;   // the key comes from the scene itself: other scenes can come and go
     if (!tone) { tone = i === 0 ? base : kind === 'chapter' ? (chapters % 2 && prev !== 'accent' ? 'accent' : prev === alt ? base : alt) : kind === 'logo' ? (prev === alt ? base : alt) : /^(versus|switch)$/.test(kind) ? base : run >= 2 ? (prev === alt ? base : rand(key, 'tone') < .35 && kind === 'say' ? third : alt) : prev === base ? base : prev === alt && run < 2 && rand(key, 'stay') < .3 ? alt : base; }
@@ -121,7 +134,7 @@ function compile() {
       } };
     if (kind !== 'say' && !(kind === 'chapter' && !s.sub) && !(kind === 'count' && !/%/.test(s.count))) bg.dataset.low = 1;
     const wn = kind === 'picture' && (FILM.pictures[i] || []).length < 2 ? 'plain' : s.world || B.world && tone === base && B.world || look.acts[act % look.acts.length][tone] || 'plain', paint = (WORLD[wn] || WORLD.plain)(bg, T, key);
-    let sc; HEAR = c.vo ? { v: c.vo, t0: c.v0, k: 0, alone: ['say', 'chapter', 'versus', 'quote', 'chart'].includes(kind) ? 1 : ['list', 'cards', 'flow', 'layers'].includes(kind) ? 2 : 0 } : null; const aside = s.friend && !['picture', 'clip', 'talk', 'split'].includes(kind) ? (P ? [W, H * .74] : [W * .8, H]) : null;      // the scene makes room for the figure beside it
+    let sc; HEAR = c.vo ? { v: c.vo, t0: c.v0, k: 0, alone: ['say', 'chapter', 'versus', 'quote', 'chart'].includes(kind) ? 1 : ['list', 'cards', 'flow', 'layers', 'timeline', 'race', 'form', 'table', 'bill', 'posts', 'keys'].includes(kind) ? 2 : 0 } : null; const aside = s.friend && !['picture', 'clip', 'talk', 'split'].includes(kind) ? (P ? [W, H * .74] : [W * .8, H]) : null;      // the scene makes room for the figure beside it
     try { sc = aside ? beside(K[kind], s, c, aside) : K[kind](s, c); } catch (e) { throw Error(`scene ${i + 1} (${kind}): ${e.message}`); }
     film.scenes.push(Object.assign(sc, { i, kind, spec: s, root, bg, wrap, cam, tn: T, tone, act, paint, key, picks, wn, vo: c.vo, v0: c.v0 })); HEAR = null;
   });
@@ -180,7 +193,7 @@ function seek(t, still = t) {
   const pulse = Math.exp(-5 * (t / film.beat % 1)), jobs = [];
   for (const s of film.scenes) {
     const on = t >= s.from && t < s.to; s.root.style.display = on ? '' : 'none'; if (!on) continue;
-    reset(s); s.paint(t - s.t0, pulse); const j = s.draw(Math.min(t - s.t0, s.freeze ?? 1e9), s.T); if (j?.then) jobs.push(j);
+    const n = film.look.step, u = n ? Math.floor((t - s.t0 + STILL) * n + 1e-6) / n - STILL : t - s.t0; reset(s); s.paint(u, pulse); const j = s.draw(Math.min(u, s.freeze ?? 1e9), s.T); if (j?.then) jobs.push(j);
   }
   film.subs?.(t); film.friend?.(t); const cj = film.corner?.(t); if (cj?.then) jobs.push(cj);
   for (const v of film.vias) { const on = t >= v.from && t < v.to; if (v.disc) v.disc.style.visibility = on ? '' : 'hidden'; if (on) VIA[v.kind].draw(t - v.cut, v.a, v.b, v); }
@@ -204,6 +217,7 @@ function grain() {
 
 /* how many shutter samples each frame needs: from the real travel of every visible thing between two frames */
 async function plan(lo, hi) {
+  if (film.look.step) return Array(hi - lo + 1).fill(1);                    // a film in steps has no motion blur
   const out = [], fps = film.fps; let prev = null, ex = 0;
   for (let f = lo; f <= hi; f++) {
     await seek(f / fps); const now = new Map();
@@ -221,7 +235,7 @@ async function plan(lo, hi) {
 /* things a machine can see are wrong: text cut off, too small, on top of other text, too fast to read, missing pictures */
 /* how far a text stands out from the first solid colour behind it */
 function contrast(e, root, ground) {
-  const rgb = s => (s.match(/[\d.]+/g) || []).map(Number), lum = c => { const [r, g, b] = c.map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; }; let back = null;
+  const rgb = s => (s.match(/[\d.]+/g) || []).map(Number), lum = c => { const [r, g, b] = c.map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; }; const bar = e.closest('.mark')?.querySelector('.bar'); let back = bar ? rgb(getComputedStyle(bar).backgroundColor) : null;
   for (let q = e; q && q !== root && !back; q = q.parentElement) { const st = getComputedStyle(q), c = rgb(q.dataset?.ground || st.backgroundColor); if (st.backgroundImage !== 'none') return 9; if (c.length && (c[3] ?? 1) > .6) back = c; }
   const a = lum(rgb(getComputedStyle(e).color).slice(0, 3)), b = lum((back || rgb(ground)).slice(0, 3)); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
 }

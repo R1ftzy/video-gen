@@ -7,7 +7,7 @@ const PIX = (() => {
 in vec2 a; out vec2 uv; void main(){ uv = vec2(a.x, 1. - a.y); gl_Position = vec4(a * 2. - 1., 0., 1.); }`;
   /* walk from near to far along the line of sight; the first surface that is met is what the eye sees. Behind a rim there is no picture: the ground beside it is used */
   const FS = `#version 300 es
-precision highp float; in vec2 uv; out vec4 o; uniform sampler2D pic, dep; uniform vec2 cover, shift, mid; uniform float zoom, dolly, focus, time, fog, glow, shade, lift, ink, old; uniform vec3 tint;
+precision highp float; in vec2 uv; out vec4 o; uniform sampler2D pic, dep, cut; uniform vec2 cover, shift, mid; uniform float zoom, dolly, focus, time, fog, glow, shade, lift, ink, old, only; uniform vec3 tint;
 vec2 at(vec2 q, float d){ return mid + ((q - .5) * cover - shift * (d - focus)) / (zoom * (1. + dolly * (d - focus))); }
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
@@ -29,7 +29,7 @@ void main(){
     for (float i = 0.; i < 3.; i += 1.) s += .25 * step(.5, hash(vec2(floor(time * 2.5), i))) * smoothstep(.0011, 0., abs(uv.x - hash(vec2(floor(time * (.7 + i * .4)), i + 9.)) - .003 * noise(vec2(uv.y * 5., f * .3)))) * noise(vec2(uv.y * 12., f + i));
     vec2 w = uv * vec2(8., 4.5), k = floor(w); if (hash(k + f * 1.7) > .955) s -= .55 * smoothstep(.045, .02, length((fract(w) - .2 - .6 * vec2(hash(k + f), hash(k - f))) * vec2(1., .4 + 1.6 * l)) + .02 * noise(uv * 160.)); c = mix(c, s, old); }
   vec2 v = (uv - .5) * vec2(1.02, .96); c *= 1. - .42 * smoothstep(.38, .86, length(v)); c = (c - .5) * 1.04 + .5 + lift; c *= 1. - shade * smoothstep(.45, 1., uv.y);
-  o = vec4(c, 1.); }`;
+  float m = only > 0. ? smoothstep(.2, .8, texture(cut, p).r) : 1.; o = vec4(clamp(c, 0., 1.) * m, m); }`;                                   // only: nothing but what stands in front
   const VP = `#version 300 es
 in vec4 a; in vec4 b; in vec4 col; out vec2 k; out vec4 c; out vec3 w; void main(){ k = a.zw; c = col; w = vec3(a.x, a.y, b.x); gl_Position = vec4(a.x * 2. - 1., 1. - a.y * 2., 0., 1.); w.z = b.x; }`;
   const FP = `#version 300 es
@@ -37,7 +37,7 @@ precision highp float; in vec2 k; in vec4 c; in vec3 w; out vec4 o; uniform samp
 void main(){ float r = length(k), a = shape == 1 ? (1. - abs(k.x)) * smoothstep(1., .2, abs(k.y)) : shape == 2 ? smoothstep(1., .82, length(vec2(k.x * 1.9, k.y))) : shape == 3 ? exp(-5.5 * r * r) + .55 * exp(-60. * r * r) : smoothstep(1., soft, r);
   float z = texture(dep, mid + (w.xy - .5) * cover / zoom).r; a *= c.a * (1. - smoothstep(w.z, w.z + .07, z)); o = vec4(c.rgb * a, a * (1. - add)); }`;
   const build = (v, f) => { const p = gl.createProgram(); for (const [k, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const q = gl.createShader(k); gl.shaderSource(q, s); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS)) throw Error('picture shader: ' + gl.getShaderInfoLog(q)); gl.attachShader(p, q); } gl.linkProgram(p); const u = new Proxy({}, { get: (m, n) => m[n] ??= gl.getUniformLocation(p, n) }); return { p, u }; };
-  const start = () => { if (gl) return; cv = document.createElement('canvas'); cv.width = W; cv.height = H; gl = cv.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true }); if (!gl) throw Error('pictures need WebGL 2'); prog.pic = build(VS, FS); prog.air = build(VP, FP); buf = gl.createBuffer(); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); };
+  const start = () => { if (gl) return; cv = document.createElement('canvas'); cv.width = W; cv.height = H; gl = cv.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true }); if (!gl) throw Error('pictures need WebGL 2'); prog.pic = build(VS, FS); prog.air = build(VP, FP); buf = gl.createBuffer(); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); };
   const upload = (b, mip) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, b); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); if (mip) gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); return t; };
   const bitmap = src => fetch(src).then(r => r.blob()).then(createImageBitmap);
   return {
@@ -46,8 +46,8 @@ void main(){ float r = length(k), a = shape == 1 ? (1. - abs(k.x)) * smoothstep(
     /* a texture for one frame of a moving picture */
     frame(src) { start(); return bitmap(src).then(b => { const t = upload(b, true); b.close(); return t; }); },
     draw(g, o, parts) {
-      const q = prog.pic; gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.useProgram(q.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, o.pic); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, o.dep); gl.uniform1i(q.u.pic, 0); gl.uniform1i(q.u.dep, 1);
-      gl.uniform2f(q.u.cover, ...o.cover); gl.uniform2f(q.u.shift, ...o.shift); gl.uniform2f(q.u.mid, ...o.mid); gl.uniform3f(q.u.tint, ...o.tint); for (const k of ['zoom', 'dolly', 'focus', 'time', 'fog', 'glow', 'shade', 'lift', 'ink', 'old']) gl.uniform1f(q.u[k], o[k] || 0);
+      const q = prog.pic; gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.useProgram(q.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, o.pic); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, o.dep); gl.uniform1i(q.u.pic, 0); gl.uniform1i(q.u.dep, 1); gl.uniform1i(q.u.cut, 2); if (o.only) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, o.cut); }
+      gl.uniform2f(q.u.cover, ...o.cover); gl.uniform2f(q.u.shift, ...o.shift); gl.uniform2f(q.u.mid, ...o.mid); gl.uniform3f(q.u.tint, ...o.tint); for (const k of ['zoom', 'dolly', 'focus', 'time', 'fog', 'glow', 'shade', 'lift', 'ink', 'old', 'only']) gl.uniform1f(q.u[k], o[k] || 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STREAM_DRAW); for (let i = 0; i < 4; i++) gl.disableVertexAttribArray(i); const a = gl.getAttribLocation(q.p, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       for (const s of parts || []) {                                      // quads: x y, corner, depth, colour
         const r = prog.air; gl.useProgram(r.p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1i(r.u.dep, 1); gl.uniform2f(r.u.cover, ...o.cover); gl.uniform2f(r.u.mid, ...o.mid); gl.uniform1f(r.u.zoom, o.zoom); gl.uniform1f(r.u.soft, s.soft ?? .1); gl.uniform1f(r.u.add, s.add || 0); gl.uniform1i(r.u.shape, s.shape || 0);
@@ -99,6 +99,13 @@ const MOVES = {
 const topShade = () => h('div', { style: { position: 'absolute', left: -20, top: -20, width: W + 40, height: H * .46, background: 'linear-gradient(rgba(0,0,0,.28), rgba(0,0,0,.4) 52%, transparent)' } });
 /* words that stand on a picture: white, with a light tint of the accent */
 const onPicture = e => { e.style.color = '#fff'; e.style.setProperty('--a', css([.87, Math.max(.1, Math.min(.17, TONES.C)), TONES.H])); e.style.setProperty('--a2', TONES.two ? css([.87, Math.max(.1, Math.min(.17, TONES.two[1])), TONES.two[2]]) : 'var(--a)'); e.style.setProperty('--onA', '#14110c'); };
+/* large words between the ground and what stands in front of it. They look for a height where they are partly covered, but can still be read */
+function standBehind(str, c, q, cover) {
+  const b = text(str, { letters: true }), cv = h('canvas', { width: W, height: H, style: { position: 'absolute', left: 0, top: 0, width: W, height: H } }); c.wrap.append(b.el, cv); b.el.style.position = 'absolute'; onPicture(b.el); b.em = fit(b.el, base() * (countWords(str) < 3 ? .42 : .28), W * .94, H * .5); const r = b.el.getBoundingClientRect();
+  const hid = y => { let v = 0, n = 0; for (let i = 0; i < 18; i++) for (let j = 0; j < 32; j++) { const X = ((j + .5) / 32 - .5) / cover[0] + .5, Y = ((i + .5) / 18 - .5) / cover[1] + .5; if (Math.abs(X - .5) < r.width / W / 2 && Math.abs(Y - y) < r.height / H * .42) { v += +q.grid[i][j] / 9; n++; } } return n ? v / n : 0; };
+  let best = [9, .4]; for (let y = r.height / H / 2 + .04; y < .7; y += .02) { const k = Math.abs(hid(y) - .2) + .22 * Math.abs(y - .36); if (k < best[0]) best = [k, y]; } place(b, W / 2, H * best[1]); const L = b.words.flatMap(w => w.letters || []), n = L.length;
+  return { g: cv.getContext('2d'), play(t, o) { const z = .3 - o.focus; b.el.style.transform = `translate(${f2(o.shift[0] * z / cover[0] * W)}px,${f2(o.shift[1] * z / cover[1] * H)}px) scale(${f2(1 + (o.zoom - 1) * .5)})`; b.words.forEach(w => set(w.i, { o: seg(t, .1, .2) })); L.forEach((l, i) => { const p = spring(t - .12 - .5 * i / Math.max(1, n), 1.5, .8); set(l, { y: .9 * b.em * (1 - p), o: seg(t - .12 - .5 * i / Math.max(1, n), 0, .12) }); }); } };
+}
 /* ---- one drawn or found picture that fills the frame ---- */
 K.picture = (s, c) => {
   const Q = FILM.pictures[c.i]; if (Q.length > 1) return prints(s, c, Q);
@@ -106,6 +113,7 @@ K.picture = (s, c) => {
   c.wrap.prepend(cv); const r = q.frames ? q.frames.w / q.frames.h : q.w / q.h, ar = W / H, cover = r > ar ? [ar / r, 1] : [1, r / ar], pic = q.frames ? null : PIX.load(q.src, true), dep = PIX.load(q.depth), seen = new Map(), start = q.frames ? null : pic;
   const film = q.frames, frame = k => { if (!seen.has(k)) { if (seen.size > 6) { const [o, p] = seen.entries().next().value; seen.delete(o); p.then(PIX.drop); } seen.set(k, PIX.frame(`${film.dir}/${String(k + 1).padStart(5, '0')}.jpg`)); } return seen.get(k); };
   const b = s.say ? caption(s.say, c, { cls: 'big' }) : null, mid = s.place === 'center', up = P && !!c.vo && !!b && !mid, low = !!b && !mid && !up; if (up) c.wrap.append(topShade()); if (b) { c.wrap.append(b.el); b.el.style.position = 'absolute'; onPicture(b.el); b.el.style.textShadow = `0 ${2 * U}px ${40 * U}px rgba(0,0,0,.45)`; b.place(base() * (mid ? .14 : .1), W * .8, H * .5); place(b, W / 2, mid ? H * .47 : H * (up ? .24 : P ? .74 : .8), .5, .5); b.time(c.lead + (c.vo ? 0 : .3)); }
+  const word = s.behind && q.mask ? standBehind(s.behind, c, q, cover) : null, cut = word && PIX.load(q.mask);
   const tag = s.name ? nametag(s, c) : null, from = q.credit ? h('div', { text: q.credit, style: { position: 'absolute', right: W * .02, bottom: H * .018, fontSize: 19 * U, fontWeight: 500, color: '#fff', opacity: .5, letterSpacing: '-.01em', textShadow: '0 0 6px rgba(0,0,0,.6)' } }) : null; if (from) c.wrap.append(from);
   const spot = s.spot && s.spot.length > 1 ? s.spot : null, tS = spot ? (c.vo?.marks?.length ? c.v0 + c.vo.marks[0] : c.lead + 1.5) : 0, near = spot ? clamp(q.w * cover[0] / 1100, 1.5, 2.3) : 1;
   const ring = spot ? svg('path', { d: 'M62 6C30 1 5 20 5 50 5 80 25 96 52 95 80 94 96 76 95 48 94 22 76 4 44 8', pathLength: 1, fill: 'none', stroke: css([.87, Math.max(.1, Math.min(.17, TONES.C)), TONES.H]), 'stroke-width': 4.5, 'stroke-linecap': 'round' }) : null, pen = spot ? h('div', { style: { position: 'absolute', left: 0, top: 0, width: 150 * U, height: 150 * U } }, svg('svg', { viewBox: '0 0 100 100', style: 'width:100%;height:100%;overflow:visible' }, ring), spot[2] ? h('div', { 'data-t': 1, text: spot[2], style: { position: 'absolute', left: 178 * U, top: 48 * U, whiteSpace: 'nowrap', fontSize: 42 * U, fontWeight: 600, letterSpacing: '-.02em', color: '#fff', textShadow: `0 0 ${18 * U}px rgba(0,0,0,.7)` } }) : null) : null; if (pen) c.wrap.append(pen);
@@ -120,9 +128,9 @@ K.picture = (s, c) => {
     if (o.old) o.mid = o.mid.map((v, j) => v + .0022 * (rand(c.key, j, Math.floor(t * 12)) - .5));
     aim(c.cam, { x: W / 2, y: H / 2, z: 1 }); b?.play(t); tag?.(t, T);
     if (pen) { const z = (dep.near?.(spot[0], spot[1]) ?? .3) - o.focus, at = [0, 1].map(j => .5 + ((spot[j] - o.mid[j]) * o.zoom * (1 + o.dolly * z) + o.shift[j] * z) / cover[j]), p = E.io(seg(t, tS, tS + .75)); ring.style.strokeDasharray = '1 1'; ring.style.strokeDashoffset = f2(1 - p); set(pen, { x: at[0] * W - 75 * U, y: at[1] * H - 75 * U, o: p > .004 ? 1 : 0 }); if (pen.children[1]) pen.children[1].style.opacity = f2(seg(t, tS + .4, tS + .8)); }
-    const go = p => { o.pic = p; o.dep = dep.t; if (start?.sky) o.tint = start.sky.map(v => lerp(v, 1, .25)); PIX.draw(g, o, A.filter(a => a.n).map(a => quads(a, c.key, t + 20, o))); };
-    if (film) { const i = clamp(Math.floor((t + STILL) / T * film.n), 0, film.n - 1); o.shift = [0, 0]; o.dolly = 0; return Promise.all([dep.p, frame(i)]).then(x => go(x[1])); }
-    if (pic.t && dep.t) return go(pic.t); return Promise.all([pic.p, dep.p]).then(() => go(pic.t));
+    word?.play(t, o); const go = p => { o.pic = p; o.dep = dep.t; if (start?.sky) o.tint = start.sky.map(v => lerp(v, 1, .25)); PIX.draw(g, o, A.filter(a => a.n).map(a => quads(a, c.key, t + 20, o))); if (word) { word.g.clearRect(0, 0, W, H); PIX.draw(word.g, { ...o, only: 1, cut: cut.t }); } };
+    if (film) { const i = clamp(Math.floor((t + STILL) / T * film.n), 0, film.n - 1); o.shift = [0, 0]; o.dolly = 0; return Promise.all([dep.p, frame(i), cut?.p]).then(x => go(x[1])); }
+    if (pic.t && dep.t && (!cut || cut.t)) return go(pic.t); return Promise.all([pic.p, dep.p, cut?.p]).then(() => go(pic.t));
   } };
 };
 

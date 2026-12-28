@@ -27,8 +27,9 @@ from rig import cores, in_list, nvenc, nvidia, picture_size, probe, seconds, uv,
 from far import beside, far, far_host, leave, waits
 
 SIZES = {"16:9": (1920, 1080), "9:16": (1080, 1920), "1:1": (1080, 1080), "4:5": (1080, 1350)}
-LOOKS = ["studio", "paper", "night", "vivid", "mono"]; ASKED = ["story"]      # looks that are used only when the brief asks
-SPARE = "check arrow-up arrow-right plus paperclip mic lock".split()
+LOOKS = ["studio", "flat", "paper", "night", "swiss", "vivid", "pastel", "mono"]; ASKED = ["story", "terminal", "zine"]      # looks that are used only when the brief asks
+SPARE = "check x arrow-up arrow-right plus paperclip mic lock".split()
+CAPS = {w: i for i, ws in {"command:cmd": "cmd command ⌘", "option:option": "option opt ⌥", "arrow-big-up:shift": "shift ⇧", "corner-down-left:enter": "enter return ↵ ⏎", "arrow-right-to-line:tab": "tab ⇥", "delete:delete": "backspace ⌫", "arrow-up:": "up ↑", "arrow-down:": "down ↓", "arrow-left:": "left ←", "arrow-right:": "right →"}.items() for w in ws.split()}      # keys that have a sign
 UA = {"User-Agent": "launch-film/1.0"}; mimetypes.add_type("text/javascript", ".js"); mimetypes.add_type("image/webp", ".webp"); mimetypes.add_type("font/woff2", ".woff2")      # Windows takes these from its registry, where they can be missing or wrong
 FAST = ["--enable-begin-frame-control", "--run-all-compositor-stages-before-draw", "--disable-threaded-animation", "--disable-threaded-scrolling", "--disable-checker-imaging",
         "--disable-image-animation-resync", "--enable-surface-synchronization", "--font-render-hinting=none", "--disable-lcd-text", "--force-color-profile=srgb", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist",
@@ -53,13 +54,25 @@ REAL = {"set": "studio stage gallery marble desk sunset day night snow", "materi
 REAL01 = {"haze": 1, "wear": 1, "blur": 1, "key": 4, "power": 4}                  # and numbers, from 0 to this
 FEELS = "calm wonder sad dark hope triumph still".split()                                      # every scene takes these
 KINDS = {                                                                   # kind: (what its value is, its other fields, its styles)
-    "picture": ("either", "say name role move air take place live spot", ""),
+    "picture": ("either", "say name role move air take place live spot behind", ""),
     "desk": ("list", "say", "windows alerts notes"),
     "say": ("words", "sub", "center center2 follow left " + BIG), "beat": ("list", "pace", ""), "count": ("words", "label", ""), "roll": ("list", "say", ""), "prompt": ("words", "say button then", ""),
-    "screen": ("words", "say click zoom scroll tag frame with url", "flat laptop spin glide"), "cards": ("list", "say", "row carousel grid bento"), "list": ("list", "say", ""), "chart": ("list", "say type value x mark axis notes", ""),
+    "screen": ("words", "say click zoom scroll tag frame with url", "flat laptop spin glide"), "cards": ("list", "say", "row carousel grid bento"), "list": ("list", "say", ""), "chart": ("list", "say type value x mark axis notes unit", ""),
+    "timeline": ("list", "say", ""), "race": ("numbers", "say unit", ""), "form": ("list", "say button", ""), "table": ("list", "say", ""), "doc": ("words", "title from", ""), "keys": ("list", "say", ""), "bill": ("numbers", "say unit per now", ""),
+    "logos": ("list", "say", ""), "posts": ("list", "say", ""), "compare": ("list", "say", ""), "collage": ("either", "say print", "disc strip rays"),
     "hub": ("list", "say", ""), "versus": ("list", "", "replace both"), "switch": ("words", "say", ""), "chat": ("list", "say", ""), "code": ("list", "say title", ""), "wall": ("list", "say", "tilt tunnel"), "clip": ("words", "say from to secs frame sound", ""),
     "blender": ("words", "say " + " ".join([*REAL, *REAL01]), ""), "logo": ("words", "cta url", ""), "chapter": ("words", "sub accent", BIG), "flow": ("list", "say", ""), "layers": ("list", "say", ""), "globe": ("list", "say", ""), "feature": ("words", "text art img", ""),
     "quote": ("words", "by role img", ""), "recap": ("true", "say", ""), "talk": ("true", "say name role", "full card"), "split": ("list", "", "")}
+
+
+text = lambda x: isinstance(x, str) and x.strip()
+SHAPES = {                                                                  # what a list must look like; each gives the fault in words, or nothing
+    "race": lambda v: len(v) < 2 and "needs two or more names" or min(v.values()) <= 0 and "every number must be more than 0",
+    "form": lambda v: any(not text(x) or not re.match(r"\s*[^:]{1,48}:\s+\S", x) for x in v) and 'every line is "label: value", for example "Plan: {Free|*Team*|Pro}" or "Reminders: on"',
+    "table": lambda v: (len(v) < 2 or any(not isinstance(r, list) or len(r) != len(v[0]) for r in v) or not 2 <= len(v[0]) <= 5) and 'needs rows of the same length, 2 to 5 cells. The first row names the columns: [["", "Acme", "Others"], ["Works offline", true, false]]',
+    "posts": lambda v: any(not (text(x) and re.match(r"[^:]{1,48}:\s+\S", x) or isinstance(x, dict) and text(x.get("by")) and text(x.get("text"))) for x in v) and 'every post is "Ada Lovelace: her words", or {"by": "", "role": "", "text": "", "img": ""}',
+    "compare": lambda v: (len(v) != 2 or not all(map(text, v))) and 'needs two pictures: ["old.jpg|1950", "new.jpg|Today"]',
+    "collage": lambda v: len(v) > 6 and "holds up to 6 pictures", "timeline": lambda v: len(v) > 9 and "holds up to 9 events. Make two scenes of it"}
 
 
 def plan(name):
@@ -89,11 +102,12 @@ def faults(B):
         if kinds == ["vo"]: continue                                        # only spoken words: they are shown too
         if len(kinds) != 1: out.append(f"scene {i}: " + (f'has {" and ".join(kinds)}; make them two scenes' if kinds else f'no known kind in {", ".join(s)}. Known: {", ".join(KINDS)}')); continue
         k = kinds[0]; v = s[k]; form, own, styles = KINDS[k]; w = f"scene {i} ({k})"
-        if form == "either" and not (isinstance(v, (str, list)) and v) or form == "list" and (not isinstance(v, list) or not v) or form == "words" and not (isinstance(v, (str, int, float)) and str(v).strip() or k == "say" and isinstance(v, list) and v): out.append(f"{w}: needs " + ("a list: [...]" if form == "list" else "words" if form == "words" else "words, or a list"))
+        if form == "either" and not (isinstance(v, (str, list)) and v) or form == "list" and (not isinstance(v, list) or not v) or form == "words" and not (isinstance(v, (str, int, float)) and str(v).strip() or k == "say" and isinstance(v, list) and v) or form == "numbers" and not (isinstance(v, dict) and v and all(isinstance(x, (int, float)) and not isinstance(x, bool) and x >= 0 for x in v.values())): out.append(f"{w}: needs " + {"list": "a list: [...]", "words": "words", "numbers": 'names with plain numbers, for example {"By hand": 240, "Acme": 4}'}.get(form, "words, or a list"))
         for q in s: one(w, "unknown field", q, [k, "style", *own.split(), *ANY] if styles else [k, *own.split(), *ANY])
         if isinstance(v, list) and any(x in (None, "", [], {}) for x in v): out.append(f"{w}: the list has an empty item")
         if k == "versus" and isinstance(v, list) and len(v) != 2: out.append(f'{w}: needs two sides, for example [["Before", "3 days"], ["Now", "20 minutes"]]')
-        for q in ("from", "to", "secs"):
+        if isinstance(v, (list, dict)) and k in SHAPES and (why := SHAPES[k](v)): out.append(f"{w}: {why}")
+        for q in ("from", "to", "secs") if k == "clip" else ():
             try: q in s and seconds(s[q])
             except ValueError as e: out.append(f'{w}: "{q}": {e}')
         one(w, "unknown tone", s.get("tone"), ["light", "tint", "dark", "accent"]); one(w, "unknown world", s.get("world"), WORLDS); one(w, "unknown via", s.get("via"), VIAS); one(w, "unknown fx", s.get("fx"), FXS)
@@ -120,7 +134,11 @@ def chart_faults(v, s):
     """what makes a chart wrong or not honest"""
     try: v = [float(x) for x in v]
     except (TypeError, ValueError): return ['needs plain numbers, for example 1200 and not "1,200" or "1.2k"']
-    x = [str(q) for q in s.get("x") or []]; n = len(v); a = s.get("axis"); bars = (s.get("type") or ("bars" if n <= 7 else "line")) == "bars"
+    x = [str(q) for q in s.get("x") or []]; n = len(v); a = s.get("axis"); t = s.get("type")
+    if t not in (None, "bars", "line", "rows", "donut", "dots"): return [f'unknown type "{t}". Known: bars, line, rows, donut, dots']
+    if t in ("rows", "donut") and (len(x) != n or min(v) < 0 or not sum(v)): return [f'"{t}" needs a name in "x" for every number, and no number below 0']
+    if t == "dots" and not (n <= 2 and all(q == int(q) for q in v) and 0 <= v[0] <= (v + [100])[1] <= 200): return ['"dots" shows so many out of so many: [7, 10], or [73] for 73 of 100']
+    bars = (s.get("type") or ("bars" if n <= 7 else "line")) == "bars"
     if len(x) == 2 < n and all(re.fullmatch(r"-?\d+", q) for q in x) and int(x[1]) - int(x[0]) == n - 1: x = [str(int(x[0]) + i) for i in range(n)]
     out = [f'the note "{q}" is not a label in "x"' for q in s.get("notes") or {} if q not in x]
     if a is not None and not isinstance(a, (int, float)): out.append('"axis" is the number at which the values begin')
@@ -174,9 +192,10 @@ def icon_table(brief, d):
         elif isinstance(v, list): [walk(x, items) for x in v]
         elif isinstance(v, dict):
             if isinstance(v.get("icon"), str): want(v["icon"], True)
-            [walk(x, items or k in ("cards", "hub", "list", "tag", "flow", "layers", "feature", "desk")) for k, x in v.items()]
+            [walk(x, items or k in ("cards", "hub", "list", "tag", "flow", "layers", "feature", "desk", "keys", "logos")) for k, x in v.items()]
     for s in brief.get("scenes", []):
         if s.get("desk") and s.get("style") != "notes": s["desk"] = [alert(x) for x in s["desk"]]; want("bell", True)
+        if s.get("keys"): s["keys"] = [CAPS.get(str(x).lower(), str(x)) for x in s["keys"]]
     walk(brief.get("scenes", [])); brief.get("icon") and want(brief["icon"], True)
     if bad: die("; ".join(bad))
     return out
@@ -196,7 +215,7 @@ def load(d, a):
     two = B["accent"] if isinstance(B["accent"], list) else [B["accent"]]
     if not 1 <= len(two) <= 2 or not all(re.fullmatch(r"#?[0-9a-fA-F]{3}|#?[0-9a-fA-F]{6}", str(x)) for x in two): die('"accent" must be a hex colour such as "#4F5BE8", or a list of two: then marked words run from the first to the second')
     B["accent"] = two[0]; B.pop("accent2", 0); B.update({"accent2": two[1]} if len(two) > 1 else {})
-    icons = icon_table(B, d); images, shots, clips, pics = [], {}, {}, {}; site = json.loads((d / "site/site.json").read_text()) if (d / "site/site.json").exists() else {"shots": {}}
+    icons = icon_table(B, d); images, shots, clips, pics, cuts = [], {}, {}, {}, {}; site = json.loads((d / "site/site.json").read_text()) if (d / "site/site.json").exists() else {"shots": {}}
     def picture(name, must=True):
         if name in shots: return True
         s = site["shots"].get(name)
@@ -227,8 +246,11 @@ def load(d, a):
         if s.get("img"): s["img"] = shown.get(("card", s["img"]), {"file": s["img"]})["file"]; picture(s["img"])
         for q in s.get("cards", []):
             if isinstance(q, dict) and q.get("img"): q["img"] = shown.get(("card", q["img"]), {"file": q["img"]})["file"]; picture(q["img"])
+        for q in s.get("posts", []): isinstance(q, dict) and q.get("img") and picture(q["img"])
+        if "compare" in s: s["compare"] = ["|".join([shown.get(("card", f), {"file": f})["file"], *l]) for q in s["compare"] for f, *l in [[x.strip() for x in q.split("|")]]]; [picture(q.split("|")[0]) for q in s["compare"]]
+        if "collage" in s: cuts[i] = [{"src": "/p/" + q["file"], "w": q["w"], "h": q["h"], "label": x.partition("|")[2].strip(), "name": re.sub(r"^(draw|search):", "", x.partition("|")[0]).strip()} for x in names(s["collage"]) for q in [shown[("cut", x.partition("|")[0].strip(), printed(s, x))]]]; images.extend(q["src"] for q in cuts[i])
         if "wall" in s: s["wall"] = [shown.get(("card", q), {"file": q})["file"] for q in s["wall"]]; [picture(q, False) for q in s["wall"]]
-        if "picture" in s: pics[i] = [{**{k: v for k, v in q.items() if k not in ("file", "depth", "raw", "live")}, "src": "/p/" + q["file"], "depth": q.get("depth") and "/p/" + q["depth"], **({"frames": {**m, "dir": "/p/" + m["dir"]}} if s.get("live") and (m := q.get("live", {}).get(moves(s))) else {}), **({"label": x.partition("|")[2]} if "|" in x else {}), **({"drawn": 1} if "raw" in q else {})} for x in names(s["picture"]) for q in [shown[("full", x.partition("|")[0].strip(), s.get("take", 1))]]]; images.extend(q["src"] for q in pics[i])
+        if "picture" in s: pics[i] = [{**{k: v for k, v in q.items() if k not in ("file", "depth", "raw", "live")}, "src": "/p/" + q["file"], "depth": q.get("depth") and "/p/" + q["depth"], **({"mask": "/p/" + q["mask"]} if q.get("mask") else {}), **({"frames": {**m, "dir": "/p/" + m["dir"]}} if s.get("live") and (m := q.get("live", {}).get(moves(s))) else {}), **({"label": x.partition("|")[2]} if "|" in x else {}), **({"drawn": 1} if "raw" in q else {})} for x in names(s["picture"]) for q in [shown[("full", x.partition("|")[0].strip(), s.get("take", 1))]]]; images.extend(q["src"] for q in pics[i])
     if any(q.get("credit") for v in pics.values() for q in v): [q.setdefault("credit", "Drawing") for v in pics.values() for q in v if q.get("drawn")]          # among photos, a drawing says that it is one
     if B.get("logo"):
         if not (d / B["logo"]).is_file(): die(f'no logo file {d / B["logo"]}')
@@ -239,7 +261,7 @@ def load(d, a):
         font = "Own"
     import score
     voice = {i: own[id(s)] for i, s in enumerate(B["scenes"]) if id(s) in own}; tune = score.tune(B.get("music", "auto"), look, seed, B.get("bpm"), d, bool(voice))
-    return {"brief": B, "size": [W, H], "fps": fps, "look": look, "seed": seed, "beat": tune["beat"], "icons": icons, "images": images, "shots": shots, "clips": clips, "pictures": pics, "poses": poses, "voice": voice, "font": font, "fontFile": B.get("font")}, tune
+    return {"brief": B, "size": [W, H], "fps": fps, "look": look, "seed": seed, "beat": tune["beat"], "icons": icons, "images": images, "shots": shots, "clips": clips, "pictures": pics, "cuts": cuts, "poses": poses, "voice": voice, "font": font, "fontFile": B.get("font")}, tune
 
 
 def search(d, s, tall):
@@ -375,7 +397,7 @@ def sheet(d, a):
 
 def claims(B):
     """Numbers in the copy: the script cannot know if they are true, so it lists them."""
-    txt = json.dumps([{k: v for k, v in s.items() if k in ("say", "sub", "count", "label", "value", "versus", "cards", "list", "beat", "logo", "wall", "chapter", "flow", "layers", "quote", "chat", "hub", "prompt", "feature", "text", "notes")} for s in B["scenes"]], ensure_ascii=False); txt = re.sub(r"(pictures|broll)/[\w.-]+", "", txt); n = sorted({x.strip() for x in re.findall(r"[₹$€£]?\d(?:[\d,.]*\d)?\s?(?:%|x|×|k|M|B|\+)?(?![\w#])", txt)})
+    txt = json.dumps([{k: v for k, v in s.items() if k in ("say", "sub", "count", "label", "value", "versus", "cards", "list", "beat", "logo", "wall", "chapter", "flow", "layers", "quote", "chat", "hub", "prompt", "feature", "text", "notes", "timeline", "race", "table", "bill", "now", "posts", "doc")} for s in B["scenes"]], ensure_ascii=False); txt = re.sub(r"(pictures|broll)/[\w.-]+", "", txt); n = sorted({x.strip() for x in re.findall(r"[₹$€£]?\d(?:[\d,.]*\d)?\s?(?:%|x|×|k|M|B|\+)?(?![\w#])", txt)})
     return [f"confirm these numbers are true: {', '.join(n)}"] if n else []
 
 
@@ -426,12 +448,17 @@ def worker(film, d, scale, todo, done):
 def names(v): return [str(x) for x in (v if isinstance(v, list) else [v])]
 
 
+def printed(s, x):
+    """a photo in a collage is printed in black dots on paper, a drawing keeps its colours; "print" says it otherwise"""
+    return s["print"] if isinstance(s.get("print"), bool) else bool(re.match(r"search:", x) or re.search(r"\.(jpe?g|png|webp)\s*(\||$)", x, re.I) and not x.startswith("draw:"))
+
+
 def moves(s): return names(s["picture"])[0].removeprefix("draw:").partition("|")[0].strip().rstrip(".") + ". " + (s["live"] if isinstance(s["live"], str) else "Slow, gentle, natural movement")
 
 
 def art(d, B, W, H):
     """Everything that must be drawn or found becomes a file in pictures/. Returns ({(kind, what the brief says[, take]): {file, w, h, depth, credit}}, {"Pip:waves": pose})"""
-    items, got, deep, poses, live = {}, {}, [], {}, []; cast = B.get("cast") or {}; NOTES.extend(f'"{m[0]}" in the looks of {n}: a picture model draws what you name. Say only what is there' for n, t in cast.items() for m in [re.search(r"\b(no|not|without|never) \w+( \w+)?", str(t), re.I)] if m); card = lambda x: isinstance(x, str) and re.match(r"(draw|search):", x)
+    items, got, deep, masks, cut, poses, live = {}, {}, [], [], [], {}, []; cast = B.get("cast") or {}; NOTES.extend(f'"{m[0]}" in the looks of {n}: a picture model draws what you name. Say only what is there' for n, t in cast.items() for m in [re.search(r"\b(no|not|without|never) \w+( \w+)?", str(t), re.I)] if m); card = lambda x: isinstance(x, str) and re.match(r"(draw|search):", x)
     def want(k, x):
         if k in got or k in items: return
         if x.startswith("search:"):
@@ -440,20 +467,23 @@ def art(d, B, W, H):
             print(r.stderr.strip(), end="\n" * bool(r.stderr.strip())); f = Path(r.stdout.strip().splitlines()[-1]); c = json.loads(f.with_suffix(".json").read_text()); w, h = Image.open(f).size; got[k] = {"file": f"pictures/{f.name}", "w": w, "h": h, "credit": c["credit"]}
         elif not x.startswith("draw:") and re.search(r"\.(jpe?g|png|webp|gif)$", x, re.I) and not (d / x).is_file(): die(f'no picture "{x}" in {d}/. Put the file there')
         elif not x.startswith("draw:") and (d / x).is_file(): w, h = picture_size(d / x); got[k] = {"file": x, "w": w, "h": h}
-        else: items[k] = {"id": json.dumps(k, ensure_ascii=False), "text": x.removeprefix("draw:").strip(), "kind": "card" if k[0] == "card" else "full", "take": k[2] if k[0] == "full" else 1}
+        else: items[k] = {"id": json.dumps(k, ensure_ascii=False), "text": x.removeprefix("draw:").strip(), "kind": k[0], "take": k[2] if k[0] == "full" else 1}
     for s in (s for s in B["scenes"] if isinstance(s.get("cards"), list)): s["cards"] = [{"img": q.partition("|")[0].strip(), "title": q.partition("|")[2].strip()} if card(q) else q for q in s["cards"]]       # "draw: words|Title"
     for s in B["scenes"]:
-        if "picture" in s: [want(("full", x.partition("|")[0].strip(), s.get("take", 1)), x.partition("|")[0].strip()) for x in names(s["picture"])]; len(names(s["picture"])) == 1 and deep.append(("full", names(s["picture"])[0].partition("|")[0].strip(), s.get("take", 1)))
+        if "picture" in s: [want(("full", x.partition("|")[0].strip(), s.get("take", 1)), x.partition("|")[0].strip()) for x in names(s["picture"])]; len(names(s["picture"])) == 1 and deep.append(("full", names(s["picture"])[0].partition("|")[0].strip(), s.get("take", 1))); s.get("behind") and masks.append(deep[-1])
+        if "collage" in s:
+            for x in names(s["collage"]): k = ("cut", x.partition("|")[0].strip(), printed(s, x)); want(k, k[1]); cut.append(k)
         if s.get("live") and deep[-1] in got: NOTES.append(f'"live" moves drawn pictures only: {deep[-1][1]} stays still')
         elif s.get("live"): x = deep[-1][1]; secs = s.get("hold") or (.9 + .4 * len(re.sub(r"<[\d.]+>|\^", " ", str(s["vo"])).split()) if s.get("vo") else 4.5); live.append({"id": json.dumps(("full", x, s.get("take", 1)), ensure_ascii=False), "words": moves(s), "n": min(81, max(41, 4 * round(3 * secs) + 1))})
-        for x in [s.get("img"), *(q.get("img") for q in s.get("cards", []) if isinstance(q, dict)), *(s.get("wall") or [])]: card(x) and want(("card", x), x)
+        for x in [s.get("img"), *(q.get("img") for q in s.get("cards", []) if isinstance(q, dict)), *(s.get("wall") or []), *(q.partition("|")[0].strip() for q in s.get("compare") or [])]: card(x) and want(("card", x), x)
         for x in {f"{m[1]}:{m[2]}" for m in re.finditer(r"\[([A-Z][A-Za-z0-9]*):([^\]]+)\]", json.dumps(s, ensure_ascii=False)) if m[1] in cast} | ({str(s["friend"])} if s.get("friend") else set()): n, _, how = x.partition(":"); items[("pose", x)] = {"id": json.dumps(("pose", x), ensure_ascii=False), "text": f"{n} {how.strip() or 'stands and smiles'}", "kind": "pose"}
-    if items or deep:
-        o = d / ".cache/draw"; o.mkdir(parents=True, exist_ok=True); (o / "jobs.json").write_text(json.dumps({"style": B.get("style"), "cast": cast, "seed": int(B.get("seed", 7)), "size": [W, H], "items": list(items.values()), "live": live, "depth": [items[k]["id"] if k in items else got[k]["file"] for k in deep]}, ensure_ascii=False))
+    if items or deep or cut:
+        o = d / ".cache/draw"; o.mkdir(parents=True, exist_ok=True); (o / "jobs.json").write_text(json.dumps({"style": B.get("style"), "cast": cast, "seed": int(B.get("seed", 7)), "size": [W, H], "items": list(items.values()), "live": live, "cut": [{"id": json.dumps(["cut out", *k[1:]]), "from": items[k]["id"] if k in items else got[k]["file"], "print": k[2]} for k in dict.fromkeys(cut)], **{n: [items[k]["id"] if k in items else got[k]["file"] for k in ks] for n, ks in (("depth", deep), ("mask", masks))}}, ensure_ascii=False))
         if subprocess.run([uv(), "run", "-q", "--script", str(HERE / "draw.py"), str(d)]).returncode: sys.exit(1)
         R = json.loads((o / "out.json").read_text())
         for k, q in items.items(): got[k] = R[q["id"]]
         for k in deep: k in items or got[k].update(R[got[k]["file"]])
+        for k in dict.fromkeys(cut): got[k] = R[json.dumps(["cut out", *k[1:]])]
         poses = {k[1]: {"src": "/p/" + q["file"], "w": q["w"], "h": q["h"]} for k, q in got.items() if k[0] == "pose"}
     return got, poses
 

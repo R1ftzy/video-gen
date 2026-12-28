@@ -57,27 +57,27 @@ const ratio = (a, b) => { const x = lumOf(a), y = lumOf(b); return (Math.max(x, 
 const sunny = H => H > 70 && H < 132;
 function readable(c, ground, min) { let [L, C, H] = c; const up = lumOf(ground) < .2, turn = up || C < .08 || !sunny(H) ? 0 : H < 104 ? -1 : 1.15; for (let i = 0; i < 60 && ratio(fitC([L, C, H]), ground) < min; i++) { L += up ? .012 : -.012; H += turn; } return fitC([clamp(L), C, H]); }
 
-/* Four grounds from one accent. */
-function tones(accent, warm, two) {                                      // accent, two: hex, or [L, C, H]; two: where the colour of marked words ends
+/* what stands out on a strong ground of this hue: yellow on blue, green and red, a deep tone on orange and yellow */
+const pop = H => H > 48 && H < 125 ? [.3, .11, H - 30] : H < 48 || H > 335 ? [.92, .12, 92] : [.91, .17, 108];
+/* Four grounds from one accent. own(H, C): a flat theme brings its own grounds: {light, tint, dark: {bg, ink, card}, accent: bg} */
+function tones(accent, warm, two, own) {                                 // accent, two: hex, or [L, C, H]; two: where the colour of marked words ends
   const lch = c => Array.isArray(c) ? c : rgb2lch(hex2rgb(c)), [L, C, H] = lch(accent), h2 = warm ? 80 : H, k = Math.min(C, .2);
   const make = (bg, ink, card, a, o = {}) => {
     const onA = ratio(a, [.99, 0, 0]) >= 2.6 ? [.995, 0, H] : [.17, Math.min(k, .04), H];
     return { bg: css(bg), ink: css(ink), dim: css([lerp(bg[0], ink[0], .62), ink[1], H]), faint: css([lerp(bg[0], ink[0], .3), Math.min(.075, Math.max(ink[1], C * .4)), H]), line: css([lerp(bg[0], ink[0], .13), ink[1] * .6, h2]), card: css(card), sunk: css([lerp(bg[0], ink[0], .05), ink[1] * .5, h2]),
       a: css(a), onA: css(onA), soft: css([lerp(bg[0], a[0], .16), C * (lumOf(bg) < .2 ? .35 : .22), H]), deepA: css(fitC([clamp(a[0] - .14), C, a[2]])), hot: css(fitC([clamp(a[0] + .1), C, (a[2] + 18) % 360])), raw: a, dark: lumOf(bg) < .2, ...o };
   };
-  const white = warm ? [.972, .012, 85] : [.985, Math.min(.004, C), H], black = [.155, Math.min(k * .18, .024), H], bright = [...Array(19)].map((_, i) => fitC([.74 + i * .01, C, H])).filter(q => q[0] <= Math.max(.74, L)).reduce((a, q) => q[1] > a[1] + .002 ? q : a), big = sunny(H) && C > .08 ? bright : fitC([clamp(L, .5, .74), C, H]);
-  const T = {
-    light: make(white, [.2, .02, H], [1, 0, 0], readable([L, C, H], white, 3.1)),
-    tint: make([.945, Math.min(k * .22, .038), h2], [.2, .03, H], [.995, 0, 0], readable([L, C, H], [.945, .03, h2], 3.1)),
-    dark: make(black, [.97, .008, H], [.225, Math.min(k * .22, .03), H], readable([Math.max(L, .66), C, H], black, 5)),
-  };
+  const white = warm ? [.972, .012, 85] : [.985, Math.min(.004, C), H], black = [.155, Math.min(k * .18, .024), H], bright = [...Array(19)].map((_, i) => fitC([.74 + i * .01, C, H])).filter(q => q[0] <= Math.max(.74, L)).reduce((a, q) => q[1] > a[1] + .002 ? q : a), big = own?.(H, C).accent || (C < .03 && L < .4 ? [.17, 0, 0] : sunny(H) && C > .08 ? bright : fitC([clamp(L, .5, .74), C, H]));
+  const G = { light: { bg: white, ink: [.2, .02, H], card: [1, 0, 0] }, tint: { bg: warm ? [.955, Math.min(k * .1, .017), h2] : [.945, Math.min(k * .22, .038), h2], ink: [.2, .03, H], card: [.995, 0, 0] }, dark: { bg: black, ink: [.97, .008, H], card: [.225, Math.min(k * .22, .03), H] } }, O = own?.(H, C) || {}, T = {};
+  for (const n in G) { const g = { ...G[n], ...O[n] }, deep = lumOf(g.bg) < .2; T[n] = make(g.bg, g.ink, g.card, readable([deep ? Math.max(L, .66) : L, C, H], g.bg, deep ? 5 : 3.1)); T[n].gr = g.bg; }
   const inkA = ratio(big, [.99, 0, 0]) >= 2.9 ? [.995, 0, H] : [.15, .03, H], lightInk = inkA[0] > .5;
   T.accent = make(big, inkA, lightInk ? [1, 0, 0] : [.995, 0, 0], inkA, {});
   T.accent.onA = css(big); T.accent.soft = css([clamp(big[0] + (lightInk ? .07 : -.07)), C * .9, H]); T.accent.dark = lightInk; if (!lightInk) T.accent.raw = [.985, .035, H];        // light on a bright ground is always light, never the colour of dark ink
   T.accent.dim = css([lerp(big[0], inkA[0], .75), C * .35, H]); T.accent.line = css([lerp(big[0], inkA[0], .28), C * .8, H]); T.accent.faint = css([lerp(big[0], inkA[0], .42), C * .7, H]); T.accent.sunk = css([lerp(big[0], inkA[0], .1), C * .95, H]);
+  if (own) { const q = two ? lch(two) : pop(H); if (ratio(fitC(q), big) > 2) Object.assign(T.accent, { a: css(q), raw: q, onA: css(ratio(q, [.17, .03, H]) > 4 ? [.17, .03, H] : [.99, 0, 0]) }); }      // a flat theme has two colours on its strong ground
   for (const k in T) { T[k].name = k; T[k].set = T; T[k].face = T[k]; T[k].lit = T[k].a; T[k].onLit = T[k].onA; }
   T.accent.face = T.light; T.accent.lit = T.light.ink; T.accent.onLit = 'rgb(255,255,255)';        // face: the colours on a card, which is white on an accent ground; lit: something switched on, which must differ from both
-  for (const [k, g, min] of [['light', white, 2.4], ['tint', [.945, .03, h2], 2.4], ['dark', black, 5]]) T[k].a2 = two ? css(readable(lch(two), g, min)) : T[k].a; T.accent.a2 = T.accent.a; T.two = two && lch(two);
+  for (const k of ['light', 'tint', 'dark']) T[k].a2 = two ? css(readable(lch(two), T[k].gr, lumOf(T[k].gr) < .2 ? 5 : 2.4)) : T[k].a; T.accent.a2 = T.accent.a; T.two = two && lch(two);
   T.H = H; T.C = C; T.L = L; return T;
 }
 

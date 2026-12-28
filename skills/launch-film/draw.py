@@ -56,9 +56,10 @@ STYLES = {                                                                  # ea
     "pencil": "coloured pencil drawing on textured paper, visible strokes, strong dark lines, bright accents",
     "film": "cinematic film still, 35 mm, natural light, deep shadows and warm highlights, shallow depth of field",
 }
-SIZES = {"wide": (1344, 768), "tall": (768, 1344), "square": (1024, 1024), "post": (912, 1136), "card": (1152, 768), "pose": (768, 1024)}
+SIZES = {"wide": (1344, 768), "tall": (768, 1344), "square": (1024, 1024), "post": (912, 1136), "card": (1152, 768), "pose": (768, 1024), "cut": (1024, 1024)}
 GREEN = "Full body, the whole figure is visible from head to feet, alone, centred, on a plain solid pure green #00FF00 background, no shadow"
-FULL = "The picture fills the whole frame to its edges. All signs, papers and labels are blank"      # the model likes to invent writing
+ALONE = "The whole thing is visible, alone, centred, on a plain solid pure green #00FF00 background, no shadow, no ground"
+FULL = "The picture fills the whole frame to its edges"                    # never write "blank signs" or "no text" here: the model draws what it reads
 key = lambda *a: hashlib.sha256(json.dumps(a).encode()).hexdigest()[:12]
 
 
@@ -145,7 +146,7 @@ def depth(src, out):
     global _net
     if out.exists(): return out
     import cv2, numpy as np, onnxruntime as ort
-    if _net is None: o = ort.SessionOptions(); o.intra_op_num_threads = min(16, os.cpu_count() or 4); _net = ort.InferenceSession(str(HOME / "models/depth.onnx"), o, providers=["CPUExecutionProvider"])
+    if _net is None: o = ort.SessionOptions(); o.intra_op_num_threads = min(16, cores); _net = ort.InferenceSession(str(HOME / "models/depth.onnx"), o, providers=["CPUExecutionProvider"])
     im = cv2.imread(str(src)); h, w = im.shape[:2]; k = 518 / min(h, w); sz = (round(w * k / 14) * 14, round(h * k / 14) * 14); x = cv2.resize(im, sz, interpolation=cv2.INTER_AREA)[:, :, ::-1].astype(np.float32) / 255
     d = _net.run(None, {_net.get_inputs()[0].name: ((x - [.485, .456, .406]) / [.229, .224, .225]).transpose(2, 0, 1)[None].astype(np.float32)})[0].squeeze(); lo, hi = np.percentile(d, [1, 99]); d = np.clip((d - lo) / max(hi - lo, 1e-6), 0, 1).astype(np.float32)
     W = 1280 if w >= h else round(1280 * w / h); H = round(W * h / w); d = cv2.resize(d, (W, H), interpolation=cv2.INTER_CUBIC); g = cv2.resize(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY), (W, H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
@@ -189,6 +190,19 @@ def cutout(png, out):
     ys, xs = np.where(al > .05); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; out.parent.mkdir(parents=True, exist_ok=True); cv2.imwrite(str(out), np.dstack([a, al * 255])[y0:y1, x0:x1].clip(0, 255).astype(np.uint8)); return out
 
 
+def sticker(png, out, dots):
+    """a cut-out as a piece of paper: a cream edge from the scissors, a hard shadow. dots: printed in black dots like an old newspaper"""
+    import cv2, numpy as np
+    if out.exists(): return out
+    a = cv2.imread(str(png), cv2.IMREAD_UNCHANGED).astype(np.float32); k = 1200 / max(a.shape[:2]); a[..., :3] *= a[..., 3:] / 255; a = cv2.resize(a, None, fx=k, fy=k, interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC).clip(0, 255); m = 34; a = cv2.copyMakeBorder(a, m, m, m, m, cv2.BORDER_CONSTANT); al = a[..., 3] / 255; c = a[..., :3] / np.maximum(al, 1e-3)[..., None]; h, w = al.shape; y, x = np.mgrid[:h, :w].astype(np.float32); paper = np.float32([240, 249, 253])
+    if dots:
+        g = cv2.cvtColor(c.clip(0, 255).astype(np.uint8), cv2.COLOR_BGR2GRAY); lo, hi = np.percentile(g[al > .6], [2, 98]); g = cv2.createCLAHE(2.2, (6, 6)).apply(((g - lo) / max(hi - lo, 1) * 255).clip(0, 255).astype(np.uint8)).astype(np.float32) / 255; f = np.pi / 5.2; u, v = (x + y) * .7071 * f, (x - y) * .7071 * f
+        ink = np.clip((g - .5 + .5 * (np.cos(u) * np.cos(v)) * .92) * 3.2 + .5, 0, 1) * .62 + np.clip(g * 1.15 - .05, 0, 1) * .38; c = np.float32([24, 27, 30]) * (1 - ink[..., None]) + paper * ink[..., None]
+    r = np.random.default_rng(3); rough = cv2.resize(r.normal(0, 1, (h // 26 + 2, w // 26 + 2)).astype(np.float32), (w, h), interpolation=cv2.INTER_CUBIC); far = cv2.distanceTransform((al < .5).astype(np.uint8), cv2.DIST_L2, 5); edge = np.clip(13 + 2.6 * rough - far + .5, 0, 1); edge = cv2.GaussianBlur(edge, (0, 0), .8)      # cut by hand: the edge is not everywhere as wide
+    body = paper * (1 - al[..., None]) + c * al[..., None]; sh = cv2.warpAffine(edge, np.float32([[1, 0, 9], [0, 1, 13]]), (w, h)) * .3; top = edge + sh * (1 - edge); rgb = (body * edge[..., None] + np.float32([12, 18, 24]) * (sh * (1 - edge))[..., None]) / np.maximum(top, 1e-3)[..., None]
+    out.parent.mkdir(parents=True, exist_ok=True); cv2.imwrite(str(out), np.dstack([rgb, top * 255]).clip(0, 255).astype(np.uint8)); return out
+
+
 def animate(png, words, out, n, W, H, threads):
     """out/00001.jpg ...: the drawing moves. n frames, made to be shown 12 in a second as in a drawn film; the first one is the drawing itself"""
     if (out / "ready").exists(): return
@@ -215,11 +229,13 @@ def make(d, J):
     style = STYLES.get(J.get("style") or "storybook", J.get("style")); cast = J.get("cast") or {}; C = d / ".cache/draw"; W, H = J["size"]; shape = "wide" if W > 1.2 * H else "square" if W > .95 * H else "post" if W > .7 * H else "tall"; n = 2 if cores >= 48 and not nvidia() else 1; th = max(2, (cores - 4) // n); R = {}
     def plan(q):
         kind = q.get("kind", "full"); w, h = SIZES[shape if kind == "full" else kind]; w, h = (round(v * 1.43 / 16) * 16 for v in (w, h)) if kind == "full" and nvidia() else (w, h); s = J.get("seed", 7) + 101 * (int(q.get("take", 1)) - 1)      # with a card, in the full size of the film
-        p = f"{told(q['text'].strip().rstrip('.'), cast)}. {style}. {GREEN if kind == 'pose' else FULL}."; return p, w, h, s, C / f"{key('moss-4', p, w, h, s)}.png"
+        p = f"{told(q['text'].strip().rstrip('.'), cast)}. {style}. { {'pose': GREEN, 'cut': ALONE}.get(kind, FULL)}."; return p, w, h, s, C / f"{key('moss-4', p, w, h, s)}.png"
     P = {q["id"]: plan(q) for q in J["items"]}; todo = list({p[4]: p for p in P.values()}.values())
     with ThreadPoolExecutor(n) as ex: list(ex.map(lambda k: paint(todo[k::n], th), range(n)))
     for q in J["items"]:
-        png = P[q["id"]][4]; name = "-".join(re.findall(r"[a-z0-9]+", q["text"].lower())[:6]) + "-" + png.stem[:6]; full = q.get("kind", "full") == "full"
+        png = P[q["id"]][4]
+        if q["kind"] == "cut": R[q["id"]] = {"raw": png.name}; continue
+        name = "-".join(re.findall(r"[a-z0-9]+", q["text"].lower())[:6]) + "-" + png.stem[:6]; full = q.get("kind", "full") == "full"
         f = cutout(png, d / f"pictures/{name}.png") if q.get("kind") == "pose" else finish(png, d / f"pictures/{name}.jpg", W if full else 0, H if full else 0); w, h = Image.open(f).size; R[q["id"]] = {"file": f.relative_to(d).as_posix(), "w": w, "h": h, "raw": png.name}
     def move(q):
         r = R[q["id"]]; t = told(q["words"], cast); f = C / f"live-{key(r['raw'], t, q['n'], W, H, 1)}"; animate(C / r["raw"], f"{t}. {style}", f, q["n"], W, H, th); i, w, h = map(int, (f / "ready").read_text().split()); r.setdefault("live", {})[q["words"]] = {"dir": f.relative_to(d).as_posix(), "n": i, "w": w, "h": h}
@@ -243,6 +259,11 @@ def main():
         f = Path(a.film or "picture.jpg"); w, h = SIZES["wide"]; w, h = (1920, 1104) if nvidia() else (w, h); q = f"{a.say.rstrip('.')}. {STYLES.get(a.style, a.style)}. {FULL}."; g = Path(tempfile.gettempdir()) / f"launch-film-{key(q, w)}.png"; paint([(q, w, h, 7, g)]); f.unlink(missing_ok=True); return print(finish(g, f, 1920, 1080))
     d = Path(a.film or p.error("say which film")).resolve(); C = d / ".cache/draw"; J = json.loads((C / "jobs.json").read_text(encoding="utf-8")); t = time.time(); R = make(d, J) if J["items"] else {}
     for x in J.get("depth", []): f = d / (R[x]["file"] if x in R else x); s = f.stat(); R.setdefault(x, {})["depth"] = depth(f, C / f"depth-{key(f.name, s.st_size)}.png").relative_to(d).as_posix()
+    for x in J.get("mask", []):                                            # what stands in front, for words that go behind it; and the same in 32 x 18 steps, so that the page can find a good place for them
+        import cv2; f = d / (R[x]["file"] if x in R else x); o = C / f"mask-{key(f.name, f.stat().st_size)}.png"
+        if not o.exists(): im = cv2.imread(str(f)); m = mask(im); cv2.imwrite(str(o), cv2.resize(m * 255, None, fx=min(1, 1280 / max(m.shape)), fy=min(1, 1280 / max(m.shape)), interpolation=cv2.INTER_AREA))
+        R.setdefault(x, {}).update(mask=o.relative_to(d).as_posix(), grid=["".join(str(round(v / 255 * 9)) for v in row) for row in cv2.resize(cv2.imread(str(o), 0), (32, 18), interpolation=cv2.INTER_AREA).astype(float)])
+    for q in J.get("cut", []): f = C / R[q["from"]]["raw"] if q["from"] in R else d / q["from"]; n = key(f.name, f.stat().st_size, 1); o = sticker(cutout(f, C / f"cut-{n}.png"), C / f"paper-{n}-{int(q['print'])}.png", q["print"]); from PIL import Image; w, h = Image.open(o).size; R[q["id"]] = {"file": o.relative_to(d).as_posix(), "w": w, "h": h}
     (C / "out.json").write_text(json.dumps(R), encoding="utf-8"); len(J["items"]) and print(f"pictures: {len(J['items'])} ready, {time.time() - t:.0f} s")
 
 
