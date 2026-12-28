@@ -28,7 +28,7 @@ Do not write animation code, HTML or ffmpeg commands. Do not read the files in `
 | `documentary` | a true story with pictures from NASA and Wikimedia Commons |
 | `explainer`, `tutorial`, `data` | how it works; how to do it; what the numbers say |
 | `changelog`, `testimonial` | what is new; what a customer says |
-| `reel`, `teaser` | 15 to 35 seconds, tall or wide |
+| `reel`, `teaser`, `hook` | 15 to 35 seconds, tall or wide; `hook`: 10 seconds, the logo stands still and scenes cut around it |
 
 ## Make a film
 
@@ -63,7 +63,7 @@ A scene is an object. Its first field gives the kind. Any scene can have `"vo"`:
 
 | Kind | Example |
 |---|---|
-| Words | `{"say": "Deploys in *12 seconds*."}` · `{"beat": ["Plan.", "Build.", "Ship."]}` · `{"mask": "Flow", "say": "Work without the wait"}` · `{"chapter": "Security", "sub": "Safe from the first day"}` |
+| Words | `{"say": "Deploys in *12 seconds*."}` · `{"beat": ["Plan.", "Build.", "Ship."]}` · `{"mask": "Flow", "say": "Work without the wait"}` · `{"pin": ["waves:Swell", "wind:Wind", "map-pin:2,400 beaches", "Every morning"]}` · `{"chapter": "Security", "sub": "Safe from the first day"}` |
 | Product | `{"screen": "home", "click": "Get started"}` · `{"screen": "page", "zoom": "Pricing", "say": "Pay for *what you use*"}` · `{"screen": "home", "style": "laptop", "with": "phone"}` |
 | Hands on | `{"prompt": "Find late invoices", "button": "Ask", "then": ["Reads the ledger", "Writes the mail"]}` · `{"chat": ["Is it live?", "> Yes, since 9:40."]}` · `{"code": ["$ npm i acme", "✓ ready"]}` · `{"form": ["Email: ada@acme.dev", "Plan: {Free\|*Team*\|Pro}", "Reminders: on"], "button": "Save"}` · `{"keys": ["cmd", "K"]}` · `{"switch": "Autopilot", "say": "It *runs itself*."}` |
 | Parts | `{"cards": ["zap:Fast", "shield-check:Safe", "plug:Open"], "say": "Why teams stay"}` · `{"feature": "zap:Instant start", "text": "No build step."}` · `{"list": ["One", "Two", "Three"], "say": "It checks"}` |

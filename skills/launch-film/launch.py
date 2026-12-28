@@ -7,7 +7,7 @@
 
   launch.py https://acme.dev          the whole thing with no questions: ./acme/film.mp4   (--secs 90, --voice clear: told by a voice)
   launch.py new https://acme.dev      photograph the site and write ./acme/brief.json, a complete draft to edit
-  launch.py new acme --format story   the same without a site, for another kind of film: yc story documentary explainer changelog tutorial data testimonial reel teaser
+  launch.py new acme --format story   the same without a site, for another kind of film: yc story documentary explainer changelog tutorial data testimonial reel teaser hook
   launch.py sheet acme                check the brief and draw acme/sheet.jpg, the whole film at one look (sheet acme 4-9 or 4,7: these scenes, larger, in acme/scenes.jpg)
   launch.py render acme               acme/film.mp4 with sound, then checked   (--size 9:16, --draft, --out FILE)
   launch.py test                      checks the skill itself: names, documents, and one small film
@@ -62,7 +62,7 @@ KINDS = {                                                                   # ki
     "say": ("words", "sub", "center center2 follow left " + BIG), "beat": ("list", "pace", ""), "count": ("words", "label", ""), "roll": ("list", "say", ""), "prompt": ("words", "say button then", ""),
     "screen": ("words", "say click zoom scroll tag frame with url", "flat laptop spin glide"), "cards": ("list", "say", "row carousel grid bento"), "list": ("list", "say", ""), "chart": ("list", "say type value x mark axis notes unit", ""),
     "timeline": ("list", "say", ""), "race": ("numbers", "say unit", ""), "form": ("list", "say button", ""), "table": ("list", "say", ""), "doc": ("words", "title from", ""), "keys": ("list", "say", ""), "bill": ("numbers", "say unit per now", ""),
-    "logos": ("list", "say", ""), "posts": ("list", "say", ""), "compare": ("list", "say", ""), "collage": ("either", "say print", "disc strip rays"), "mask": ("words", "say text img", ""),
+    "logos": ("list", "say", ""), "posts": ("list", "say", ""), "compare": ("list", "say", ""), "collage": ("either", "say print", "disc strip rays"), "mask": ("words", "say text img", ""), "pin": ("list", "say", ""),
     "hub": ("list", "say", ""), "versus": ("list", "", "replace both"), "switch": ("words", "say", ""), "chat": ("list", "say", ""), "code": ("list", "say title", ""), "wall": ("list", "say", "tilt tunnel"), "clip": ("words", "say from to secs frame sound", ""),
     "blender": ("words", "say " + " ".join([*REAL, *REAL01]), ""), "logo": ("words", "cta url", ""), "chapter": ("words", "sub accent", BIG), "flow": ("list", "say", ""), "layers": ("list", "say", ""), "globe": ("list", "say", ""), "feature": ("words", "text art img", ""),
     "quote": ("words", "by role img", ""), "recap": ("true", "say", ""), "talk": ("true", "say name role", "full card"), "split": ("list", "", "")}
@@ -79,7 +79,7 @@ SHAPES = {                                                                  # wh
     "compare": lambda v: (len(v) != 2 or not all(map(text, v))) and 'needs two pictures: ["old.jpg|1950", "new.jpg|Today"]',
     "versus": lambda v: (len(v) != 2 or any(not isinstance(x, list) or len(x) != 2 for x in v)) and 'needs two sides, for example [["Before", "3 days"], ["Now", "20 minutes"]]',
     **dict.fromkeys(("roll", "wall", "beat", "globe", "code", "chat", "desk"), lambda v: any(isinstance(x, dict) for x in v) and "every item of the list must be text"),
-    "collage": lambda v: len(v) > 6 and "holds up to 6 pictures", "timeline": lambda v: len(v) > 9 and "holds up to 9 events. Make two scenes of it"}
+    "collage": lambda v: len(v) > 6 and "holds up to 6 pictures", "pin": lambda v: (not 4 <= len(v) <= 12 or not all(map(text, v)) or sum(bool(re.match(r"[a-z][a-z0-9:.-]*:\S", x)) for x in v if isinstance(x, str)) < 3) and 'needs 4 to 12 short items, three or more with an icon: ["zap:Fast", "lock:Private", "globe:Everywhere", "Free"]' or any(len(x.partition(":")[2] or x) > 22 for x in v) and "every item is at most 22 letters long", "timeline": lambda v: len(v) > 9 and "holds up to 9 events. Make two scenes of it"}
 
 TYPES = {**dict.fromkeys("say sub label title by role name cta url button tag text unit per behind vo img art with click zoom accent value place frame side".split(), ((str, int, float), "text")), "take": (int, "a whole number"), "pace": ((int, float), "a number"), "then": (list, "a list: [...]"), "x": (list, "a list: [...]"), "notes": (dict, 'an object such as {"1988": "352"}')}
 
@@ -221,7 +221,7 @@ def icon_table(brief, d):
         elif isinstance(v, list): [walk(x, items) for x in v]
         elif isinstance(v, dict):
             if isinstance(v.get("icon"), str): want(v["icon"], True)
-            [walk(x, items or k in ("cards", "hub", "list", "tag", "flow", "layers", "feature", "desk", "keys", "logos")) for k, x in v.items()]
+            [walk(x, items or k in ("cards", "hub", "list", "tag", "flow", "layers", "feature", "desk", "keys", "logos", "pin")) for k, x in v.items()]
     for s in brief.get("scenes", []):
         if s.get("desk") and s.get("style") != "notes": s["desk"] = [alert(x) for x in s["desk"]]; want("bell", True)
         if s.get("keys"): s["keys"] = [CAPS.get(str(x).lower(), str(x)) for x in s["keys"]]
@@ -267,6 +267,7 @@ def load(d, a):
             if q.lower().endswith(SOLIDS): (d / q).is_file() or die(f'no 3D file "{q}" in {d}/. Put the file there')
             elif q == "home" and W < H and "phone" in site["shots"]: s["blender"] = "phone"; picture("phone")
             elif q != "logo": picture(q, re.search(r"\.(png|jpe?g|webp)$", q, re.I) is not None)
+        if "pin" in s and "home" in site["shots"]: picture("home")
         if s.get("screen") == "home" and W < H and "phone" in site["shots"]: s["screen"] = "phone"
         for h in [s, *s.get("split", [])]:
             if "screen" in h: picture(h["screen"]); h.get("with") and picture(h["with"])
@@ -466,7 +467,8 @@ def sheet(d, a):
         for i in pick:
             q = S[i]; a0, z = q["start"], q["end"]; st = min(q["settle"], z - .06); lab = f'{i + 1} {q["kind"]}'
             at = [a0 + .1 + (z - .13 - a0) * k / (n - 1) for k in range(n)] if r else [a0 + .12 + (st - a0) * .3, st, z - .03][:n] if not q["look"] or q["look"] - st < .5 else [st, min(q["look"], z - .06), z - .03][:n]
-            fr += [(t, f"{lab} {t:.1f}s" + (f' > {S[i + 1]["via"]}' if k == n - 1 and i + 1 < len(S) else "") + (f' {q["picks"]}' if k == 0 else "")) for k, t in enumerate(at)]
+            if q.get("moments"): at = q["moments"]
+            fr += [(t, f"{lab} {t:.1f}s" + (f' > {S[i + 1]["via"]}' if k == len(at) - 1 and i + 1 < len(S) else "") + (f' {q["picks"]}' if k == 0 else "")) for k, t in enumerate(at)]
         ahead(s, film, d, [t for t, _ in fr] + [min(S[j]["settle"], S[j]["end"] - .3) for q in S for j in q["shows"]]); recap(s, film, d); fr = [(s.shot(t), x) for t, x in fr]; s.b.close()
     cols, w = (n, 270) if tall and r else (min(n, 3) if n != 4 else 4, 620) if r else (12 if len(fr) > 40 else 9, 200) if tall else (8, 250) if len(fr) > 40 else (6, 320) if len(fr) > 24 else (3, 470)
     out = tile(fr, cols, w, d / ("scenes.jpg" if r else "sheet.jpg")); bpm = 60 / film["beat"]
@@ -721,7 +723,7 @@ def outside(d):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument("cmd"); p.add_argument("what", nargs="?"); p.add_argument("at", nargs="?")
-    p.add_argument("--dir"); p.add_argument("--format", help="with new: the kind of film (yc story documentary explainer changelog tutorial data testimonial reel teaser)"); p.add_argument("--secs", type=float, default=90, help="wanted length of a draft"); p.add_argument("--voice", help="with an address or new: a voice reads the words of the page (founder clear bright deep story tale)"); p.add_argument("--size"); p.add_argument("--draft", action="store_true"); p.add_argument("--plain", action="store_true", help="without subtitles in the picture; film.srt holds them"); p.add_argument("--out"); p.add_argument("--seed", type=int); p.add_argument("--jobs", type=int); p.add_argument("--force", action="store_true"); p.add_argument("--step", type=float, default=1 / 30); p.add_argument("--here", action="store_true", help="run on this machine even if a host is set"); a = p.parse_args()
+    p.add_argument("--dir"); p.add_argument("--format", help="with new: the kind of film (yc story documentary explainer changelog tutorial data testimonial reel teaser hook)"); p.add_argument("--secs", type=float, default=90, help="wanted length of a draft"); p.add_argument("--voice", help="with an address or new: a voice reads the words of the page (founder clear bright deep story tale)"); p.add_argument("--size"); p.add_argument("--draft", action="store_true"); p.add_argument("--plain", action="store_true", help="without subtitles in the picture; film.srt holds them"); p.add_argument("--out"); p.add_argument("--seed", type=int); p.add_argument("--jobs", type=int); p.add_argument("--force", action="store_true"); p.add_argument("--step", type=float, default=1 / 30); p.add_argument("--here", action="store_true", help="run on this machine even if a host is set"); a = p.parse_args()
     url = lambda s: s if re.match(r"https?://", s or "") else None; name = lambda u: Path(a.dir or re.sub(r"\W+", "-", m[1] if (m := re.match(r"https?://(?:www\.)?(?:github|gitlab)\.com/[^/]+/([^/?#]+)", u)) else urlparse(u).netloc.removeprefix("www.").rsplit(".", 1)[0]).strip("-") or "film")
     if a.cmd == "gpu": return gpu(a.what)
     if a.cmd == "test": a.what = a.what or "test"

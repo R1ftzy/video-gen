@@ -65,6 +65,7 @@ Decide this one time for each film.
 | `say` | words, or a list of lines | `sub`; `style`: `center` `center2` `follow` `left` `solid` (3D letters) `giant` `rows` `particles` |
 | `beat` | 2 to 5 very short lines, one for each beat | `pace` |
 | `mask` | one or two short words, giant. The letters are windows, and the camera comes out of one of them | `say` under it. In the letters: `text`, small lines that run (without it, the words of the film), or `img`, a picture |
+| `pin` | 4 to 12 things of 1 to 3 words, three or more with an icon: `"map-pin:2,400 beaches"`. The logo stands still in the centre, and about 25 flat scenes cut around it on the beat. Put `logo` after it: the same logo goes on | `say`: a last line under the logo |
 | `count` | a number as it must be read: `"99.9%"`, `"80k+"` | `label` |
 | `roll` | words that roll by | `say` before them |
 | `chapter` | a title | `sub`, `accent` (a colour for this chapter), `style` as in `say` |

@@ -162,10 +162,10 @@ function choose(look) {
   for (let i = 1; i < S.length; i++) {
     const a = S[i - 1], b = S[i], last = used[used.length - 1]; let v = b.spec.via;
     if (!v) {
-      const can = b.kind === 'logo' && b.mark ? ['iris'] : [...(a.hit ? ['flood', 'zoom'] : []), ...(a.out && b.in ? ['carry'] : []), ...(a.solid ? ['dive'] : [])], ok = can.filter(x => x !== last);
+      const can = a.kind === 'pin' ? [] : b.kind === 'logo' && b.mark ? ['iris'] : [...(a.hit ? ['flood', 'zoom'] : []), ...(a.out && b.in ? ['carry'] : []), ...(a.solid ? ['dive'] : [])], ok = can.filter(x => x !== last);
       if (ok.length && (a.hit || b.kind === 'logo' || rand(b.key, 'smart') < .8)) v = old(b.key + 'which', ok);
       else if (b.kind === 'chapter') v = old(b.key + 'via', ['flood', 'mosaic', 'slit', 'stack', 'stairs']);
-      else if (a.kind === 'beat' || b.kind === 'beat' || a.tn.bg !== b.tn.bg && rand(b.key, 'cut') < .32) v = 'cut';
+      else if (a.kind === 'pin' || a.kind === 'beat' || b.kind === 'beat' || a.tn.bg !== b.tn.bg && rand(b.key, 'cut') < .32) v = 'cut';
       else v = look.soft && (photo(a) || photo(b)) && rand(b.key, 'soft') < .66 ? look.soft : old(b.key + 'via', look.via);
     }
     if (!VIA[v]) throw Error(`scene ${i + 1}: unknown transition "${v}". Known: ${Object.keys(VIA).join(', ')}`);
@@ -274,7 +274,7 @@ const cues = () => {
   for (const v of film.vias) for (const [t, name, db] of VIA[v.kind].sound) out.push({ t: v.cut + t, name, db });
   return out.filter(q => q.t >= 0 && q.t < film.duration).sort((a, b) => a.t - b.t);
 };
-const info = () => ({ duration: film.duration, fps: film.fps, beat: film.beat, look: FILM.look, fx: film.fx, scenes: film.scenes.map(s => ({ kind: s.kind, act: s.act, own: s.own, heavy: !!s.heavy, shows: s.shows?.() || [], picks: Object.values(s.picks).join(' '), world: s.wn, via: s.via || '', tone: s.tone, from: s.t0, start: s.cut, end: s.next, settle: s.t0 + (s.settle ? s.settle(s.T) : s.T - .5), look: s.look ? s.t0 + s.look() : null, energy: s.energy ?? 1, voice: s.vo ? { t: s.t0 + s.v0, dur: s.vo.dur, file: s.vo.file } : null })), cues: cues() });
+const info = () => ({ duration: film.duration, fps: film.fps, beat: film.beat, look: FILM.look, fx: film.fx, scenes: film.scenes.map(s => ({ kind: s.kind, act: s.act, own: s.own, heavy: !!s.heavy, shows: s.shows?.() || [], picks: Object.values(s.picks).join(' '), world: s.wn, via: s.via || '', tone: s.tone, from: s.t0, start: s.cut, end: s.next, settle: s.t0 + (s.settle ? s.settle(s.T) : s.T - .5), look: s.look ? s.t0 + s.look() : null, moments: s.moments?.().map(t => s.t0 + t), energy: s.energy ?? 1, voice: s.vo ? { t: s.t0 + s.v0, dur: s.vo.dur, file: s.vo.file } : null })), cues: cues() });
 
 window.ready = (async () => {
   const fam = [FILM.font, 'Geist', 'Hanken', 'Instrument', 'Bricolage', 'Mono'].filter(Boolean);

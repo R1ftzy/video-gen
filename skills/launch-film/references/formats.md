@@ -230,6 +230,20 @@ A tall film for Shorts, Reels and TikTok. 15 to 35 seconds. People often watch i
 ]}
 ```
 
+## hook
+
+The logo stands still in the centre, and flat scenes cut around it on the beat. 8 to 12 seconds, no voice. For the top of a feed, or as the first seconds of a longer film.
+
+- Six to ten things that the product does or has, 1 to 3 words each, with the icon of that thing.
+- Name real things ("2,400 beaches"), not qualities ("Fast", "Simple").
+
+```json
+{"music": "drive", "bpm": 120, "scenes": [
+ {"pin": ["<<icon>>:<<a thing it does>>", "<<icon>>:<<another>>", "<<icon>>:<<another>>", "<<icon>>:<<another>>", "<<icon>>:<<another>>", "<<icon>>:<<a number and its thing>>"]},
+ {"logo": "<<the promise>>", "cta": "<<Start free>>"}
+]}
+```
+
 ## teaser
 
 Fast words to music, before a launch. 15 to 30 seconds, no voice.

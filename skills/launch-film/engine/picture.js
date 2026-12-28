@@ -7,7 +7,7 @@ const PIX = (() => {
 in vec2 a; out vec2 uv; void main(){ uv = vec2(a.x, 1. - a.y); gl_Position = vec4(a * 2. - 1., 0., 1.); }`;
   /* walk from near to far along the line of sight; the first surface that is met is what the eye sees. Behind a rim there is no picture: the ground beside it is used */
   const FS = `#version 300 es
-precision highp float; in vec2 uv; out vec4 o; uniform sampler2D pic, dep, cut; uniform vec2 cover, shift, mid; uniform float zoom, dolly, focus, time, fog, glow, shade, lift, ink, old, only; uniform vec3 tint;
+precision highp float; in vec2 uv; out vec4 o; uniform sampler2D pic, dep, cut; uniform vec2 cover, shift, mid; uniform float zoom, dolly, focus, time, fog, even, glow, shade, lift, ink, old, only; uniform vec3 tint;
 vec2 at(vec2 q, float d){ return mid + ((q - .5) * cover - shift * (d - focus)) / (zoom * (1. + dolly * (d - focus))); }
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
@@ -17,7 +17,7 @@ void main(){
   vec2 p = at(uv, 1.), q = p, side = p; float d = 1., z = texture(dep, p).r, z0 = z, d0 = 1., low = 2.; bool hit = z >= .999;
   for (int i = 1; i <= 14 && !hit; i++) { q = p; z0 = z; d0 = d; d = 1. - float(i) / 14.; p = at(uv, d); z = texture(dep, p).r; if (z < low) { low = z; side = p; } if (z >= d) { if (z - d < .15 || i == 14) { float a = max(d0 - z0, 0.), b = max(z - d, 0.); p = mix(q, p, a / max(a + b, 1e-4)); hit = true; } } }
   if (z - d > .15) p = side;
-  vec3 c = texture(pic, p).rgb; float far = 1. - texture(dep, p).r;
+  vec3 c = texture(pic, p).rgb; float far = even > 0. ? .6 : 1. - texture(dep, p).r;                          // even: the figure moves, but its depth is that of the first moment
   vec3 soft = textureLod(pic, p, 5.5).rgb; c = 1. - (1. - c) * (1. - max(soft - .5, 0.) * glow);
   if (fog > 0.) { float m = fog * smoothstep(.35, 1., far) * (.35 + .9 * fbm(p * vec2(3., 5.) + vec2(time * .05, 0.))) + fog * .5 * smoothstep(.55, 1.05, uv.y) * fbm(uv * vec2(2.5, 7.) - vec2(time * .07, 0.)); c = mix(c, tint, clamp(m, 0., .85)); }
   if (ink < 2.) { // drawn by hand: what is darker than the ground around it is a pencil line, from left to right; then the colour runs over the paper like water
@@ -47,7 +47,7 @@ void main(){ float r = length(k), a = shape == 1 ? (1. - abs(k.x)) * smoothstep(
     frame(src) { start(); return bitmap(src).then(b => { const t = upload(b, true); b.close(); return t; }); },
     draw(g, o, parts) {
       const q = prog.pic; gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.useProgram(q.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, o.pic); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, o.dep); gl.uniform1i(q.u.pic, 0); gl.uniform1i(q.u.dep, 1); gl.uniform1i(q.u.cut, 2); if (o.only) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, o.cut); }
-      gl.uniform2f(q.u.cover, ...o.cover); gl.uniform2f(q.u.shift, ...o.shift); gl.uniform2f(q.u.mid, ...o.mid); gl.uniform3f(q.u.tint, ...o.tint); for (const k of ['zoom', 'dolly', 'focus', 'time', 'fog', 'glow', 'shade', 'lift', 'ink', 'old', 'only']) gl.uniform1f(q.u[k], o[k] || 0);
+      gl.uniform2f(q.u.cover, ...o.cover); gl.uniform2f(q.u.shift, ...o.shift); gl.uniform2f(q.u.mid, ...o.mid); gl.uniform3f(q.u.tint, ...o.tint); for (const k of ['zoom', 'dolly', 'focus', 'time', 'fog', 'even', 'glow', 'shade', 'lift', 'ink', 'old', 'only']) gl.uniform1f(q.u[k], o[k] || 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STREAM_DRAW); for (let i = 0; i < 4; i++) gl.disableVertexAttribArray(i); const a = gl.getAttribLocation(q.p, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       for (const s of parts || []) {                                      // quads: x y, corner, depth, colour
         const r = prog.air; gl.useProgram(r.p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1i(r.u.dep, 1); gl.uniform2f(r.u.cover, ...o.cover); gl.uniform2f(r.u.mid, ...o.mid); gl.uniform1f(r.u.zoom, o.zoom); gl.uniform1f(r.u.soft, s.soft ?? .1); gl.uniform1f(r.u.add, s.add || 0); gl.uniform1i(r.u.shape, s.shape || 0);
@@ -130,7 +130,7 @@ K.picture = (s, c) => {
     aim(c.cam, { x: W / 2, y: H / 2, z: 1 }); b?.play(t); tag?.(t, T);
     if (pen) { const z = (dep.near?.(spot[0], spot[1]) ?? .3) - o.focus, at = [0, 1].map(j => .5 + ((spot[j] - o.mid[j]) * o.zoom * (1 + o.dolly * z) + o.shift[j] * z) / cover[j]), p = E.io(seg(t, tS, tS + .75)); ring.style.strokeDasharray = '1 1'; ring.style.strokeDashoffset = f2(1 - p); set(pen, { x: at[0] * W - 75 * U, y: at[1] * H - 75 * U, o: p > .004 ? 1 : 0 }); if (pen.children[1]) pen.children[1].style.opacity = f2(seg(t, tS + .4, tS + .8)); }
     word?.play(t, o); const go = p => { o.pic = p; o.dep = dep.t; if (start?.sky) o.tint = start.sky.map(v => lerp(v, 1, .25)); PIX.draw(g, o, A.filter(a => a.n).map(a => quads(a, c.key, t + 20, o))); if (word) { word.g.clearRect(0, 0, W, H); PIX.draw(word.g, { ...o, only: 1, cut: cut.t }); } };
-    if (film) { const i = clamp(Math.floor((t + STILL) / T * film.n), 0, film.n - 1); o.shift = [0, 0]; o.dolly = 0; return Promise.all([dep.p, frame(i), cut?.p]).then(x => go(x[1])); }
+    if (film) { const i = clamp(Math.floor((t + STILL) / T * film.n), 0, film.n - 1); o.shift = [0, 0]; o.dolly = 0; o.even = 1; return Promise.all([dep.p, frame(i), cut?.p]).then(x => go(x[1])); }
     if (pic.t && dep.t && (!cut || cut.t)) return go(pic.t); return Promise.all([pic.p, dep.p, cut?.p]).then(() => go(pic.t));
   } };
 };

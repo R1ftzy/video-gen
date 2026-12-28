@@ -49,4 +49,5 @@ The craft comes from the 60 prompts of [eizoki.xyz](https://www.eizoki.xyz) and 
 - [video-editing-skill](https://github.com/social-media-skills/video-editing-skill), [claude-video-edit](https://github.com/YildizDikme/claude-video-edit) (MIT): where to cut a person who speaks
 - [claude-animated-shorts](https://github.com/mromidev/claude-animated-shorts), [story-animator](https://github.com/deenukhan/story-animator) (MIT): the course of a small story
 - [handdraw-story-video](https://github.com/xiejunjie524/handdraw-story-video) (MIT): a picture that is first drawn in lines and then gets its colour, written new here
+- [viral-hook-launch](https://github.com/atharvamhaske/viral-hook-launch), [launch-video-skill](https://github.com/SiddDevZ/launch-video-skill) (MIT): a logo that stands still while scenes cut around it, written new here
 - [gl-transitions](https://github.com/gl-transitions/gl-transitions) (MIT): torn paper, printed dots and ink as cuts, written new here
