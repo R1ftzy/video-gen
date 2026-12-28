@@ -74,7 +74,11 @@ SHAPES = {                                                                  # wh
     "table": lambda v: (len(v) < 2 or any(not isinstance(r, list) or len(r) != len(v[0]) for r in v) or not 2 <= len(v[0]) <= 5) and 'needs rows of the same length, 2 to 5 cells. The first row names the columns: [["", "Acme", "Others"], ["Works offline", true, false]]',
     "posts": lambda v: any(not (text(x) and re.match(r"[^:]{1,48}:\s+\S", x) or isinstance(x, dict) and text(x.get("by")) and text(x.get("text"))) for x in v) and 'every post is "Ada Lovelace: her words", or {"by": "", "role": "", "text": "", "img": ""}',
     "compare": lambda v: (len(v) != 2 or not all(map(text, v))) and 'needs two pictures: ["old.jpg|1950", "new.jpg|Today"]',
+    "versus": lambda v: (len(v) != 2 or any(not isinstance(x, list) or len(x) != 2 for x in v)) and 'needs two sides, for example [["Before", "3 days"], ["Now", "20 minutes"]]',
+    **dict.fromkeys(("roll", "wall", "beat", "globe", "code", "chat"), lambda v: any(isinstance(x, dict) for x in v) and "every item of the list must be text"),
     "collage": lambda v: len(v) > 6 and "holds up to 6 pictures", "timeline": lambda v: len(v) > 9 and "holds up to 9 events. Make two scenes of it"}
+
+TYPES = {**dict.fromkeys("say sub label title by role name cta url button tag text unit per behind vo img art with click zoom scroll accent value place frame side".split(), ((str, int, float), "text")), "take": (int, "a whole number"), "pace": ((int, float), "a number"), "then": (list, "a list: [...]"), "x": (list, "a list: [...]"), "notes": (dict, 'an object such as {"1988": "352"}')}
 
 
 def plan(name):
@@ -104,25 +108,36 @@ def faults(B):
         if kinds == ["vo"]: continue                                        # only spoken words: they are shown too
         if len(kinds) != 1: out.append(f"scene {i}: " + (f'has {" and ".join(kinds)}; make them two scenes' if kinds else f'no known kind in {", ".join(s)}. Known: {", ".join(KINDS)}')); continue
         k = kinds[0]; v = s[k]; form, own, styles = KINDS[k]; w = f"scene {i} ({k})"
-        if form == "either" and not (isinstance(v, (str, list)) and v) or form == "list" and (not isinstance(v, list) or not v) or form == "words" and not (isinstance(v, (str, int, float)) and str(v).strip() or k == "say" and isinstance(v, list) and v) or form == "numbers" and not (isinstance(v, dict) and v and all(isinstance(x, (int, float)) and not isinstance(x, bool) and x >= 0 for x in v.values())): out.append(f"{w}: needs " + {"list": "a list: [...]", "words": "words", "numbers": 'names with plain numbers, for example {"By hand": 240, "Acme": 4}'}.get(form, "words, or a list"))
+        if wrong := form == "either" and not (isinstance(v, (str, list)) and v) or form == "list" and (not isinstance(v, list) or not v) or form == "words" and not (isinstance(v, (str, int, float)) and str(v).strip() or k == "say" and isinstance(v, list) and v) or form == "numbers" and not (isinstance(v, dict) and v and all(isinstance(x, (int, float)) and not isinstance(x, bool) and x >= 0 for x in v.values())): out.append(f"{w}: needs " + {"list": "a list: [...]", "words": "words", "numbers": 'names with plain numbers, for example {"By hand": 240, "Acme": 4}'}.get(form, "words, or a list"))
+        out += [f'{w}: "{q}" must be {TYPES[q][1]}' for q, x in s.items() if q != k and q in TYPES and x is not None and (not isinstance(x, TYPES[q][0]) or isinstance(x, bool))]
         for q in s: one(w, "unknown field", q, [k, "style", *own.split(), *ANY] if styles else [k, *own.split(), *ANY])
         if isinstance(v, list) and any(x in (None, "", [], {}) for x in v): out.append(f"{w}: the list has an empty item")
-        if k == "versus" and isinstance(v, list) and len(v) != 2: out.append(f'{w}: needs two sides, for example [["Before", "3 days"], ["Now", "20 minutes"]]')
-        if isinstance(v, (list, dict)) and k in SHAPES and (why := SHAPES[k](v)): out.append(f"{w}: {why}")
+        if isinstance(v, list) and k not in ("versus", "table", "split") and any(isinstance(x, (list, bool)) for x in v): out.append(f"{w}: every item of the list must be text")
+        if not wrong and isinstance(v, (list, dict)) and k in SHAPES and (why := SHAPES[k](v)): out.append(f"{w}: {why}")
         for q in ("from", "to", "secs") if k == "clip" else ():
             try: q in s and seconds(s[q])
             except ValueError as e: out.append(f'{w}: "{q}": {e}')
         one(w, "unknown tone", s.get("tone"), ["light", "tint", "dark", "accent"]); one(w, "unknown world", s.get("world"), WORLDS + own_ground(s)); one(w, "unknown via", s.get("via"), VIAS); one(w, "unknown fx", s.get("fx"), FXS)
+        one(w, "unknown place", s.get("place"), ["center"]); one(w, "unknown side", s.get("side"), ["left", "right"]); one(w, "unknown frame", s.get("frame"), ["card"] if k == "clip" else ["phone", "browser"])
         one(w, "unknown feel", s.get("feel"), FEELS); one(w, "unknown move", s.get("move"), MOVES); [one(w, "unknown air", x, AIRS) for x in (s["air"] if isinstance(s.get("air"), list) else [s.get("air")])]
         if s.get("friend") and str(s["friend"]).split(":")[0] not in (B.get("cast") or {}): out.append(f'{w}: "friend" needs a name from "cast", for example "Pip: waves hello"')
         if s.get("live") and (k != "picture" or len(names(v)) > 1 or names(v)[0].startswith("search:")): out.append(f'{w}: "live" moves one drawn picture; a found photo is never made to do what did not happen')
         if "spot" in s and not (isinstance(s["spot"], list) and 1 < len(s["spot"]) < 4 and all(isinstance(x, (int, float)) and 0 <= x <= 1 for x in s["spot"][:2])): out.append(f'{w}: "spot" is [x, y] or [x, y, "label"], where x and y go from 0 to 1 over the picture')
         if styles: one(w, "unknown style", s.get("style"), styles.split())
-        if k == "chart" and isinstance(v, list): out += [f"{w}: {x}" for x in chart_faults(v, s)]
+        if k == "chart" and not wrong: out += [f"{w}: {x}" for x in chart_faults(v, s)]
         if k == "blender": out += real_faults(w, s); v == "logo" and not B.get("logo") and out.append(f'{w}: "logo" needs "logo" (a file) at the top of the brief'); "real" not in B and out.append(f'{w}: "blender" is only for a realistic film. Flat motion graphics do this better: "say", "beat", "cards", "chart", "screen", "logo". If the user asked for a realistic film, write "real": {{}} at the top of the brief')
         if k == "split" and isinstance(v, list): out += [f"{w}: needs exactly two scenes"] if len(v) != 2 else [x.replace("scene 1", f"{w}, {n} half", 1) for q, n in zip(v, ("first", "second")) for x in faults({"scenes": [q]})]
         if not isinstance(s.get("hold", 0), (int, float)): out.append(f'{w}: "hold" is a number of seconds')
     return out
+
+
+def numbers_as_words(s):
+    """{"quote": 42} is read as {"quote": "42"}: the page works with text"""
+    num = lambda x: str(x) if isinstance(x, (int, float)) and not isinstance(x, bool) else x
+    for q, x in s.items():
+        if q == "split": [numbers_as_words(h) for h in x]
+        elif q in KINDS and KINDS[q][0] in ("words", "either", "list") and q not in ("chart", "table", "versus"): s[q] = [num(y) for y in x] if isinstance(x, list) else num(x)
+        elif q in TYPES and TYPES[q][1] == "text": s[q] = num(x)
 
 
 def real_faults(w, s):
@@ -213,6 +228,7 @@ def load(d, a):
     try: B = json.loads(f.read_text())
     except json.JSONDecodeError as e: die(f"{f} is not valid JSON: line {e.lineno}, {e.msg}")
     if bad := faults(B): die(f"{len(bad)} mistake{'s' * (len(bad) > 1)} in {f}\n  " + "\n  ".join(bad))
+    [numbers_as_words(s) for s in B["scenes"]]
     if getattr(a, "plain", False): B["captions"] = False
     B.setdefault("name", d.name); seed = a.seed if a.seed is not None else B.get("seed", stable(B["name"], B.get("url", "")) % 9973)
     look = B.get("look") if B.get("look") not in (None, "auto") else LOOKS[seed % len(LOOKS)]
@@ -388,12 +404,22 @@ def chosen(text, n):
     return sorted({k for m in re.finditer(r"(\d+)(?:-(\d+))?", text) for k in range(max(1, int(m[1])) - 1, min(n, int(m[2] or m[1])))}) or die(f"the film has {n} scenes")
 
 
+def audit(s):
+    """what the page finds wrong, and what the eye sees: words that do not stand out from what is really behind them"""
+    bad = s.page.evaluate("audit()"); at = None
+    for q in s.page.evaluate("film.words"):
+        if at != q["t"]: at = q["t"]; im = LIN[np.asarray(Image.open(io.BytesIO(s.shot(at))).convert("RGB"))] @ np.float32([.2126, .7152, .0722])
+        x0, y0, x1, y1 = (max(0, round(v * im.shape[1])) for v in q["box"]); p = im[y0:y1, x0:x1]; c = float(LIN[np.clip(q["rgb"], 0, 255)] @ [.2126, .7152, .0722])
+        if p.size > 11 and np.percentile((np.maximum(p, c) + .05) / (np.minimum(p, c) + .05), 70) < 1.9: bad.append(f'{q["of"]} is hard to see: its colour is close to what is behind it')
+    return bad
+
+
 def sheet(d, a):
     """The film at one look. With a choice ("4-9" or "4,7") only these scenes, larger and with more moments."""
     film, tune = load(d, a); W, H = film["size"]; tall = H > W * 1.05; r = a.at
     if r: chosen(r, 1 << 20)
     with sync_playwright() as pw:
-        s = Stage(pw, film, d, 1 if r else .5); blender(s, film, d); I = s.info; S = I["scenes"]; bad = s.page.evaluate("audit()"); fr = []; pick = chosen(r, len(S)) if r else range(len(S)); n = 6 if r and len(pick) <= 4 else 4 if r else 2 if len(S) > 14 else 3
+        s = Stage(pw, film, d, 1 if r else .5); blender(s, film, d); I = s.info; S = I["scenes"]; bad = audit(s); fr = []; pick = chosen(r, len(S)) if r else range(len(S)); n = 6 if r and len(pick) <= 4 else 4 if r else 2 if len(S) > 14 else 3
         for i in pick:
             q = S[i]; a0, z = q["start"], q["end"]; st = min(q["settle"], z - .06); lab = f'{i + 1} {q["kind"]}'
             at = [a0 + .1 + (z - .13 - a0) * k / (n - 1) for k in range(n)] if r else [a0 + .12 + (st - a0) * .3, st, z - .03][:n] if not q["look"] or q["look"] - st < .5 else [st, min(q["look"], z - .06), z - .03][:n]
@@ -534,7 +560,7 @@ def render(d, a):
     with sync_playwright() as pw:
         s = Stage(pw, film, d, scale if any("recap" in q for q in film["brief"]["scenes"]) else .25)
         if todo := blender(s, film, d, a.draft): film["drawing"] = True; BLENDER = subprocess.Popen([uv(), "run", "-q", "--script", str(HERE / "blend.py"), *map(str, todo)]); atexit.register(BLENDER.terminate)
-        recap(s, film, d); I = s.info; bad = s.page.evaluate("audit()") + s.errors; cost = s.page.evaluate("film.scenes.map(s => s.cost || 20)"); s.b.close()
+        recap(s, film, d); I = s.info; bad = audit(s) + s.errors; cost = s.page.evaluate("film.scenes.map(s => s.cost || 20)"); s.b.close()
     n = round(I["duration"] * fps); size = a.size or film["brief"].get("size", "16:9")
     out = Path(a.out) if a.out else d / ("draft.mp4" if a.draft else "film-plain.mp4" if a.plain else "film.mp4" if size == film["brief"].get("size", "16:9") else f"film-{size.replace(':', 'x')}.mp4")
     segs = segments(film, d, I, scale, cost); jobs = sorted({q[2]: q for q in segs if not q[2].exists()}.values(), key=lambda q: (q[4], -q[3] * (q[1] - q[0]))); J = max(1, min(a.jobs or max(2, cores * 3 // 4), 48, len(jobs)))

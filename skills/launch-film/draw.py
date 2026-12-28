@@ -36,7 +36,7 @@ STEPS = 1.0, .910, .717, .024, 0.0                                          # ho
 MOVE = {"move.gguf": HF + "QuantStack/Wan2.2-TI2V-5B-GGUF/resolve/main/Wan2.2-TI2V-5B-Q8_0.gguf", "fast/fast.safetensors": HF + "Kijai/WanVideo_comfy/resolve/main/FastWan/Wan2_2_5B_FastWanFullAttn_lora_rank_128_bf16.safetensors",
         "move-words.gguf": HF + "city96/umt5-xxl-encoder-gguf/resolve/main/umt5-xxl-encoder-Q8_0.gguf", "move-tae.safetensors": "https://github.com/madebyollin/taehv/raw/refs/heads/main/safetensors/taew2_2.safetensors"}
 STYLES = {                                                                  # each one says where the light and the contrast come from; a picture without them looks flat
-    "anime": "hand-painted anime film background, cel-shaded figures, towering detailed clouds, clear strong sunlight, deep blue against warm colours",
+    "anime": "frame of a hand-painted anime film, cel-shaded figures with clean lines, richly painted detailed background, strong light and shadow, deep blue against warm colours",
     "manga": "black and white manga art, fine ink lines, screentone shading, strong solid blacks, one single picture",
     "storybook": "gouache illustration for children, clean rounded shapes, soft grain, warm light against deep teal shadows",
     "paper": "everything is cut out of coloured card and stacked in layers, paper craft diorama, visible paper edges and fibres, flat matte shapes, real shadows between the layers, a warm lamp from one side",
@@ -140,6 +140,11 @@ def paint(jobs, threads=0):
     if any(not q[4].exists() for q in jobs): raise RuntimeError("the picture was not drawn: " + " ".join("".join(log).split()[-60:]))
 
 
+def save(out, a):
+    """complete or not at all: a run that is stopped leaves no half picture for the next run"""
+    import cv2; out.parent.mkdir(parents=True, exist_ok=True); t = out.with_name(f"part-{os.getpid()}-{out.name}"); cv2.imwrite(str(t), a); t.replace(out); return out
+
+
 _net = None
 def depth(src, out):
     """near = white. Edges follow the picture; near things are a little larger, so that their rim moves with them"""
@@ -151,14 +156,14 @@ def depth(src, out):
     d = _net.run(None, {_net.get_inputs()[0].name: ((x - [.485, .456, .406]) / [.229, .224, .225]).transpose(2, 0, 1)[None].astype(np.float32)})[0].squeeze(); lo, hi = np.percentile(d, [1, 99]); d = np.clip((d - lo) / max(hi - lo, 1e-6), 0, 1).astype(np.float32)
     W = 1280 if w >= h else round(1280 * w / h); H = round(W * h / w); d = cv2.resize(d, (W, H), interpolation=cv2.INTER_CUBIC); g = cv2.resize(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY), (W, H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
     box = lambda q, r=9: cv2.boxFilter(q, -1, (2 * r + 1, 2 * r + 1)); mg, md = box(g), box(d); a = (box(g * d) - mg * md) / (box(g * g) - mg * mg + 1e-4); d = box(a) * g + box(md - a * mg)             # guided filter
-    d = cv2.GaussianBlur(cv2.dilate(np.clip(d, 0, 1), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9))), (0, 0), 1.6); out.parent.mkdir(parents=True, exist_ok=True); cv2.imwrite(str(out), (d * 255).round().astype(np.uint8)); return out
+    d = cv2.GaussianBlur(cv2.dilate(np.clip(d, 0, 1), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9))), (0, 0), 1.6); return save(out, (d * 255).round().astype(np.uint8))
 
 
 def finish(png, jpg, W, H):
     """the size of the frame, a full range from dark to light, and a little crispness back if it was drawn smaller"""
     from PIL import Image, ImageFilter; import grade
     if not jpg.exists():
-        im = grade.level(Image.open(png)); k = max(W / im.width, H / im.height, 1); im = im if k == 1 else im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.6, 55, 2)); jpg.parent.mkdir(parents=True, exist_ok=True); im.save(jpg, quality=93, subsampling=0)
+        im = grade.level(Image.open(png)); k = max(W / im.width, H / im.height, 1); im = im if k == 1 else im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.6, 55, 2)); jpg.parent.mkdir(parents=True, exist_ok=True); t = jpg.with_name(f"part-{os.getpid()}-{jpg.name}"); im.save(t, quality=93, subsampling=0); t.replace(jpg)
     return jpg
 
 
@@ -187,7 +192,7 @@ def cutout(png, out):
     if big < .004 * al.size: raise RuntimeError(f"nothing stands out in {Path(png).name}, so it cannot be cut out")
     for i in range(1, n):
         if st[i, 4] < .004 * big: al[lab == i] = 0                          # crumbs
-    ys, xs = np.where(al > .05); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; out.parent.mkdir(parents=True, exist_ok=True); cv2.imwrite(str(out), np.dstack([a, al * 255])[y0:y1, x0:x1].clip(0, 255).astype(np.uint8)); return out
+    ys, xs = np.where(al > .05); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; return save(out, np.dstack([a, al * 255])[y0:y1, x0:x1].clip(0, 255).astype(np.uint8))
 
 
 def sticker(png, out, dots):
@@ -200,7 +205,7 @@ def sticker(png, out, dots):
         ink = np.clip((g - .5 + .5 * (np.cos(u) * np.cos(v)) * .92) * 3.2 + .5, 0, 1) * .62 + np.clip(g * 1.15 - .05, 0, 1) * .38; c = np.float32([24, 27, 30]) * (1 - ink[..., None]) + paper * ink[..., None]
     r = np.random.default_rng(3); rough = cv2.resize(r.normal(0, 1, (h // 26 + 2, w // 26 + 2)).astype(np.float32), (w, h), interpolation=cv2.INTER_CUBIC); far = cv2.distanceTransform((al < .5).astype(np.uint8), cv2.DIST_L2, 5); edge = np.clip(13 + 2.6 * rough - far + .5, 0, 1); edge = cv2.GaussianBlur(edge, (0, 0), .8)      # cut by hand: the edge is not everywhere as wide
     body = paper * (1 - al[..., None]) + c * al[..., None]; sh = cv2.warpAffine(edge, np.float32([[1, 0, 9], [0, 1, 13]]), (w, h)) * .3; top = edge + sh * (1 - edge); rgb = (body * edge[..., None] + np.float32([12, 18, 24]) * (sh * (1 - edge))[..., None]) / np.maximum(top, 1e-3)[..., None]
-    out.parent.mkdir(parents=True, exist_ok=True); cv2.imwrite(str(out), np.dstack([rgb, top * 255]).clip(0, 255).astype(np.uint8)); return out
+    return save(out, np.dstack([rgb, top * 255]).clip(0, 255).astype(np.uint8))
 
 
 def animate(png, words, out, n, W, H, threads):
@@ -258,10 +263,11 @@ def main():
     if a.say:
         f = Path(a.film or "picture.jpg"); w, h = SIZES["wide"]; w, h = (1920, 1104) if nvidia() else (w, h); q = f"{a.say.rstrip('.')}. {STYLES.get(a.style, a.style)}. {FULL}."; g = Path(tempfile.gettempdir()) / f"launch-film-{key(q, w)}.png"; paint([(q, w, h, 7, g)]); f.unlink(missing_ok=True); return print(finish(g, f, 1920, 1080))
     d = Path(a.film or p.error("say which film")).resolve(); C = d / ".cache/draw"; J = json.loads((C / "jobs.json").read_text(encoding="utf-8")); t = time.time(); R = make(d, J) if J["items"] else {}
-    for x in J.get("depth", []): f = d / (R[x]["file"] if x in R else x); s = f.stat(); R.setdefault(x, {})["depth"] = depth(f, C / f"depth-{key(f.name, s.st_size)}.png").relative_to(d).as_posix()
+    own = lambda x: d / R.get(x, {}).get("file", x)                         # a drawn picture has a name in R, the user's own file is its name
+    for x in J.get("depth", []): f = own(x); s = f.stat(); R.setdefault(x, {})["depth"] = depth(f, C / f"depth-{key(f.name, s.st_size)}.png").relative_to(d).as_posix()
     for x in J.get("mask", []):                                            # what stands in front, for words that go behind it; and the same in 32 x 18 steps, so that the page can find a good place for them
-        import cv2; f = d / (R[x]["file"] if x in R else x); o = C / f"mask-{key(f.name, f.stat().st_size)}.png"
-        if not o.exists(): im = cv2.imread(str(f)); m = mask(im); cv2.imwrite(str(o), cv2.resize(m * 255, None, fx=min(1, 1280 / max(m.shape)), fy=min(1, 1280 / max(m.shape)), interpolation=cv2.INTER_AREA))
+        import cv2; f = own(x); o = C / f"mask-{key(f.name, f.stat().st_size)}.png"
+        if not o.exists(): im = cv2.imread(str(f)); m = mask(im); save(o, cv2.resize(m * 255, None, fx=min(1, 1280 / max(m.shape)), fy=min(1, 1280 / max(m.shape)), interpolation=cv2.INTER_AREA))
         R.setdefault(x, {}).update(mask=o.relative_to(d).as_posix(), grid=["".join(str(round(v / 255 * 9)) for v in row) for row in cv2.resize(cv2.imread(str(o), 0), (32, 18), interpolation=cv2.INTER_AREA).astype(float)])
     for q in J.get("cut", []): f = C / R[q["from"]]["raw"] if q["from"] in R else d / q["from"]; n = key(f.name, f.stat().st_size, 1); o = sticker(cutout(f, C / f"cut-{n}.png"), C / f"paper-{n}-{int(q['print'])}.png", q["print"]); from PIL import Image; w, h = Image.open(o).size; R[q["id"]] = {"file": o.relative_to(d).as_posix(), "w": w, "h": h}
     (C / "out.json").write_text(json.dumps(R), encoding="utf-8"); len(J["items"]) and print(f"pictures: {len(J['items'])} ready, {time.time() - t:.0f} s")

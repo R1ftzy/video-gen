@@ -242,17 +242,14 @@ async function plan(lo, hi) {
   return out;
 }
 
+/* a colour of the page -> [r, g, b, a] */
+const rgb = s => { const n = q => (q.match(/[\d.]+/g) || []).map(Number); return s.startsWith('oklch') ? n(css(n(s).slice(0, 3))) : s.startsWith('color(srgb') ? n(s.slice(10)).map((v, i) => i < 3 ? v * 255 : v) : n(s); };
+
 /* things a machine can see are wrong: text cut off, too small, on top of other text, too fast to read, missing pictures */
-/* how far a text stands out from the first solid colour behind it */
-function contrast(e, root, ground) {
-  const nums = s => (s.match(/[\d.]+/g) || []).map(Number), rgb = s => s.startsWith('oklch') ? nums(css(nums(s).slice(0, 3))) : s.startsWith('color(srgb') ? nums(s.slice(10)).map((v, i) => i < 3 ? v * 255 : v) : nums(s), lum = c => { const [r, g, b] = c.map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; }; const bar = e.closest('.mark')?.querySelector('.bar'); let back = bar ? rgb(getComputedStyle(bar).backgroundColor) : null;
-  for (let q = e; q && q !== root && !back; q = q.parentElement) { const st = getComputedStyle(q), c = rgb(q.dataset?.ground || st.backgroundColor); if (st.backgroundImage !== 'none') return 9; if (c.length && (c[3] ?? 1) > .6) back = c; }
-  const a = lum(rgb(getComputedStyle(e).color).slice(0, 3)), b = lum((back || rgb(ground)).slice(0, 3)); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
-}
 async function audit() {
-  film.dry = []; const bad = [], say = (s, m) => bad.push(`scene ${s.i + 1} (${s.kind}): ${m}`);
+  film.dry = []; film.words = []; const bad = [], say = (s, m) => bad.push(`scene ${s.i + 1} (${s.kind}): ${m}`);
   for (const s of film.scenes) {
-    const at = s.settle ? s.settle(s.T) : s.T - .5; const from = performance.now(), when = clamp(s.t0 + at, s.cut, s.next - .02); await seek(when); await seek(when - .01); s.cost = (performance.now() - from) / 2 + (s.heavy ? 120 : 12); s.root.style.display = '';
+    const at = s.settle ? s.settle(s.T) : s.T - .5; const from = performance.now(), leaves = film.vias.find(v => Math.abs(v.cut - s.next) < .01), when = clamp(s.t0 + at, s.cut, s.next - .02 - (leaves ? VIA[leaves.kind].pre : 0));      /* before the next cut begins to move this scene */ await seek(when); await seek(when - .01); s.cost = (performance.now() - from) / 2 + (s.heavy ? 120 : 12); s.root.style.display = '';
     const seen = []; for (const e of s.root.querySelectorAll('.t,[data-t]')) { if (!e.getClientRects().length) continue;
       let o = 1; for (let q = e; q && q !== s.root; q = q.parentElement) { const st = getComputedStyle(q); o *= +st.opacity; if (st.visibility === 'hidden' && q !== e) o = 0; } if (o < .3) continue;
       const parts = [...e.querySelectorAll('.i')].filter(i => getComputedStyle(i).visibility !== 'hidden' && +getComputedStyle(i).opacity > .3), rs = (parts.length ? parts : [e]).map(i => i.getBoundingClientRect()); if (!parts.length && e.querySelector('.i')) continue;
@@ -260,7 +257,7 @@ async function audit() {
       const px = parseFloat(getComputedStyle(e).fontSize) * (e.getBoundingClientRect().width / Math.max(1, e.offsetWidth));
       if (e.dataset.bleed == null && (r.l < -4 || r.t < -4 || r.r > W + 4 || r.b > H + 4)) say(s, `${label} runs out of the frame`);
       if (px && px < 19 * U && e.dataset.small == null && e.textContent.trim()) say(s, `${label} is too small to read (${Math.round(px / U)} px at 1080)`);
-      if (!['clip', 'picture', 'talk', 'blender'].includes(s.kind)) for (const q of [e, ...e.querySelectorAll('*')]) if ([...q.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && getComputedStyle(q).visibility !== 'hidden' && contrast(q, s.root, s.tn.bg) < 1.9) { say(s, `${label} is hard to see: its colour is close to its ground`); break; }
+      for (const q of [e, ...e.querySelectorAll('*')]) { const st = getComputedStyle(q), C = rgb(st.webkitTextFillColor), b = q.getBoundingClientRect(); if ([...q.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && st.visibility !== 'hidden' && (C[3] ?? 1) > .5) film.words.push({ of: `scene ${s.i + 1} (${s.kind}): ${label}`, t: when, rgb: C.slice(0, 3).map(Math.round), box: [b.left, b.top, b.right, b.bottom].map(v => v / W) }); }      /* launch.py looks what is really behind them */
       seen.push({ r, label, e });
     }
     for (let i = 0; i < seen.length; i++) for (let j = i + 1; j < seen.length; j++) { const a = seen[i], b = seen[j]; if (a.e.contains(b.e) || b.e.contains(a.e) || a.e.dataset.bleed != null || b.e.dataset.bleed != null) continue; const w = Math.min(a.r.r, b.r.r) - Math.max(a.r.l, b.r.l), q = Math.min(a.r.b, b.r.b) - Math.max(a.r.t, b.r.t); if (w > 6 && q > 6 && w * q > .1 * Math.min((a.r.r - a.r.l) * (a.r.b - a.r.t), (b.r.r - b.r.l) * (b.r.b - b.r.t))) say(s, `${a.label} and ${b.label} overlap`); }
