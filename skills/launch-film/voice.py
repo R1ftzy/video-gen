@@ -70,7 +70,7 @@ def ears(x):
     """[(from, to, word)] as a speech recogniser hears it"""
     global _w
     os.environ.setdefault("HF_HUB_VERBOSITY", "error"); from faster_whisper import WhisperModel
-    _w = _w or WhisperModel("base.en", device="cpu", compute_type="int8", cpu_threads=max(2, min(16, cores // 2)))
+    _w = _w or WhisperModel("base.en", device="cpu", compute_type="int8", cpu_threads=max(2, min(4, cores // 2)))      # 16 threads that wait for each other need 18 s for one line on a busy computer, 4 need 0.7 s
     n = int(len(x) * 16000 / SR); y = np.interp(np.arange(n) * SR / 16000, np.arange(len(x)), np.convolve(x, np.hanning(7) / np.hanning(7).sum(), "same")).astype(np.float32)
     seg, _ = _w.transcribe(y, word_timestamps=True, beam_size=3, vad_filter=False, condition_on_previous_text=False); return [(w.start, w.end, w.word.strip()) for s in seg for w in s.words if w.word.strip()]
 

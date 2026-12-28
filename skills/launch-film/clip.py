@@ -30,7 +30,7 @@ def listen(v, d, lang):
     if f.exists(): return json.loads(f.read_text())
     os.environ.setdefault("HF_HUB_VERBOSITY", "error"); import numpy as np; from faster_whisper import BatchedInferencePipeline, WhisperModel
     snd = np.frombuffer(subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", str(v), "-vn", "-ac", "1", "-ar", "16000", "-f", "f32le", "-"], capture_output=True).stdout, np.float32)
-    m = BatchedInferencePipeline(WhisperModel("small", device="cpu", compute_type="int8", cpu_threads=max(2, min(32, cores * 3 // 4))))
+    m = BatchedInferencePipeline(WhisperModel("small", device="cpu", compute_type="int8", cpu_threads=max(2, min(8, cores * 3 // 4))))      # more threads wait for each other: 45 s of talk need 6 s with 8 threads on a busy computer, 27 s with 16
     seg, info = m.transcribe(snd, batch_size=16, word_timestamps=True, vad_filter=True, beam_size=1, language=lang); W = []
     for w in (w for s in seg for w in s.words if w.word.strip()):
         if W and re.match(r"[-'’%.,]", w.word): W[-1][1:] = [round(w.end, 2), W[-1][2] + w.word.strip()]          # "world" "-class" is one word
