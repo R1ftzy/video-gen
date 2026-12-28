@@ -1,0 +1,39 @@
+# the self-test on Linux and on Windows: names agree, mistakes are named, a small film is drawn, scored and checked
+name: test
+on:
+  push:
+    paths: ["skills/**", ".github/workflows/test.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: ffmpeg (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: ffmpeg (Windows)
+        if: runner.os == 'Windows'
+        run: choco install ffmpeg -y --no-progress
+      - name: browser libraries (Linux)
+        if: runner.os == 'Linux'
+        run: uvx playwright install-deps chromium
+      - name: self-test
+        run: uv run --script skills/launch-film/launch.py test
+      - name: sheet of a film
+        run: uv run --script skills/launch-film/launch.py sheet films/teaser
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sheet-${{ matrix.os }}
+          path: films/teaser/sheet.jpg
