@@ -49,7 +49,7 @@ MOVES = "push pull left right up down orbit still draw".split()
 AIRS = "snow rain dust embers fireflies leaves petals bubbles stars fog oldfilm none".split()
 SOLIDS = (".glb", ".gltf", ".obj", ".stl", ".ply", ".fbx", ".usdz")          # 3D files that Blender reads
 ANY = "tone world via fx hold vo corner friend side feel".split()
-REAL = {"set": "studio stage gallery marble desk sunset day night snow", "material": "clay plastic paper wax glass chrome gold brushed neon concrete wood oak planks asphalt plaster leather denim steel rust sand brick", "floor": "paper gloss mirror marble wet water snow concrete wood oak planks asphalt plaster leather denim steel rust sand brick", "sky": "room loft day sunset dawn overcast night city street", "air": "dust embers snow confetti bubbles none", "grade": "none clean film teal warm cold vivid bleach noir", "beams": "top window none"}      # the realism kit: words
+REAL = {"set": "studio stage gallery marble desk sunset day night snow", "material": "clay plastic paper wax glass chrome gold brushed neon concrete wood oak planks asphalt plaster leather denim steel rust sand brick", "floor": "paper gloss mirror marble wet water snow concrete wood oak planks asphalt plaster leather denim steel rust sand brick", "sky": "room loft day sunset dawn overcast night city street", "air": "dust embers snow confetti bubbles none", "grade": "none clean film teal warm cold vivid bleach noir", "beams": "top window none", "quality": "fast good best"}      # the realism kit: words
 REAL01 = {"haze": 1, "wear": 1, "blur": 1, "key": 4, "power": 4}                  # and numbers, from 0 to this
 FEELS = "calm wonder sad dark hope triumph still".split()                                      # every scene takes these
 KINDS = {                                                                   # kind: (what its value is, its other fields, its styles)
@@ -58,7 +58,7 @@ KINDS = {                                                                   # ki
     "say": ("words", "sub", "center center2 follow left " + BIG), "beat": ("list", "pace", ""), "count": ("words", "label", ""), "roll": ("list", "say", ""), "prompt": ("words", "say button then", ""),
     "screen": ("words", "say click zoom scroll tag frame with url", "flat laptop spin glide"), "cards": ("list", "say", "row carousel grid bento"), "list": ("list", "say", ""), "chart": ("list", "say type value x mark axis notes", ""),
     "hub": ("list", "say", ""), "versus": ("list", "", "replace both"), "switch": ("words", "say", ""), "chat": ("list", "say", ""), "code": ("list", "say title", ""), "wall": ("list", "say", "tilt tunnel"), "clip": ("words", "say from to secs frame sound", ""),
-    "blender": ("either", "say x mark unit " + " ".join([*REAL, *REAL01]), ""), "logo": ("words", "cta url", ""), "chapter": ("words", "sub accent", BIG), "flow": ("list", "say", ""), "layers": ("list", "say", ""), "globe": ("list", "say", ""), "feature": ("words", "text art img", ""),
+    "blender": ("words", "say " + " ".join([*REAL, *REAL01]), ""), "logo": ("words", "cta url", ""), "chapter": ("words", "sub accent", BIG), "flow": ("list", "say", ""), "layers": ("list", "say", ""), "globe": ("list", "say", ""), "feature": ("words", "text art img", ""),
     "quote": ("words", "by role img", ""), "recap": ("true", "say", ""), "talk": ("true", "say name role", "full card"), "split": ("list", "", "")}
 
 
@@ -102,8 +102,8 @@ def faults(B):
         if s.get("live") and (k != "picture" or len(names(v)) > 1 or names(v)[0].startswith("search:")): out.append(f'{w}: "live" moves one drawn picture; a found photo is never made to do what did not happen')
         if "spot" in s and not (isinstance(s["spot"], list) and 1 < len(s["spot"]) < 4 and all(isinstance(x, (int, float)) and 0 <= x <= 1 for x in s["spot"][:2])): out.append(f'{w}: "spot" is [x, y] or [x, y, "label"], where x and y go from 0 to 1 over the picture')
         if styles: one(w, "unknown style", s.get("style"), styles.split())
-        if k == "chart" and isinstance(v, list) or k == "blender" and isinstance(v, list) and not all(isinstance(x, str) for x in v): out += [f"{w}: {x}" for x in chart_faults(v, s)]
-        if k == "blender": out += real_faults(w, s); v == "logo" and not (B.get("logo") or B.get("icon")) and out.append(f'{w}: "logo" needs "logo" (a file) or "icon" at the top of the brief')
+        if k == "chart" and isinstance(v, list): out += [f"{w}: {x}" for x in chart_faults(v, s)]
+        if k == "blender": out += real_faults(w, s); v == "logo" and not B.get("logo") and out.append(f'{w}: "logo" needs "logo" (a file) at the top of the brief'); "real" not in B and out.append(f'{w}: "blender" is only for a realistic film. Flat motion graphics do this better: "say", "beat", "cards", "chart", "screen", "logo". If the user asked for a realistic film, write "real": {{}} at the top of the brief')
         if k == "split" and isinstance(v, list): out += [f"{w}: needs exactly two scenes"] if len(v) != 2 else [x.replace("scene 1", f"{w}, {n} half", 1) for q, n in zip(v, ("first", "second")) for x in faults({"scenes": [q]})]
         if not isinstance(s.get("hold", 0), (int, float)): out.append(f'{w}: "hold" is a number of seconds')
     return out
@@ -176,7 +176,6 @@ def icon_table(brief, d):
             if isinstance(v.get("icon"), str): want(v["icon"], True)
             [walk(x, items or k in ("cards", "hub", "list", "tag", "flow", "layers", "feature", "desk")) for k, x in v.items()]
     for s in brief.get("scenes", []):
-        if isinstance(s.get("blender"), list): [want(m[1], True) for x in s["blender"] if (m := re.match(r"(brand:[a-z0-9.-]+|[a-z][a-z0-9-]*)", str(x)))]
         if s.get("desk") and s.get("style") != "notes": s["desk"] = [alert(x) for x in s["desk"]]; want("bell", True)
     walk(brief.get("scenes", [])); brief.get("icon") and want(brief["icon"], True)
     if bad: die("; ".join(bad))
@@ -306,12 +305,12 @@ def blender(s, film, d, quick=True):
     whose name says all of that. quick: a sheet or a draft gets small pictures. Returns the jobs that are not drawn yet."""
     W, H = film["size"]; out, todo = {}, []; own = b"".join((HERE / f).read_bytes() for f in ("blend.py", "engine/real.py", "engine/grade.py")); fonts = {}; [fonts.setdefault(m[1], HERE / "engine" / m[2]) for m in re.finditer(r"font-family:(\w+);src:url\(([^)]+)\)(?!;font-style:italic)", (HERE / "engine/film.html").read_text(encoding="utf-8"))]
     for i, j in s.page.evaluate("film.scenes.filter(q => q.job).map(q => [q.i, q.job(q.T)])"):
-        s_ = film["brief"]["scenes"][i]; j.update({k: v for k, v in {**(film["brief"].get("real") or {}), **s_}.items() if k in (*REAL, *REAL01)}); fps = min(film["fps"], 30); best = nvidia() is not None; k = .5 if quick else 1 if best else .75; v = s_["blender"]; files = [d / film["fontFile"] if j["font"] == "Own" else fonts[j["font"]]]
-        j.update(size=[W, H], fps=fps, n=math.ceil(j["secs"] * fps), percent=round(100 * k), samples=48 if best and not quick else 16, font=str(files[0]))
+        s_ = film["brief"]["scenes"][i]; j.update({k: v for k, v in {**(film["brief"].get("real") or {}), **s_}.items() if k in (*REAL, *REAL01)}); fps = min(film["fps"], 30); k, spp = {"fast": (.67, 8), "good": (1, 32) if nvidia() else (.75, 16), "best": (1, 96)}[j.pop("quality", None) or "good"]; k, spp = (.5, 8) if quick else (k, spp); v = s_["blender"]; files = [d / film["fontFile"] if j["font"] == "Own" else fonts[j["font"]]]
+        j.update(size=[W, H], fps=fps, n=math.ceil(j["secs"] * fps), percent=round(100 * k), samples=spp, font=str(files[0]))
         if j["kind"] == "device": q = film["shots"][v]; files.append(d / q["src"][3:]); j.update(screen=str(files[-1]))
         if j["kind"] in ("model", "logo"): files.append(d / (v if j["kind"] == "model" else film["brief"]["logo"])); j.update(file=str(files[-1]))
         o = d / ".cache" / ("blend-" + hashlib.sha256(own + json.dumps(j, sort_keys=True).encode() + b"".join(hashlib.sha256(f.read_bytes()).digest() for f in files)).hexdigest()[:16]); o.mkdir(parents=True, exist_ok=True); (o / "job.json").write_text(json.dumps({**j, "dir": str(o)}), encoding="utf-8")
-        out[i] = {"dir": f"/p/.cache/{o.name}", "n": j["n"], "fps": fps, "w": round(W * k), "h": round(H * k)}; (o / "ok").exists() or todo.append(o / "job.json")
+        out[i] = {"dir": f"/p/.cache/{o.name}", "n": j["n"], "fps": fps, "w": W if not quick else W // 2, "h": H if not quick else H // 2}; (o / "ok").exists() or todo.append(o / "job.json")
     film["blends"] = out; s.page.evaluate("b => { FILM.blends = b }", out); return todo
 
 

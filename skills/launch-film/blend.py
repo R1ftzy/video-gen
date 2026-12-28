@@ -1,13 +1,14 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = "==3.13.*"
-# dependencies = ["bpy==5.3.1", "fonttools", "brotli", "svgelements", "pillow"]
+# dependencies = ["bpy==5.3.1", "fonttools", "brotli", "pillow"]
 # ///
-"""Blender scenes for a film: real light, glass, metal, soft shadows. launch.py runs this for the scenes with "blender"; by hand:
+"""Real pictures for a realistic film: a thing in a real place, with real light. launch.py runs this for the scenes with "blender", and only in
+a film that has "real"; flat motion graphics never need it. By hand:
 
   blend.py JOB.json...         draws the frames that each job describes into its folder (the page of the film shows them)
   blend.py JOB.json 40         draws only this frame
-  blend.py --try icons rocket,zap,heart out.jpg [glass]      one still, to look at a material: title TEXT, icons NAMES, bars 3,5,9
+  blend.py --try title "Made *here*" out.jpg [chrome]        one still, to look at a material: title TEXT, device PICTURE, logo FILE, model FILE
 
 Blender is a Python package here (GPL, used as a program): nothing to install, no window. With an NVIDIA card it draws there (OptiX).
 The things are in this file, the light and the surfaces in engine/real.py, the colours in engine/grade.py."""
@@ -135,58 +136,6 @@ def title(J, M):
     return move, wide, high + hang, (high + hang) / 2
 
 
-def tube(points, r, mat, parent, closed=False):
-    c = bpy.data.curves.new("line", "CURVE"); c.dimensions = "3D"; c.bevel_depth = r; c.bevel_resolution = 7; c.use_fill_caps = True; s = c.splines.new("POLY"); s.points.add(len(points) - 1); s.use_cyclic_u = closed
-    for p, (x, y) in zip(s.points, points): p.co = (x, 0, y, 1)
-    o = add(c, "line", mat, parent=parent)
-    if not closed:
-        for x, y in (points[0], points[-1]):
-            m = bpy.data.meshes.new("end"); import bmesh; b = bmesh.new(); bmesh.ops.create_uvsphere(b, u_segments=20, v_segments=14, radius=r); b.to_mesh(m); b.free(); e = add(m, "end", mat, (x, 0, y), parent); [setattr(q, "use_smooth", True) for q in m.polygons]
-    return o
-
-
-def outline(shapes):
-    """a Lucide drawing (24 x 24) as lines of points around the middle, height 1; a brand's sign is one filled path"""
-    import svgelements as sv; out = []
-    for tag, a in shapes:
-        d = "".join(f' {k}="{v}"' for k, v in a.items() if k != "key"); doc = sv.SVG.parse(__import__("io").StringIO(f'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><{tag}{d}/></svg>'))
-        for e in doc.elements():
-            if not isinstance(e, sv.Shape): continue
-            for sub in sv.Path(e).as_subpaths():
-                p = sv.Path(sub); n = max(2, min(160, int(p.length() * 3))); q = [p.point(i / n) for i in range(n + 1)]; pts = [((v.x - 12) / 24, (12 - v.y) / 24) for v in q]; ends = math.dist(pts[0], pts[-1]) < 1e-3; out.append((pts[:-1] if ends and len(pts) > 3 else pts, ends and len(pts) > 3))
-    return out
-
-
-def icons(J, M):
-    """each icon is a thing: thick round lines on a soft tile, or free if there is only one"""
-    W, H = J["size"]; q = J["items"]; n = len(q); tall = W < H; cols = n if n < 4 or not tall and n < 6 else math.ceil(n / 2) if not tall else 2; rows = math.ceil(n / cols); step = 1.42; objs = []; font = typeface(J["font"], 620)[0]
-    label = any(b for _, b in q); sy = step + (.34 if label else 0)
-    for i, (shape, text) in enumerate(q):
-        e = add(None, "icon"); inrow = min(cols, n - i // cols * cols); x = (i % cols - (inrow - 1) / 2) * step; z = ((rows - 1) / 2 - i // cols) * sy; alone = n == 1; surf = [M["accent"], M["main"], M["second"]][i % 3]; line = M["accent"] if alone else M["light"] if i % 3 != 1 or max(J["colours"]["ground"]) > .4 else M["accent"]
-        if not alone: slab(1.08, 1.08, .3, .27, surf, (0, .12, 0), e, .05)
-        k = 1.6 if alone else .62
-        if isinstance(shape, str): sign(shape, k, line, e, .1 if alone else 0)
-        else:
-            for pts, closed in outline(shape): tube([(a * k, b * k) for a, b in pts], .1 if alone else .036, line, e, closed)
-            for c in e.children: c.location.y -= 0 if c.name.startswith("slab") else .075
-            if alone: melt(e, line)
-        if text: c = bpy.data.curves.new("label", "FONT"); c.body = text; c.font = font; c.size = .19; c.extrude = .008; c.align_x = "CENTER"; l = add(c, "label", M["ink"], (0, -.05, -.84), e); l.rotation_euler = (TAU / 4, 0, 0)
-        objs.append((e, Vector((x, 0, z)), (J.get("at") or {i: .15 + i * .2 for i in range(n)})[i] if i < len(J.get("at") or range(n)) else .15 + i * .2, i))
-    def move(t):
-        for e, p, t0, i in objs:
-            s = spring(t - t0, 1.35, .55); u = max(0, t - t0); e.location = p + Vector((0, 0, .055 * math.sin(u * 1.5 + i * 1.3) - .9 * (1 - s))); e.scale = [max(1e-4, s)] * 3; e.rotation_euler = (.10 * math.sin(u * .9 + i), .05 * math.sin(u * 1.1 + i * 2), (1 - s) * 2.4 + (.5 if n == 1 else .24) * math.sin(u * (.7 if n == 1 else .8) + i * .9))
-    return move, cols * step - .3 if n > 1 else 1.9, rows * sy - .3 if n > 1 else 1.9, 0
-
-
-def sign(path, size, mat, parent, back=0):
-    """the filled sign of a brand (24 x 24) as a solid"""
-    import svgelements as sv; c = bpy.data.curves.new("sign", "CURVE"); c.dimensions = "2D"; c.fill_mode = "BOTH"; c.extrude = .035 + back; c.bevel_depth = .012; c.bevel_resolution = 3
-    for sub in sv.Path(path).as_subpaths():
-        p = sv.Path(sub); n = max(8, min(240, int(p.length() * 5))); q = [p.point(i / n) for i in range(n)]; s = c.splines.new("POLY"); s.points.add(n - 1); s.use_cyclic_u = True
-        for a, v in zip(s.points, q): a.co = ((v.x - 12) / 24 * size, (12 - v.y) / 24 * size, 0, 1)
-    o = add(c, "sign", mat, (0, -.08 + back, 0), parent); o.rotation_euler = (TAU / 4, 0, 0); return o
-
-
 def logo(J, M):
     """the sign of the product as a solid thing: a plain SVG gets depth, each shape in its own colour; a picture is the face of a tile"""
     f = J["file"]; root = add(None, "logo"); had = set(bpy.data.objects); new = []
@@ -203,14 +152,6 @@ def logo(J, M):
         side = material(J["material"], (.1, .1, .12) if clear and light_ else (.98, .98, .99)); slab(wide + 2 * pad + .03, high + 2 * pad + .03, .34, r + pad, side, (0, .17, 0), root, .05); o = panel(wide, high, face, (0, -.006, 0), root); clear or round_corners(o, wide, high, r); wide += 2 * pad; high += 2 * pad
     def move(t): s = spring(t - .05, 1.1, .6); root.scale = [max(1e-4, s)] * 3; root.rotation_euler = (.05 * math.sin(t * .9), 0, 2.6 * (1 - s) + .42 * math.sin(t * .75 - .4)); root.location = (0, 0, .05 * math.sin(t * 1.3))
     return move, wide, high, 0
-
-
-def melt(e, mat, grain=.012):
-    """many tubes become one smooth body: glass then has no walls inside"""
-    bpy.context.view_layer.update(); dep = bpy.context.evaluated_depsgraph_get(); import bmesh; b = bmesh.new()
-    for c in list(e.children):
-        m = bpy.data.meshes.new_from_object(c.evaluated_get(dep)); m.transform(c.matrix_world); b.from_mesh(m); bpy.data.objects.remove(c)
-    m = bpy.data.meshes.new("body"); b.to_mesh(m); b.free(); m.materials.clear(); o = add(m, "body", mat, parent=e); r = o.modifiers.new("melt", "REMESH"); r.mode = "VOXEL"; r.voxel_size = grain; r.use_smooth_shade = True; q = o.modifiers.new("soft", "SMOOTH"); q.iterations = 12; q.factor = .5
 
 
 def device(J, M):
@@ -244,18 +185,6 @@ def round_corners(o, w, h, r):
     f.normal_update(); f.normal.y > 0 and f.normal_flip(); b.to_mesh(m); b.free()
 
 
-def bars(J, M):
-    """a chart that is built of blocks: the last one, or the one that is named, has the accent"""
-    V = [float(v) for v in J["items"]]; top = max(V) or 1; n = len(V); step = 1.12; tall = 2.6; font = typeface(J["font"], 700)[0]; names = J.get("x") or []; B = []
-    def word(s, size, mat, at, deep=.03): c = bpy.data.curves.new("w", "FONT"); c.body = s; c.font = font; c.size = size; c.extrude = deep; c.bevel_depth = deep / 5; c.align_x = "CENTER"; o = add(c, "w", mat, at); o.rotation_euler = (TAU / 4, 0, 0); return o
-    if len(names) == 2 < n and all(re.fullmatch(r"-?\d+", str(x)) for x in names) and int(names[1]) - int(names[0]) == n - 1: names = [int(names[0]) + i for i in range(n)]
-    for i, v in enumerate(V):
-        hot = str(J.get("mark", "")) == str(names[i]) if J.get("mark") is not None and names else i == n - 1; h = max(.06, tall * v / top); x = (i - (n - 1) / 2) * step; o = slab(.86, h + .5, .86, .16, M["accent"] if hot else M["main"], (x, 0, 0), None, .06); val = word(J.get("unit", "").replace("#", f"{v:,.10g}") if "#" in J.get("unit", "") else f"{v:,.10g}{J.get('unit', '')}", .36 if n < 7 else .25, M["ink"], (x, 0, h + .16), .02); name = i < len(names) and word(str(names[i]), .24 if n < 9 else .17, M["ink"], (x, -.95, .05), .004); name and setattr(name, "rotation_euler", (TAU / 4 - .55, 0, 0)); B.append((o, val, h, x, (J.get("at") or [])[i] if i < len(J.get("at") or []) else .2 + i * .16))
-    def move(t):
-        for o, val, h, x, t0 in B: q = h * spring(t - t0, 1.1, .7) - .01; o.location = (x, 0, q - (h + .5) / 2); val.location.z = q + .16; val.scale = [max(1e-4, clamp((t - t0 - .12) * 5))] * 3
-    return move, n * step, tall + .6, tall / 2
-
-
 def model(J, M):
     """a 3D file of the user: made as large as the stage, on the ground, seen from all sides"""
     f = J["file"]; ext = Path(f).suffix.lower(); before = set(bpy.data.objects); go = {".glb": lambda: bpy.ops.import_scene.gltf(filepath=f), ".gltf": lambda: bpy.ops.import_scene.gltf(filepath=f), ".obj": lambda: bpy.ops.wm.obj_import(filepath=f), ".stl": lambda: bpy.ops.wm.stl_import(filepath=f), ".ply": lambda: bpy.ops.wm.ply_import(filepath=f), ".fbx": lambda: bpy.ops.import_scene.fbx(filepath=f), ".usdz": lambda: bpy.ops.wm.usd_import(filepath=f)}
@@ -287,21 +216,20 @@ def lamps(w, dark, floor=.05, back=1.0):
     L(e.outputs[0], b.inputs[0]); L(lp.outputs["Is Glossy Ray"], add_.inputs[0]); L(lp.outputs["Is Transmission Ray"], add_.inputs[1]); L(add_.outputs[0], m.inputs[0]); L(t.nodes["Background"].outputs[0], m.inputs[1]); L(b.outputs[0], m.inputs[2]); L(m.outputs[0], t.nodes["World Output"].inputs[0])
 
 
-THINGS = {"title": title, "icons": icons, "device": device, "logo": logo, "bars": bars, "model": model}; OWN = "floor sky haze air wear grade key power beams blur".split()
+THINGS = {"title": title, "device": device, "logo": logo, "model": model}; OWN = "floor sky haze air wear grade key power beams blur".split()
 def studio(J):
     """the scene of one job: the thing, the place it stands in, the lamps and the camera. Returns (scene, what to do for the time t)"""
-    bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; W, H = J["size"]; kind, mat = J["kind"], J["material"]; Q = J["colours"]; dark = max(Q["ground"]) < .35; name = J.get("set") or ("stage" if dark else "studio"); C = grade.palette(**{**Q, **({"ground": real.SETS[name]["ground"], "fixed": True} if "ground" in real.SETS[name] else {})}); bg = C["ground"]
-    A = {"key": 1, "power": 1, "wear": .3, "haze": 0, "lens": 26, "low": None, "blur": .5, **real.SETS[name], **{k: J[k] for k in OWN if J.get(k) is not None}}; clear = mat == "glass"; brand = C["a"]
+    bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; W, H = J["size"]; kind, mat = J["kind"], J["material"]; Q = J["colours"]; dark = max(Q["ground"]) < .35; name = J.get("set") or {"device": "desk", "title": "sunset"}.get(kind, "marble"); C = grade.palette(**{**Q, **({"ground": real.SETS[name]["ground"], "fixed": True} if "ground" in real.SETS[name] else {})}); bg = C["ground"]
+    A = {"key": 1, "power": 1, "wear": .3, "haze": 0, "lens": 26, "low": None, "blur": .5, **real.SETS[name], **{k: J[k] for k in OWN if J.get(k) is not None}}; clear = mat == "glass"; brand = C["a"]; beam = A.get("beams") if A.get("beams") != "none" else None
     if A.get("swap"): C["a"], C["a2"] = C["a2"], C["a"]
-    s.render.engine = "CYCLES"; c = s.cycles; c.samples = J.get("samples", 16); c.use_adaptive_sampling = True; c.adaptive_threshold = .05 if c.samples < 32 else .02; c.use_denoising = True; c.max_bounces = 10 if clear else 5; c.transmission_bounces = 8 if clear else 2; c.diffuse_bounces = 2; c.glossy_bounces = 4; c.caustics_reflective = c.caustics_refractive = False; c.sample_clamp_indirect = 4; c.blur_glossy = 1; c.seed = 3
+    s.render.engine = "CYCLES"; c = s.cycles; c.samples = J.get("samples", 8); c.use_adaptive_sampling = True; c.adaptive_threshold = .05 if c.samples < 32 else .02; c.use_denoising = True; c.max_bounces = 10 if clear else 5; c.transmission_bounces = 8 if clear else 2; c.diffuse_bounces = 2; c.glossy_bounces = 4; c.caustics_reflective = c.caustics_refractive = False; c.sample_clamp_indirect = 4; c.blur_glossy = 1; c.seed = 3
     s.render.resolution_x, s.render.resolution_y = W, H; s.render.resolution_percentage = J.get("percent", 100); s.render.fps = J["fps"]; s.render.use_persistent_data = True; s.render.use_motion_blur = A["blur"] > 0; s.render.motion_blur_shutter = max(.01, A["blur"]); s.view_settings.view_transform = "AgX" if A.get("seen") else "Khronos PBR Neutral"; s.view_settings.look = "AgX - Medium High Contrast" if A.get("seen") else "None"; s.render.image_settings.file_format = "PNG"; s.render.image_settings.compression = 0
-    make = lambda k, col, **o: material(k, col, wear=A["wear"], **o); scanned = mat in real.FLOORS
+    make = lambda k, col, **o: material(k, col, wear=A["wear"], **o)
     M = {"main": make(mat if mat not in ("gold", "neon") else "plastic", C["main"], tint=False), "accent": make(mat, C["a"]), "second": make(mat, C["a2"]), "light": make("plastic", C["light"]), "ink": material("plastic", C["ink"], .5)}
-    if kind == "bars" and not scanned: M["main"] = make(mat if mat not in ("neon", "gold") else "plastic", tuple(mix(b, i, .7 if dark else .72) for b, i in zip(bg, C["ink"])))
-    move, wide, high, cz = THINGS[kind](J, M); far_off = bool(A.get("seen")); stands = kind in ("title", "bars", "model") or bool(J.get("laptop"))
+    move, wide, high, cz = THINGS[kind](J, M); far_off = bool(A.get("seen")); stands = kind in ("title", "model") or bool(J.get("laptop"))
     # the camera. room: how much of the frame the thing may fill; up: how far it stands above the middle
     fov = math.radians(A["lens"]); cam = bpy.data.cameras.new("camera"); cam.sensor_fit = "HORIZONTAL"; cam.angle = fov if W >= H else fov * .72; ch = 2 * math.atan(math.tan(cam.angle / 2) * H / W); room = J.get("room", [.74, .62]); dist = max(wide / room[0] / 2 / math.tan(cam.angle / 2), high / room[1] / 2 / math.tan(ch / 2)) + .4; up = J.get("up", 0) * 2 * dist * math.tan(ch / 2)
-    co = add(cam, "camera"); s.camera = co; cam.dof.use_dof = True; cam.dof.aperture_fstop = {"bars": 14, "title": 5.6, "icons": 4, "device": 5.6, "logo": 5.6, "model": 4}[kind] * (.6 if far_off else 1); cam.dof.focus_distance = dist
+    co = add(cam, "camera"); s.camera = co; cam.dof.use_dof = True; cam.dof.aperture_fstop = (4 if kind == "model" else 5.6) * (.6 if far_off else 1); cam.dof.focus_distance = dist
     # what it stands on
     ground, flat = real.floor(A["floor"], bg, dark); near = kind == "title" and not flat and A["floor"] == "paper"; base = 0 if stands and not near else cz - high / 2 - (1.6 if near else .75 if not flat else .35)
     if flat: X = 160 if not A.get("edge") else wide * .5 + A["edge"]; prof = [(-60, 0), (A.get("edge") or X, 0)]
@@ -311,19 +239,20 @@ def studio(J):
     # light
     k = (dist / 8) ** 2; w = bpy.data.worlds.new("world"); s.world = w; b = w.node_tree.nodes["Background"]; b.inputs[0].default_value = lin([mix(x, 1, .5) for x in bg]); b.inputs[1].default_value = .2 if dark else .3; S = max(3.2, dist * .55); t = (0, 0, cz); K = A["key"]
     horizon = A.get("sky") and real.sky(w, A["sky"], A["power"], far_off, math.radians(112), lin(bg)[:3])
-    if not horizon and (mat in ("chrome", "gold", "glass", "brushed")): lamps(w, dark, .9 if kind == "bars" and clear else .05, .02 if A["floor"] == "mirror" else 1)
+    if not horizon and (mat in ("chrome", "gold", "glass", "brushed")): lamps(w, dark, back=.02 if A["floor"] == "mirror" else 1)
     one, two = (lin(C["a"])[:3], lin(C["a2"])[:3]) if A.get("neon") else ((1, .95, .88), (.86, .93, 1))
     light((-dist * .55, -dist * .5, cz + dist * .75), t, S * .6, 1000 * k * K * (3 if A.get("neon") else 1), one); light((dist * .75, -dist * .35, cz + dist * .3), t, S * .8, 220 * k * K * (9 if A.get("neon") else 1), two); rim = light((dist * .15, dist * .5, cz + dist * .8), t, S * .5, 700 * k * K, tuple(mix(1, x, .45) for x in lin(brand)[:3]) if dark else (1, 1, 1))
     if A["floor"] in ("mirror", "marble", "gloss"): rim.visible_glossy = False      # a lamp must not be seen in a mirror floor
-    if not flat and not A.get("beams"): glow = light((0, far * .45, cz), (0, far + r, cz), max(1.5, wide * .45), (900 if dark else 120) * max(1, wide / 4) ** 2, tuple(mix(1, x, .8) for x in lin(brand)[:3]), y=max(1.2, high * .6)); glow.visible_glossy = glow.visible_transmission = False
+    if not flat and not beam: glow = light((0, far * .45, cz), (0, far + r, cz), max(1.5, wide * .45), (900 if dark else 120) * max(1, wide / 4) ** 2, tuple(mix(1, x, .8) for x in lin(brand)[:3]), y=max(1.2, high * .6)); glow.visible_glossy = glow.visible_transmission = False
     sweep = light((-dist, -dist * .6, cz + dist * .1), t, .35, 260 * k * max(.5, K), y=dist)      # a narrow light travels over the surfaces: metal and glass live from it
-    if A.get("beams"): beams(A["beams"], t, wide, high, base, dist, k, lin(brand)[:3] if dark else (1, .9, .76))
+    if beam: beams(beam, t, wide, high, base, dist, k, lin(brand)[:3] if dark else (1, .9, .76))
     if A.get("halo"): real.halo(lin(brand)[:3], A["halo"], dist * .62, (0, dist * .75, cz + high * .2))
     if A["haze"]: real.haze(A["haze"], (150, 150, 60) if far_off else (dist * 1.6, dist * 1.6, dist * 1.1), horizon if far_off else None).location.z = base
     if A.get("air") not in (None, "none"): real.specks(A["air"], J["secs"], J["fps"], (max(wide, high) * .9, -dist * .55, dist * .4, max(high, 2) * 1.6), [lin(C[q])[:3] for q in ("a", "a2", "light")])
     low = A["low"] if A["low"] is not None else None
     def frame(t):
-        move(t); p = ease(t / J["secs"]); a = mix(-.2, .16, p) * J.get("orbit", 1); e = low * mix(1.25, .9, p) if low is not None and stands else (mix(.34, .26, p) if kind == "bars" else mix(.2, .13, p)) if stands and not near else .03; d = dist * mix(1.07, .97, p); look = Vector((0, 0, cz - up)); co.location = look + Vector((math.sin(a) * math.cos(e) * d, -math.cos(a) * math.cos(e) * d, math.sin(e) * d)); co.location.z = max(co.location.z, base + .16); co.rotation_euler = (look - co.location).to_track_quat("-Z", "Y").to_euler(); cam.dof.focus_distance = max(.5, (co.location - Vector((0, 0, cz))).length - .15); x = mix(-1.3, 1.3, ease((t - J["secs"] * .25) / (J["secs"] * .6))); sweep.location = (x * dist, -dist * .55, cz + dist * .18); sweep.rotation_euler = (Vector((0, 0, cz)) - sweep.location).to_track_quat("-Z", "Y").to_euler()
+        move(t); p = ease(t / J["secs"]); a = mix(-.2, .16, p) * J.get("orbit", 1); e = low * mix(1.25, .9, p) if low is not None and stands else mix(.2, .13, p) if stands and not near else .03; d = dist * mix(1.07, .97, p); look = Vector((0, 0, cz - up)); co.location = look + Vector((math.sin(a) * math.cos(e) * d, -math.cos(a) * math.cos(e) * d, math.sin(e) * d)); co.location.z = max(co.location.z, base + .16); co.rotation_euler = (look - co.location).to_track_quat("-Z", "Y").to_euler(); cam.dof.focus_distance = max(.5, (co.location - Vector((0, 0, cz))).length - .15); x = mix(-1.3, 1.3, ease((t - J["secs"] * .25) / (J["secs"] * .6))); sweep.location = (x * dist, -dist * .55, cz + dist * .18); sweep.rotation_euler = (Vector((0, 0, cz)) - sweep.location).to_track_quat("-Z", "Y").to_euler()
+    if A["floor"] == "water": real.waves(ground, J["secs"], J["fps"])
     J["finish"] = A["grade"]; return s, frame
 
 
@@ -352,25 +281,26 @@ def card(s):
 
 
 def draw(J, frames, threads=0):
+    """the frames that are not there yet, one after the other"""
     from PIL import Image
-    s, frame = studio(J); on = card(s); out = Path(J["dir"]); moving = [o for o in bpy.data.objects if not o.name.startswith(("ground", "speck", "haze", "beam"))]
+    s, frame = studio(J); on = card(s); out = Path(J["dir"]); moving = [o for o in bpy.data.objects if not o.name.startswith(("ground", "speck", "haze", "beam"))]; frames = [f for f in frames if not (out / f"{f + 1:05}.jpg").exists()]
     if on == "CPU" and threads: s.render.threads_mode = "FIXED"; s.render.threads = threads
+    if not frames: return on
     for f in range(min(frames) - 1, max(frames) + 2):                       # a key on every frame: Blender needs them to blur what is fast
-        frame(max(0, f / J["fps"]))
+        frame(max(0, f / J["fps"])); s.camera.data.dof.keyframe_insert("focus_distance", frame=f)
         for o in moving: [o.keyframe_insert(k, frame=f) for k in ("location", "rotation_euler", "scale")]
-        s.camera.data.dof.keyframe_insert("focus_distance", frame=f)
     for f in frames:
-        p = out / f"{f + 1:05}.jpg"
-        if p.exists(): continue
-        raw, tmp = out / f".{f + 1:05}.png", out / f".{f + 1:05}.jpg"; s.frame_set(f); s.render.filepath = str(raw); bpy.ops.render.render(write_still=True); grade.finish(Image.open(raw).convert("RGB"), J["finish"]).save(tmp, quality=95, subsampling=0); raw.unlink(); tmp.replace(p)
+        raw, tmp = out / f".{f + 1:05}.png", out / f".{f + 1:05}.jpg"; s.frame_set(f); s.render.filepath = str(raw); bpy.ops.render.render(write_still=True)
+        with Image.open(raw) as im: im = grade.finish(im.convert("RGB"), J["finish"])
+        (grade.enlarge(im, J["size"]) if 50 < J.get("percent", 100) < 100 else im).save(tmp, quality=95, subsampling=0); raw.unlink(); tmp.replace(out / f"{f + 1:05}.jpg")
     return on
 
 
 def main():
     a = sys.argv[1:]; files = [x for x in a if x.endswith(".json")]; nums = [int(x) for x in a if x.isdigit()]
     if a and a[0] == "--try":
-        out = Path(a[3] if len(a) > 3 else "try.jpg").resolve(); I = json.loads((HERE / "engine/icons.json").read_text(encoding="utf-8")); it = a[2].split(",") if a[1] in ("icons", "bars") else []
-        J = {"kind": a[1], "items": [[I[k], t] for k, _, t in (x.partition(":") for x in it)] if a[1] == "icons" else it, "text": a[2], "file": a[2], "screen": a[2], "material": a[4] if len(a) > 4 else "plastic", "size": [1280, 720], "fps": 30, "secs": 4, "colours": {"ground": [.93, .94, .97], "ink": [.1, .11, .16], "a": [.31, .36, .91], "a2": [.95, .45, .25]}, "font": str(HERE / "engine/fonts/Geist.woff2"), "samples": 16, "dir": tempfile.mkdtemp(), **json.loads(os.environ.get("TRY") or "{}")}
+        out = Path(a[3] if len(a) > 3 else "try.jpg").resolve()
+        J = {"kind": a[1], "text": a[2], "file": a[2], "screen": a[2], "material": a[4] if len(a) > 4 else "plastic", "size": [1280, 720], "fps": 30, "secs": 4, "colours": {"ground": [.93, .94, .97], "ink": [.1, .11, .16], "a": [.31, .36, .91], "a2": [.95, .45, .25]}, "font": str(HERE / "engine/fonts/Geist.woff2"), "samples": 8, "dir": tempfile.mkdtemp(), **json.loads(os.environ.get("TRY") or "{}")}
         draw(J, [100]); os.replace(Path(J["dir"]) / "00101.jpg", out); return print(out)
     if not files: return print(__doc__)
     if "--part" in a: k, m, th = nums; J = json.loads(Path(files[0]).read_text(encoding="utf-8")); return draw(J, range(k, J["n"], m), th)

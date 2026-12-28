@@ -88,11 +88,16 @@ def finish(im, name, scale=1.0):
     return out if scale == 1 else Image.blend(im, out, scale)
 
 
+def enlarge(im, size):
+    """a picture that was drawn smaller, at the size of the film, with its edges crisp again"""
+    return im.resize(tuple(size), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.5, 60, 2))
+
+
 def level(im, most=1.3):
-    """stretch a flat picture until 1% is dark and 1% is light; never more than `most`"""
-    im = im.convert("RGB"); h = np.cumsum(im.convert("L").histogram()) / (im.width * im.height); lo, hi = int(np.searchsorted(h, .01)), int(np.searchsorted(h, .99)); k = min(most, 238 / max(1, hi - lo))
+    """stretch a flat picture until its darkest and lightest 1% reach the ends; never more than `most`, and a dark picture stays a dark one"""
+    im = im.convert("RGB"); h = np.cumsum(im.convert("L").histogram()) / (im.width * im.height); lo, hi = int(np.searchsorted(h, .01)), int(np.searchsorted(h, .99)); k = min(most, 243 / max(1, hi - lo))
     if k <= 1.02: return im
-    mid = (lo + hi) / 2; to = min(136, max(119, mid)); return im.point([max(0, min(255, round((v - mid) * k + to))) for v in range(256)] * 3)
+    half = k * (hi - lo) / 2; mid = min(249 - half, max(6 + half, (lo + hi) / 2)); return im.point([max(0, min(255, round((v - (lo + hi) / 2) * k + mid))) for v in range(256)] * 3)
 
 
 if __name__ == "__main__":

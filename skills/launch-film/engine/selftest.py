@@ -1,5 +1,5 @@
 """launch.py test: the names in the script, in the engine and in the documents must agree, and a small film must come out right"""
-import argparse, json, re, subprocess, sys, tempfile, types
+import argparse, ast, json, re, subprocess, sys, tempfile, types
 from pathlib import Path
 
 
@@ -42,12 +42,19 @@ def run(L):
         im = Image.new("RGB", (80, 60)); e = im.getexif(); e[0x112] = 6; im.save(t / "phone.jpg", exif=e); assert rig.picture_size(t / "phone.jpg") == (60, 80)
         (t / "a.ass").write_text("[Script Info]\n[V4+ Styles]\n[Events]\n"); (t / "list").write_text(rig.in_list(w) * 2); ff("-f", "concat", "-safe", "0", "-i", t / "list", "-vf", f"subtitles={rig.in_filter(t / 'a.ass')}", t / "two.mp4"); assert rig.probe(t / "two.mp4")["dur"] > 1.8
     q = " ".join(L.faults({"fps": "60", "cast": ["Pip"], "scenes": [{"say": "x"}]}) + L.faults({"scenes": [{"clip": "a.mp4", "from": "two"}, {"versus": ["a"]}, {"list": ["a", None]}]})); assert all(x in q for x in ('"fps" must be', '"cast" must be', "is not a time", "two sides", "empty item")), q; ok("odd files, odd names and wrong types are handled")
+    # the names of the realism kit, colours that stand out, pictures with a full range, characters in words
+    kit = {t.id: [k.value for k in n.value.keys] for n in ast.parse((L.HERE / "engine/real.py").read_text(encoding="utf-8")).body if isinstance(n, ast.Assign) and isinstance(n.value, ast.Dict) for t in n.targets if isinstance(t, ast.Name)}; import grade, draw
+    for k, v in (("set", kit["SETS"]), ("sky", kit["SKIES"]), ("grade", grade.GRADES)): assert L.REAL[k].split() == list(v), (k, v)
+    assert set(kit["FLOORS"]) <= set(L.REAL["floor"].split()) & set(L.REAL["material"].split()); assert "realistic" in L.faults({"scenes": [{"blender": "Now *live*"}]})[0] and not L.faults({"real": {}, "scenes": [{"blender": "Now *live*"}]})
+    for ground, a in (((.985, .985, .99), (.31, .36, .91)), ((.07, .07, .1), (.12, .1, .3)), ((.98, .97, .94), (.95, .9, .8))): c = grade.palette(ground, (.1, .1, .12), a); assert min(grade.distance(c[k], c["ground"]) for k in ("a", "a2", "main")) >= .33, c
+    lum = lambda im: im.convert("L").getextrema(); assert lum(grade.level(Image.linear_gradient("L").point(lambda v: 90 + v // 3)))[0] < 80 and lum(grade.level(Image.linear_gradient("L").point(lambda v: v // 4)))[1] < 100
+    assert draw.told("Pip waves, and Pip smiles", {"Pip": "a small fox with a red scarf"}) == "a small fox with a red scarf waves, and the small fox smiles"; ok("realistic films, contrast and characters")
     # 2 the documents show only what works
     n = 0
     for f in (L.HERE / "SKILL.md", *(L.HERE / "references").glob("*.md")):
         for s in objects(f.read_text()):
             if "scenes" in s or not any(k in L.KINDS or k == "vo" for k in s): continue
-            bad = [x for x in L.faults({"cast": {"Pip": "x"}, "scenes": [s]}) if "write <<" not in x]; assert not bad, (f.name, s, bad); n += 1
+            bad = [x for x in L.faults({"cast": {"Pip": "x"}, "logo": "x.svg", **({"real": {}} if "blender" in s else {}), "scenes": [s]}) if "write <<" not in x]; assert not bad, (f.name, s, bad); n += 1
     names = re.findall(r"^## (\S+)$", (L.HERE / "references/formats.md").read_text(), re.M)
     for k in names: B = fill(L.plan(k)[1]); assert not L.faults(B), (k, L.faults(B))
     e = L.HERE / "references/example.json"; assert not e.exists() or not L.faults(json.loads(e.read_text())); ok(f"{n} example scenes and {len(names)} formats are valid")

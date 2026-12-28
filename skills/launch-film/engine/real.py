@@ -62,7 +62,7 @@ def surface(m, wear=.35, size=1.0):
     N.put(I["Normal"], N("Bump", Strength=(.35 if solid and not metal else .06) * wear, Distance=.012, Height=fine))
     if solid and not metal:
         c = N.times(N.value(I["Base Color"]), N.grey(N.between(big, .28, .72, 1 - .30 * wear, 1.0)))
-        N.put(I["Base Color"], N.times(c, N.grey(N.between(N("AmbientOcclusion", 1, samples=3, Distance=.3), .0, .8, 1 - .85 * min(1, wear + .25), 1.0))))
+        N.put(I["Base Color"], N.times(c, N.grey(N.between(N("AmbientOcclusion", 1, samples=1, only_local=True, Distance=.3), .0, .8, 1 - .85 * min(1, wear + .25), 1.0))))
     return m
 
 
@@ -113,7 +113,7 @@ def floor(kind, colour, dark):
     if m: return m, True
     m = bpy.data.materials.new(kind); N = Nodes(m); b = m.node_tree.nodes["Principled BSDF"]; I = b.inputs; p = N("TexCoord", 3); lin = lambda c: tuple(x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in c); c = lin(colour); noise = lambda k, d=4.0: N("TexNoise", Vector=p, Scale=k, Detail=d, Roughness=.6)
     if kind == "marble": return marble(m, dark), False
-    if kind == "water": N.put(I["Base Color"], (.004, .012, .018)); N.put(I["Roughness"], .02); N.put(I["IOR"], 1.33); N.put(I["Normal"], N("Bump", Strength=.10, Distance=.25, Height=N("TexNoise", Vector=N("Mapping", i0=p, Scale=(.55, 1.6, 1.0)), Scale=1.5, Detail=5.0, Roughness=.5, Distortion=.4))); return m, True
+    if kind == "water": N.put(I["Base Color"], (.004, .012, .018)); N.put(I["Roughness"], .02); N.put(I["IOR"], 1.33); N.put(I["Normal"], N("Bump", Strength=.10, Distance=.25, Height=N("TexNoise", noise_dimensions="4D", Vector=N("Mapping", i0=p, Scale=(.55, 1.6, 1.0)), Scale=1.5, Detail=5.0, Roughness=.5, Distortion=.4))); return m, True
     if kind == "snow": N.put(I["Base Color"], (.82, .86, .92)); N.put(I["Roughness"], .7); N.put(I["Subsurface Weight"], .35); N.put(I["Subsurface Radius"], (.2, .35, .5)); N.put(I["Subsurface Scale"], .25); N.put(I["Normal"], N("Bump", Strength=.8, Distance=.35, Height=noise(.7, 9.0))); return m, True
     if kind == "mirror": r = N.between(noise(1.1, 6.0), .35, .7, .04, .16); N.put(I["Base Color"], tuple(x * .5 for x in c)); N.put(I["Specular IOR Level"], 0.0); N.put(m.node_tree.nodes["Material Output"].inputs["Surface"], N("MixShader", i0=.42, i1=b.outputs[0], i2=N("BsdfAnisotropic", Color=(1, 1, 1), Roughness=r))); return m, True      # the same reflection at every angle: no grey horizon
     if kind == "gloss": N.put(I["Base Color"], c); N.put(I["Roughness"], N.between(noise(.9, 6.0), .35, .7, .14, .3)); N.put(I["Coat Weight"], .5); return m, False
@@ -122,6 +122,13 @@ def floor(kind, colour, dark):
 
 @functools.cache
 def pixels(im): w, h = im.size; q = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(q); return q.reshape(h, w, 4)[..., :3]
+
+
+def waves(m, secs, fps):
+    """the water moves: its noise runs through time"""
+    n = next(n for n in m.node_tree.nodes if n.type == "TEX_NOISE"); e = bpy.context.preferences.edit; old = e.keyframe_new_interpolation_type; e.keyframe_new_interpolation_type = "LINEAR"; i = n.inputs["W"]
+    for f, v in ((0, 0.0), (round(secs * fps), .22 * secs)): i.default_value = v; i.keyframe_insert("default_value", frame=f)
+    e.keyframe_new_interpolation_type = old
 
 
 def sky(world, kind, power, seen, sun_at, plain):
