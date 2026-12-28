@@ -48,7 +48,7 @@ VIAS = "cut fade flash blur zoom push flood stairs dive iris stack slit mosaic w
 FXS = "blur rise zoom wave glow neon caret block decode snap".split()
 FONTS = "Geist Instrument Bricolage Hanken Serif".split()
 BIG = "solid giant rows particles"
-TOP = "name url accent look icon logo type font world fx warm music bpm seed size fps voice speed captions style cast real scenes".split()
+TOP = "name url accent look icon logo type font world fx warm music bpm seed size fps voice speed said captions style cast real scenes".split()
 MOVES = "push pull left right up down orbit still draw".split()
 AIRS = "snow rain dust embers fireflies leaves petals bubbles stars fog oldfilm none".split()
 SOLIDS = (".glb", ".gltf", ".obj", ".stl", ".ply", ".fbx", ".usdz")          # 3D files that Blender reads
@@ -96,11 +96,12 @@ def faults(B):
         if got is None or str(got) in right: return
         near = difflib.get_close_matches(str(got), right, 1, .6); out.append(f'{where}: {what} "{got}"' + (f', did you mean "{near[0]}"?' if near else f'. Known: {", ".join(right)}' if right else " is not possible here"))
     for k in B: one("brief", "unknown field", k, TOP)
-    for ks, t, what in (("name url icon logo font voice music style size look type world fx", str, "text"), ("fps seed", int, "a whole number"), ("bpm speed", (int, float), "a number"), ("cast", dict, 'an object such as {"Pip": "a small round robot"}'), ("real", dict, 'an object such as {"set": "sunset", "grade": "film"}'), ("scenes", list, "a list of scenes")):
+    for ks, t, what in (("name url icon logo font voice music style size look type world fx", str, "text"), ("fps seed", int, "a whole number"), ("bpm speed", (int, float), "a number"), ("cast", dict, 'an object such as {"Pip": "a small round robot"}'), ("said", dict, 'an object such as {"Weespy": "wee spy"}'), ("real", dict, 'an object such as {"set": "sunset", "grade": "film"}'), ("scenes", list, "a list of scenes")):
         out += [f'brief: "{k}" must be {what}' for k in ks.split() if B.get(k) is not None and (not isinstance(B[k], t) or isinstance(B[k], bool))]
     if out: return out                                                      # what follows trusts these types
     for q in B.get("real") or {}: one('"real"', "unknown field", q, [*REAL, *REAL01])
     out += real_faults('"real"', B.get("real") or {}); one("brief", "unknown look", B.get("look"), LOOKS + ASKED + ["auto"]); one("brief", "unknown size", B.get("size"), list(SIZES)); one("brief", "unknown type", B.get("type"), FONTS); one("brief", "unknown world", B.get("world"), WORLDS + own_ground(B)); one("brief", "unknown fx", B.get("fx"), FXS)
+    out += [f'said: the sound of "{x}" must be text' for x, v in (B.get("said") or {}).items() if not isinstance(v, str)]
     out += [f'cast: "{x}" must begin with a capital letter' for x in B.get("cast") or {} if not re.fullmatch(r"[A-Z][A-Za-z0-9]*", x)]
     if left := [f"{w}: write {m[0]}" for w, q in [("brief", {k: v for k, v in B.items() if k != "scenes"}), *((f"scene {i}", s) for i, s in enumerate(B.get("scenes") or [], 1))] for m in [re.search(r"<<.*?>>", json.dumps(q, ensure_ascii=False))] if m]: return left + ["(only the first open place of each scene is listed)"]
     if not isinstance(B.get("scenes"), list) or not B["scenes"]: return out + ['the brief has no "scenes": [...]']

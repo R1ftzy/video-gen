@@ -21,7 +21,7 @@ Decide this one time for each film.
 | `size`, `fps` | `16:9` `9:16` `1:1` `4:5`; 60 |
 | `music` | `auto` `pulse` `bright` `warm` `drive` `calm` `story` `none`, or a music file (its beat is found) |
 | `bpm`, `seed` | numbers; another `seed` gives other choices for all scenes |
-| `voice`, `speed`, `captions` | see "Voice". `captions`: `true` always, `false` never; without it, only where the spoken words are not on the screen |
+| `voice`, `speed`, `said`, `captions` | see "Voice". `captions`: `true` always, `false` never; without it, only where the spoken words are not on the screen |
 | `style`, `cast` | see "Drawn pictures" |
 | `world`, `fx`, `warm` | the same ground or the same word movement for all scenes; `warm: true` gives cream instead of white |
 
@@ -107,7 +107,7 @@ Video, voice and music files can be in the film folder or in another folder: `"c
 
 `"voice"`: `founder` `clear` `bright` `deep` `story` `tale` are spoken on this computer, with no account. `speed`: 0.8 to 1.2. A file (`founder.mp4`, `voice.wav`) is a recording: `clip.py FILE` prints its lines, and `vo` holds line numbers: `"3-5"`.
 
-The voice sets the time of the whole film. The words, cards and numbers on the screen appear when they are spoken. `^` before a word in `vo` brings the next part at that word. `<0.5>` is a pause in seconds. Write numbers and short forms as they are spoken ("twenty-six billion", "A P I"). 90 seconds is about 230 words for a launch and 180 for a story. The music becomes quiet under the voice.
+The voice sets the time of the whole film. The words, cards and numbers on the screen appear when they are spoken. `^` before a word in `vo` brings the next part at that word. `<0.5>` is a pause in seconds. Write numbers and short forms as people read them: `$49 a month`, `24/7`, `1990`, `3-5 days`, `acme.dev`, `FAQ`. The voice says them correctly, and the captions show the figures. `"said": {"Weespy": "wee spy"}` gives a new name its sound. 90 seconds is about 230 words for a launch and 180 for a story. The music becomes quiet under the voice.
 
 A scene with only `vo` shows the spoken words.
 

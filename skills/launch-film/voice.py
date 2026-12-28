@@ -79,6 +79,46 @@ ONES = "zero one two three four five six seven eight nine ten eleven twelve thir
 NUM = {**{w: i for i, w in enumerate(ONES)}, **{w: 20 + 10 * i for i, w in enumerate(TENS)}, **{t + o: 20 + 10 * i + j for i, t in enumerate(TENS) for j, o in enumerate(ONES[:10]) if j}, "first": 1, "second": 2, "third": 3, "fifth": 5, "eighth": 8, "ninth": 9, "twelfth": 12}
 
 
+# ---------- what is said for what is written ----------
+SPELL = "AWS FAQ ROI ERP SEO OKR CLI IDE YC UX QA CI IPO OSS AR ETA LED EV AGI NGO UPI EMI GIS IIT UPSC PIL POS ARR SOP ICP ACV DAU MAU EOD EPA ESA ICU ECG IVF OTP SEC EDA AOV CTA UAE USP".split()      # the model would read these as words: YC as "ick"
+SAID = {"SaaS": "sass", "IoT": "I O T", "Postgres": "post gress", "PostgreSQL": "post gress Q L", "SQLite": "S Q lite", "LaTeX": "lay tek", "Qwen": "kwen", "vs.": "versus", "vs": "versus", "e.g.": "for example", "i.e.": "that is", "a.m.": "AM", "p.m.": "PM", "1:1": "one to one", "1/2": "one half", "1/3": "one third", "2/3": "two thirds", "1/4": "one quarter", "3/4": "three quarters"}
+COIN = {"$": ("dollar", "cents"), "€": ("euro", "cents"), "£": ("pound", "pence"), "₹": ("rupee", "paise")}; SCALE = {"k": "thousand", "K": "thousand", "m": "million", "M": "million", "B": "billion", "bn": "billion"}
+UNIT = {"km": "kilometers", "kg": "kilograms", "ms": "milliseconds", "KB": "kilobytes", "MB": "megabytes", "GB": "gigabytes", "TB": "terabytes", "fps": "frames a second", "mph": "miles an hour", "min": "minutes", "mins": "minutes", "sec": "seconds", "hrs": "hours", "px": "pixels"}
+EACH = {"mo": "month", "yr": "year", "wk": "week", "hr": "hour", "h": "hour", "s": "second", "sec": "second", "min": "minute"}
+
+
+def coin(m):
+    name, small = COIN[m[2]]; n, part, scale, then = m[3], m[4] or "", SCALE.get(m[5], m[6]), (m[7] or "").strip(); cents = len(part) == 3 and not scale
+    one = (n, part, scale) == ("1", "", None) or m[1] and then and then not in "a an per for and or in to is was of from with on at".split()        # a 49 dollar plan, but 49 dollars a month
+    whole = f'{n}{"" if cents else part}{" " + scale if scale else ""} {name}{"" if one else "s"}'; c = f"{int(part[1:])} {small}" if cents and int(part[1:]) else ""
+    return (m[1] or "") + (c if c and n == "0" else whole + (" and " + c if c else ""))
+
+
+def year(m): a, b = divmod(int(m[1]), 100); return f"{a} " + ("hundred" if not b else f"oh {b}" if b < 10 else str(b))
+def web(m): return m[1].replace(".", " dot ") + m[2].replace(".", " dot ").replace("/", " slash ")
+def span(m): return f'{m[1]}{m[2] or ""} {"" if m[1] == m[3] or (m[1], m[3]) == ("24", "7") else "to "}{m[3]}'
+
+
+RULES = [(re.compile(p), r) for p, r in (
+    (r"[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F]", ""), (r"\s*(?:→|->|=>)\s*", " to "), (r"\.js\b", " J S"), (r"(?:https?://)?(?:www\.)?\b((?:[\w-]+\.)+[A-Za-z]{2,})((?:/[\w.-]*\w)*)/?", web),
+    (r"\b((?:[A-Za-z]\.){2,})", lambda m: m[1].replace(".", " ").strip() + ("." if not m.string[m.end():].strip() or re.match(r"\s+[A-Z]", m.string[m.end():]) else "")), (r"\b(Mr|Mrs|Ms|Dr|St|Prof|Mt)\.(?=\s)", r"\1"), (r"(?:\bNo\. ?|#)(?=\d)", "number "), (r"~\s?(?=[\d$€£₹])", "about "),
+    (r"([$€£₹])(\d[\d,.]*)\s?[-–]\s?[$€£₹]?(?=\d)", r"\2 to \1"), (r"(?<![\w.-])(\d[\d,.]*)(%|x|k|K|M)?\s?[-–]\s?(\d[\d,.]*)(?!-?\d)", span),
+    (r"(\b(?:an?|the|this|that|each|every|our|your)\s+)?([$€£₹])\s?(\d[\d,]*)(\.\d+)?(?:\s?(k|K|m|M|bn|B)\b|\s(thousand|million|billion|trillion)\b)?(?=(\s+[a-z]+)?)", coin),
+    (r"\b(\d[\d,.]*)\s?(k|M|bn|B)\b|\b(\d\d[\d,.]*)\s?(K)\b", lambda m: f"{m[1] or m[3]} {SCALE[m[2] or m[4]]}"), (r"(\d)\s?[x×]\s?(?=\d)", r"\1 by "), (rf"(?<=\d)\s?({'|'.join(UNIT)})\b", lambda m: " " + UNIT[m[1]]),
+    (rf"/({'|'.join(EACH)}|month|year|week|day|hour|minute|second|user|seat|person|team)\b", lambda m: f' {"an" if EACH.get(m[1], m[1]) == "hour" else "a"} {EACH.get(m[1], m[1])}'), (r"(?<=[\w%])\s?/\s?(?=\w)", " "),
+    (r"\b(\d{1,2}):00(?=\s?[AaPp][Mm]\b)", r"\1"), (r"\b(\d|1[0-2]):00\b", r"\1 o'clock"), (r"\b(\d\d?):0(?=[1-9]\b)", r"\1 oh "), (r"\b(\d+):1\b", r"\1 to 1"), (r"(?<=\d):(?=\d)", " "),
+    (r"(?<![\d.,])(1[1-9]\d\d|20[1-9]\d|1080)(?!\d|[.,-]\d)", year), (r"'?\b([2-9]0)s\b", lambda m: TENS[int(m[1]) // 10 - 2][:-1] + "ies"), (r"(\b[A-Z][a-z]+ )(II|III|IV|VI|VII|VIII|IX)\b", lambda m: m[1] + str(["II", "III", "IV", "V", "VI", "VII", "VIII", "IX"].index(m[2]) + 2)),
+    (rf"\b({'|'.join(SPELL)})('?s)?\b", lambda m: " ".join(m[1]) + ("'s" if m[2] else "")), (r"\bA(?= [A-Z]\b)|(?<=\b[A-Z] )A\b", "eh"), (r"  +", " "))]
+
+
+def aloud(t, own=None):
+    """$49 -> 49 dollars, 24/7 -> 24 7, YC -> Y C, acme.dev -> acme dot dev; "said" in the brief comes first. The words on the screen stay as they are written"""
+    for D, f in ((own or {}, re.I), (SAID, 0)):
+        for a, b in D.items(): t = re.sub(rf"(?<!\w){re.escape(a)}(?!\w)", lambda m: b, t, flags=f)
+    for p, r in RULES: t = p.sub(r, t)
+    return t.strip()
+
+
 def bare(w):
     """a word as it can be compared: small letters, numbers as digits, one spelling"""
     w = re.sub(r"[^a-z0-9]", "", w.lower()); n = NUM.get(w, NUM.get(re.sub(r"(th|ieth)$", lambda m: "y" if m[1] == "ieth" else "", w))); return str(n) if n is not None else re.sub(r"(met|cent|lit|theat)re(s?)$", r"\1er\2", re.sub(r"^(\d+)(st|nd|rd|th)$", r"\1", w))
@@ -132,13 +172,13 @@ def breathe(x, ws, T, s):
     return x
 
 
-def speak(vo, voice, speed, out, air=0):
+def speak(vo, voice, speed, out, air=0, own=None):
     """one scene's words -> wav, words with times, marks"""
     parts = re.split(r"<([\d.]+)>", vo); bits = []; words = []; marks = []; off = 0; good = 0
     for i, p in enumerate(parts):
         if i % 2: bits.append(np.zeros(int(float(p) * SR))); off += float(p); continue
         if not p.strip(): continue
-        plain = re.sub(r"\s+", " ", re.sub(r"[*_=~{}\[\]]", "", p)).strip(); ws = plain.split(" "); text = plain.replace("^", ""); x, sr = kokoro(text, voice, speed); x = up(trim(np.asarray(x, np.float64), sr), sr); T, ok = align([w.replace("^", "") for w in ws], ears(x), len(x) / SR); good += ok * len(ws); x = breathe(x, ws, T, air)
+        plain = re.sub(r"\s+", " ", re.sub(r"[*_={}\[\]]|~(?!\d)", "", p)).strip(); ws = plain.split(" "); x, sr = kokoro(aloud(plain.replace("^", ""), own), voice, speed); x = up(trim(np.asarray(x, np.float64), sr), sr); T, ok = align([w.replace("^", "") for w in ws], ears(x), len(x) / SR); good += ok * len(ws); x = breathe(x, ws, T, air)
         for w, (a, b) in zip(ws, T):
             if w.startswith("^"): marks.append(round(off + a, 3))
             words.append([round(off + a, 3), round(off + b, 3), w.replace("^", "")])
@@ -188,18 +228,18 @@ def make(d):
         import clip, soundfile as sf
         W = clip.listen(src, out, None); L = clip.lines(W)
     elif name not in VOICES and not re.fullmatch(r"[a-z]{2}_[a-z]+", str(name)): die(f'no voice "{name}". Use a recording in {d.name}/, or one of: {", ".join(VOICES)}')
-    voice, speed, air, _ = VOICES.get(name, (name, 1.0, 0, "")); speed = float(B.get("speed", speed))
+    voice, speed, air, _ = VOICES.get(name, (name, 1.0, 0, "")); speed = float(B.get("speed", speed)); own = B.get("said") or {}
     for i, s in enumerate(B["scenes"]):
         if not str(s.get("vo") or "").strip(): continue
-        key = hashlib.sha256(json.dumps([s["vo"], src and src.stat().st_size, voice, speed, air, 6]).encode()).hexdigest()[:16]; wav, meta = out / f"{key}.wav", out / f"{key}.json"
+        said = aloud(s["vo"], own); key = hashlib.sha256(json.dumps([s["vo"], src and src.stat().st_size, voice, speed, air, 6] + [said] * (not src and said != s["vo"])).encode()).hexdigest()[:16]; wav, meta = out / f"{key}.wav", out / f"{key}.json"
         if not (wav.exists() and meta.exists()):
             if src: x, q = cut_out(src, s["vo"], d, W, L); rms = np.sqrt(np.mean(x[np.abs(x) > .01] ** 2)); sf.write(wav, (x * .1 / rms).clip(-.98, .98), SR, subtype="PCM_16"); q["src"] = str(src)
-            else: q = speak(s["vo"], voice, speed, wav, air)
+            else: q = speak(s["vo"], voice, speed, wav, air, own)
             meta.write_text(json.dumps(q, ensure_ascii=False))
         q = json.loads(meta.read_text()); q["file"] = str(wav); R[i] = q
         if src and shows(s): q["pic"] = pictures(src, q, key, out)
         elif shows(s): die(f"scene {i + 1}: a speaker can be shown only if the voice is a video of them")
-        if q.get("heard", 1) < .7: NOTES.append(f'scene {i + 1}: the voice is hard to understand ({q["heard"]:.0%} of the words); write numbers and names as they are spoken')
+        if q.get("heard", 1) < .7: NOTES.append(f'scene {i + 1}: the voice is hard to understand ({q["heard"]:.0%} of the words); use simpler words, or give a name its sound with "said"')
     (out / "voice.json").write_text(json.dumps({"scenes": R, "notes": NOTES}, ensure_ascii=False)); return R
 
 
