@@ -246,7 +246,7 @@ The script does not invent mascots, dolls or toys.
 
 They can walk, run, climb, push, carry, hold, give, wave, point, explain, type, sit, think, shrug, cheer, laugh, fall, sleep, dance and more. Places are `street` `hill` `stairs` `room` `night` `nature`. [All actions](../skills/launch-film/references/brief.md#stick-figures). An example: [stick-story](../films/stick-story/brief.json).
 
-**3D figures.** The figure repeats its movement until the scene ends. When it walks, runs or rolls, the ground goes by at the correct speed. [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) gives a figure its movements, free and in the browser. Take movements without "RM" (root motion) in the name.
+**3D figures.** The figure repeats its movement until the scene ends. When it walks, runs or rolls, the ground goes by at the correct speed. [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) gives a figure its movements, free and in the browser. A `.fbx` file from Mixamo works too. Take movements that stay in place, without "root motion" (RM).
 
 ## Realistic films
 
