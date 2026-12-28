@@ -90,10 +90,20 @@ const WORLD = {
 };
 /* a landscape, or any picture, as the ground. Where words stand alone it is sharp and woven of small cells; behind cards and windows it is out of focus. A veil keeps the words readable on every picture */
 const IMG = {}, HORIZON = { hills: .5, sky: .7, dusk: .58, peaks: .46, meadow: .68, dunes: .52 };
+/* how light is a picture where the words stand? */
+const light = (q, w, hh, y0, y1) => { const px = q.getImageData(w * .2, hh * y0, w * .6, hh * (y1 - y0)).data; let L = 0; for (let i = 0; i < px.length; i += 4) L += .2126 * lin(px[i] / 255) + .7152 * lin(px[i + 1] / 255) + .0722 * lin(px[i + 2] / 255); return L / (px.length / 4); };
+/* a picture far out of focus, small, because the blur hides every detail */
+function soften(src) {
+  const im = IMG[src], w = Math.round(W / 8), hh = Math.round(H / 8), cv = h('canvas', { width: w, height: hh, style: { left: 0, top: 0, width: W, height: H } }), q = cv.getContext('2d', { willReadFrequently: true }), k = Math.max(w / im.width, hh / im.height) * 1.12;
+  q.filter = `blur(${f2(24 * U / 8)}px) saturate(1.15)`; q.drawImage(im, (w - im.width * k) / 2, (hh - im.height * k) / 2, im.width * k, im.height * k); return { cv, L: light(q, w, hh, .25, .75) };
+}
+/* a story ends on its last picture, out of focus; the veil is only as strong as the words need */
+function after(box, T, { cv, L }) {
+  const want = T.dark ? .07 : .7, a = clamp(T.dark ? 1 - want / L : (want - L) / (1 - L), .18, .8); box.append(cv, h('div', { style: { inset: 0, background: `rgba(${T.dark ? '6,8,14' : '255,255,255'},${f2(a)})` } }));
+  return t => { cv.style.transform = `scale(${(1.02 + .008 * t).toFixed(4)})`; };
+}
 function land(box, T, key, name, kind) {
   let im = IMG[FILM.lands[name]]; const low = !!box.dataset.low && kind !== 'logo', g = Math.round(14.4 * U), nx = Math.ceil(W / g) + 1, ny = Math.ceil(H / g) + 1, hz = HORIZON[name] || .5, vx = rand(key, 'x') < .5 ? -1 : 1, ink = T.dark ? [9, 20, 38] : [255, 255, 255];
-  /* how light is the picture where the words stand? */
-  const light = (q, w, hh, y0, y1) => { const px = q.getImageData(w * .2, hh * y0, w * .6, hh * (y1 - y0)).data; let L = 0; for (let i = 0; i < px.length; i += 4) L += .2126 * lin(px[i] / 255) + .7152 * lin(px[i + 1] / 255) + .0722 * lin(px[i + 2] / 255); return L / (px.length / 4); };
   /* white words on a bright landscape: the sky turns slate blue, the ground keeps its colours */
   if (T.dark) { const [cv, q] = [h('canvas', { width: im.width, height: im.height })].map(e => [e, e.getContext('2d', { willReadFrequently: true })])[0]; q.drawImage(im, 0, 0); const L = light(q, im.width, im.height, hz - .3, hz), k = Math.min(1, .17 / L) ** .45, col = f => `rgb(${[.8, .96, 1.24].map(m => Math.round(255 * Math.min(1, lerp(k * m, 1, f)))).join()})`, up = q.createLinearGradient(0, 0, 0, im.height); [[0, 0], [hz, .08], [Math.min(1, hz + .13), .74]].forEach(([y, f]) => up.addColorStop(y, col(f))); q.globalCompositeOperation = 'multiply'; q.fillStyle = up; q.fillRect(0, 0, im.width, im.height); im = cv; }
   /* the part of the picture that is seen: it covers the frame, its horizon lies under the words, and it moves slowly */

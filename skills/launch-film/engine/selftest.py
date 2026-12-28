@@ -95,6 +95,11 @@ def run(L):
         g = Path(t) / "cuts"; g.mkdir(); (g / "brief.json").write_text(json.dumps({"name": "Cuts", "accent": "#5B4BFF", "scenes": [{"compare": ["a.png|Old", "b.png|New"]}, *({"say": v, "via": v} for v in L.VIAS)]})); [L.Image.new("RGB", (64, 36), c).save(g / f) for f, c in (("a.png", "red"), ("b.png", "blue"))]; cuts, _ = L.load(g, no_url); runs = lambda: {q[2].name for q in L.segments(cuts, g, s.info, .1, [20] * 99)}; px = lambda t: L.np.asarray(L.Image.open(io.BytesIO(s.shot(t))).convert("L"), L.np.int16)
         with L.sync_playwright() as pw: s = L.Stage(pw, cuts, g, .1); V = s.page.evaluate("film.vias.map(v => [v.kind, v.to])"); jump = [k for k, end in V if abs(px(end + .01) - px(end - .01)).mean() > 3]; L.blender(s, cuts, g); old = runs(); L.Image.new("RGB", (64, 36), "green").save(g / "b.png"); new = runs(); s.b.close()
         assert len(V) > 12 and not jump, (len(V), "the picture jumps when these cuts end", jump); ok(f"{len(V)} cuts end without a jump"); assert 0 < len(old - new) < len(old) / 2, "a picture that is replaced is drawn again, and only its scene"
+        g = Path(t) / "story"; g.mkdir(); (g / "brief.json").write_text(json.dumps({"name": "Story", "accent": "#5B4BFF", "scenes": [{"say": "x"}, {"say": "x"}, {"logo": "The end."}]})); story, _ = L.load(g, no_url); end = []
+        for c in ("white", "black"):
+            L.Image.new("RGB", (64, 36), c).save(g / f"{c}.png"); q = {"src": f"/p/{c}.png", "depth": f"/p/{c}.png", "w": 64, "h": 36}; story["brief"]["scenes"][:2] = [{"picture": "x"}, {"picture": "y"}]; story["pictures"] = {0: [q], 1: [q]}; story["images"] = [q["src"]]
+            with L.sync_playwright() as pw: s = L.Stage(pw, story, g, .1); end += [s.info["scenes"][-1]["tone"], px(s.info["scenes"][-1]["end"] - .1).std() > 5]; s.b.close()
+        assert end == ["light", True, "dark", True], end; ok("a story ends on its last picture, with words that can be read")
         # 4 feelings follow the words
         import feel
         S = [{"start": i * 6.0, "end": i * 6.0 + 6} for i in range(5)]; got = feel.feelings([{"say": "Once there was a lighthouse"}, {"say": "Then a storm came and it was dark", "feel": "dark"}, {"say": "more"}, {"say": "And hope", "feel": "hope"}, {"logo": "end"}], S); assert "dark" in str(got) and "hope" in str(got), got; ok("music follows the feelings")

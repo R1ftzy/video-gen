@@ -376,7 +376,7 @@ def same_picture(kind):
     off = [np.abs(a - b) for a, b in zip(got[""][0], got[kind][0])]; far_ = max(float((q.max(2) > 40).mean()) for q in off); ms = [got[kind][1], got[""][1]]; print(f"{kind}: {name}; {ms[0]} ms for a frame, the processor {ms[1]} ms; {far_:.2%} of the points differ", file=sys.stderr)
     if "NVIDIA" not in name and os.environ.get("LAUNCH_GPU") != "any": die(f"{kind} does not run on the card")
     if far_ > .004 or max(q.mean() for q in off) > 1.5: die(f"{kind} draws another picture")
-    if ms[0] >= ms[1]: die(f"{kind} is not faster")
+    if ms[0] >= ms[1] and os.environ.get("LAUNCH_GPU") != "any": die(f"{kind} is not faster")
     return {"gl": kind, "ms": ms}
 
 
