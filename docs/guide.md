@@ -267,6 +267,8 @@ These are the places: `studio` `stage` `gallery`, then `marble` `desk` `sunset`,
 
 <img src="images/places.jpg" width="100%" alt="The words Now live, or a laptop, in nine places with real light: studio, stage, gallery, marble, desk, sunset, day, night and snow">
 
+The word between `*` has your brand colour. If the place has nearly the same colour, the word takes the opposite one: a blue brand becomes orange on blue water.
+
 Each part of the realism has its own field. A field stands in `real` for the full film, or in one scene.
 
 | Part | Field | Time for one frame without it |
