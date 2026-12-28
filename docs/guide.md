@@ -266,6 +266,7 @@ The other computer needs `ffmpeg` and `rsync`. The script brings `uv`.
 | `LOOK scene 6: ... runs out of the frame` | Use fewer words |
 | `write <<...>>` | A place in the form is still open |
 | `this machine has no picture model yet` | Run `draw.py --setup` |
+| `Chromium needs some system libraries` | Run `uvx playwright install-deps chromium` on that computer, one time |
 | The found picture is not the right one | Use `broll.py "words" --image --list` and write the exact number |
 | The voice says a name wrong | Write the name in `vo` as it sounds |
 | The film is too long | Take words out of `vo`. The voice sets the length |

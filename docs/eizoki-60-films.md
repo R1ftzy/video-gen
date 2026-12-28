@@ -3,7 +3,7 @@
 The films belong to their makers. The prompts are on [eizoki.xyz](https://www.eizoki.xyz). This page has our own description of each film, with a link to its prompt.
 
 Read on 27 and 28 December 2026. 60 films, 65,190 words of prompts. 59 prompts are "reconstructed": eizoki.xyz wrote them from the finished film. They are not the prompts of the makers. One is an original.
-The numbers for length and cuts are my measurements of the 59 films that could be fetched. The rest is what the prompts say.
+The numbers for length and cuts are our measurements of the 59 films that could be fetched. The rest is what the prompts say.
 
 ## What the films have in common
 
@@ -115,7 +115,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### Allo x Grok Bot: Give Your Bot a Phone
 
-[prompt](https://www.eizoki.xyz/v/allo-x-grok-bot-give-your-bot-a-phone-edc01b47-7161-40fa-9cf5-af08753b88a0) · [film](https://x.com/The_Eniola1/status/2117188070327853283) · — · 0:22 · 1.8 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/allo-x-grok-bot-give-your-bot-a-phone-edc01b47-7161-40fa-9cf5-af08753b88a0) · [film](https://x.com/The_Eniola1/status/2117188070327853283) · 0:22 · 1.8 cuts in 10 s
 
 **Idea.** The mascot is both a character and an inline word, so it physically carries every message.  
 **Hook.** A black blob drops from the top, squashes, becomes a two-eyed mascot; a blue headset lands on it.  
@@ -145,7 +145,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### Base44: Build It Your Way
 
-[prompt](https://www.eizoki.xyz/v/base44-build-it-your-way-60424dff-5089-4ac1-983c-7808954f73a7) · [film](https://x.com/amnxnet/status/2030826954740691018) · — · 0:57 · 6.7 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/base44-build-it-your-way-60424dff-5089-4ac1-983c-7808954f73a7) · [film](https://x.com/amnxnet/status/2030826954740691018) · 0:57 · 6.7 cuts in 10 s
 
 **Idea.** Each prompt visibly morphs into its result, so building and refining feel like one continuous gesture.  
 **Hook.** Cream canvas, giant 'You' with an orange blurred orb as the 'o'; the orb swells to fill frame.  
@@ -160,7 +160,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### Base44: Your Next Adventure
 
-[prompt](https://www.eizoki.xyz/v/base44-your-next-adventure-493b4818-d26b-4807-b2e6-2447cf002b3e) · [film](https://x.com/amnxnet/status/2046858362760118578) · — · 0:50 · 5.2 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/base44-your-next-adventure-493b4818-d26b-4807-b2e6-2447cf002b3e) · [film](https://x.com/amnxnet/status/2046858362760118578) · 0:50 · 5.2 cuts in 10 s
 
 **Idea.** Follow one bike-rental app from a single prompt through to publish, with thermal washes as the energy.  
 **Hook.** Code glyphs orbit a centre word that steps 'Build', 'Build apps', 'that scale'.  
@@ -175,7 +175,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### Duolingo: One App. Full Fluency.
 
-[prompt](https://www.eizoki.xyz/v/duolingo-one-app-full-fluency-f385b53d-a768-4a75-a826-4eb648935302) · [film](https://x.com/MSpheremedia/status/2120214597579964720) · — · 0:16 · 1.2 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/duolingo-one-app-full-fluency-f385b53d-a768-4a75-a826-4eb648935302) · [film](https://x.com/MSpheremedia/status/2120214597579964720) · 0:16 · 1.2 cuts in 10 s
 
 **Idea.** Keep a buoyant 3D world moving while short promises swap in the centre.  
 **Hook.** Blurred green 'Sp' resolves to 'Speak'; owl pops in and multilingual greeting cards spin in.  
@@ -190,7 +190,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### EditCall: Stop Looking Everywhere
 
-[prompt](https://www.eizoki.xyz/v/editcall-stop-looking-everywhere-308ddd46-cf2a-4600-89e5-59d28fc6d051) · [film](https://x.com/LordyVisuals/status/2120138475899084871) · — · 0:19 · 5.8 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/editcall-stop-looking-everywhere-308ddd46-cf2a-4600-89e5-59d28fc6d051) · [film](https://x.com/LordyVisuals/status/2120138475899084871) · 0:19 · 5.8 cuts in 10 s
 
 **Idea.** Show the chaos of hunting clients, then wipe it away with one calm product.  
 **Hook.** Black with blue halo; 'Are you still looking for a client' assembles with blur and spacing shifts.  
@@ -205,7 +205,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### ewy.io: Your AI Interviewer
 
-[prompt](https://www.eizoki.xyz/v/ewy-io-your-ai-interviewer-6c4de137-fd67-4af3-bd92-d0f913bc554b) · [film](https://x.com/motionstashco/status/2120983506230681641) · — · 0:48 · 3.1 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/ewy-io-your-ai-interviewer-6c4de137-fd67-4af3-bd92-d0f913bc554b) · [film](https://x.com/motionstashco/status/2120983506230681641) · 0:48 · 3.1 cuts in 10 s
 
 **Idea.** An orb character walks you through the whole hiring flow, from clutter to ranked candidates.  
 **Hook.** Black; 'Hiring is tough.' while recruiting message cards and clutter crowd in.  
@@ -235,7 +235,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### Folio: Turn Your Thesis Into a Fund
 
-[prompt](https://www.eizoki.xyz/v/folio-turn-your-thesis-into-a-fund-194aa7ce-4861-44be-bd03-1e8d8d314138) · [film](https://x.com/folio_market/status/2119893505158119703) · — · 0:13 · 1.5 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/folio-turn-your-thesis-into-a-fund-194aa7ce-4861-44be-bd03-1e8d8d314138) · [film](https://x.com/folio_market/status/2119893505158119703) · 0:13 · 1.5 cuts in 10 s
 
 **Idea.** Show a thesis becoming a fund through three exact interactions: pick, weigh, join.  
 **Hook.** Grainy cloud sky; 'Got a thesis?' resolves through a letter scramble.  
@@ -250,7 +250,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### fomo: Elysium Is Now Live
 
-[prompt](https://www.eizoki.xyz/v/fomo-elysium-is-now-live-63c3ba32-9a98-43de-b7ee-5fb651638cb3) · [film](https://x.com/fomo/status/2119785458762952766) · — · 0:19 · 1.0 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/fomo-elysium-is-now-live-63c3ba32-9a98-43de-b7ee-5fb651638cb3) · [film](https://x.com/fomo/status/2119785458762952766) · 0:19 · 1.0 cuts in 10 s
 
 **Idea.** Blooming light and liquid morphs carry the viewer from announcement type straight into the phone UI without visible cuts.  
 **Hook.** Black 4 frames, navy gradient with violet glow arches down, 'Elysium is now live' fades in left to right.  
@@ -265,7 +265,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### FRGMT: One Library, Every Way to Deliver
 
-[prompt](https://www.eizoki.xyz/v/frgmt-one-library-every-way-to-deliver-b74be25c-7f4a-442b-9581-ba5ba64bf344) · [film](https://x.com/1amanly/status/2120027063281451171) · — · 0:27 · 2.2 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/frgmt-one-library-every-way-to-deliver-b74be25c-7f4a-442b-9581-ba5ba64bf344) · [film](https://x.com/1amanly/status/2120027063281451171) · 0:27 · 2.2 cuts in 10 s
 
 **Idea.** State the tool sprawl in calm blurred-in type, then answer it with one mark and a single roller of everything it replaces.  
 **Hook.** Black with drifting glass shards; 'Too many' resolves from strong blur, then 'tools'.  
@@ -280,7 +280,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### Grok Bot 1.0: Your New AI Teammates
 
-[prompt](https://www.eizoki.xyz/v/grok-bot-1-0-your-new-ai-teammates-c711b12c-6c9d-458f-9d43-d1e2396b24fc) · [film](https://x.com/krocits/status/2120586736925557112) · — · 1:19 · 2.6 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/grok-bot-1-0-your-new-ai-teammates-c711b12c-6c9d-458f-9d43-d1e2396b24fc) · [film](https://x.com/krocits/status/2120586736925557112) · 1:19 · 2.6 cuts in 10 s
 
 **Idea.** Each AI agent is a squishy mascot with its own background colour, seen working inside a team's real launch.  
 **Hook.** 'Introducing Grok Bot 1.0' with colourful bots orbiting and a huge black bot peeking in.  
@@ -295,7 +295,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### Higgsfield SuperComputer: Launch an Entire Campaign
 
-[prompt](https://www.eizoki.xyz/v/higgsfield-supercomputer-launch-an-entire-campaign-56ac28b8-ddb9-4bfc-a76c-ce5cca76f3fc) · [film](https://x.com/Hazene_Edit/status/2120547103348772919) · — · 0:29 · 3.4 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/higgsfield-supercomputer-launch-an-entire-campaign-56ac28b8-ddb9-4bfc-a76c-ce5cca76f3fc) · [film](https://x.com/Hazene_Edit/status/2120547103348772919) · 0:29 · 3.4 cuts in 10 s
 
 **Idea.** Ask one bold question, then show a single prompt fanning out into every campaign asset, approved with one click.  
 **Hook.** 'What if one AI' types on white with a lime logo tile inline; product images float in around it.  
@@ -310,7 +310,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### Meeting Ghost: It Joins Your Sales Calls
 
-[prompt](https://www.eizoki.xyz/v/meeting-ghost-it-joins-your-sales-calls-0aa61442-afda-4bec-89a8-07282c303974) · [film](https://x.com/Shajareditx/status/2121575276081451174) · — · 0:14 · 2.1 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/meeting-ghost-it-joins-your-sales-calls-0aa61442-afda-4bec-89a8-07282c303974) · [film](https://x.com/Shajareditx/status/2121575276081451174) · 0:14 · 2.1 cuts in 10 s
 
 **Idea.** A cute ghost mascot that visibly attends the call makes an invisible note-taker tangible.  
 **Hook.** Tilted floating phone seen from below, counters rising, purple stars drifting around it.  
@@ -325,7 +325,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### Opal: Better Marketing (Sound Redesign)
 
-[prompt](https://www.eizoki.xyz/v/opal-better-marketing-sound-redesign-a95af50a-1a64-46b6-9a55-d3572c41480d) · [film](https://x.com/tvnxty/status/2119900321556443384) · — · 1:26 · 1.1 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/opal-better-marketing-sound-redesign-a95af50a-1a64-46b6-9a55-d3572c41480d) · [film](https://x.com/tvnxty/status/2119900321556443384) · 1:26 · 1.1 cuts in 10 s
 
 **Idea.** Editorial serif statements alternate with visible UI proof of a memory layer, every action timed for a sound hit.  
 **Hook.** Team photos and colour blocks stack into a collage as serif 'AI made every marketer faster' builds.  
@@ -340,7 +340,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### Proto: The Designer's IDE
 
-[prompt](https://www.eizoki.xyz/v/proto-the-designer-s-ide-ff417128-5eaf-420d-a28e-95b245b60701) · [film](https://x.com/bitmapstudio/status/2119785932501270946) · — · 0:38 · 2.6 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/proto-the-designer-s-ide-ff417128-5eaf-420d-a28e-95b245b60701) · [film](https://x.com/bitmapstudio/status/2119785932501270946) · 0:38 · 2.6 cuts in 10 s
 
 **Idea.** Each feature gets its own frame colour and matching giant cursor, separated by white type cards.  
 **Hook.** Coloured specks fall, 'Introducing the' builds, crystal cluster drops in with a bounce.  
@@ -370,7 +370,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### Rerun: Your Self-Hosted Coworkers, in Your Pocket
 
-[prompt](https://www.eizoki.xyz/v/rerun-your-self-hosted-coworkers-in-your-pocket-50d0defb-8def-4c13-bc42-b902dc6eb7b6) · [film](https://x.com/rerun_build/status/2120135088977424805) · — · 0:21 · 0.0 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/rerun-your-self-hosted-coworkers-in-your-pocket-50d0defb-8def-4c13-bc42-b902dc6eb7b6) · [film](https://x.com/rerun_build/status/2120135088977424805) · 0:21 · 0.0 cuts in 10 s
 
 **Idea.** Device choreography tells the story: localhost on a laptop, then the phone slides up and connects to it.  
 **Hook.** Browser fills frame and 'localhost:3000' types into the address bar.  
@@ -385,7 +385,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### RISE V2: MemeFi Redefined
 
-[prompt](https://www.eizoki.xyz/v/rise-v2-memefi-redefined-cdb4011f-9d71-4d6e-84dc-07751ee98018) · [film](https://x.com/risedotrich/status/2120155423135371444) · — · 0:41 · 0.5 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/rise-v2-memefi-redefined-cdb4011f-9d71-4d6e-84dc-07751ee98018) · [film](https://x.com/risedotrich/status/2120155423135371444) · 0:41 · 0.5 cuts in 10 s
 
 **Idea.** Glowing dots and rims of light are the one material that builds numbers, logo, menus and panels in black space.  
 **Hook.** Black; '3/' flashes 0.2 s, then '$300M' resolves from glowing white dots into a dot-matrix figure.  
@@ -400,7 +400,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### RunInfra: Open Models, Built for Agents
 
-[prompt](https://www.eizoki.xyz/v/runinfra-open-models-built-for-agents-938d5674-f520-49c1-aec2-454bc485621a) · [film](https://x.com/Hazene_Edit/status/2119822326552555895) · — · 0:37 · 0.8 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/runinfra-open-models-built-for-agents-938d5674-f520-49c1-aec2-454bc485621a) · [film](https://x.com/Hazene_Edit/status/2119822326552555895) · 0:37 · 0.8 cuts in 10 s
 
 **Idea.** One lime highlighter block is every object: highlight, selection frame, wipe, pill, button and logo.  
 **Hook.** White canvas; 'You' types with lime newest letters, then a lime block and corner brackets snap around 'Your agent'.  
@@ -415,7 +415,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### SendShort: Clip, Edit and Publish on Autopilot
 
-[prompt](https://www.eizoki.xyz/v/sendshort-clip-edit-and-publish-on-autopilot-d111efb4-db56-46b1-add3-4fd746f57f32) · [film](https://x.com/isaacedits_/status/2119777033509110012) · — · 0:20 · 4.0 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/sendshort-clip-edit-and-publish-on-autopilot-d111efb4-db56-46b1-add3-4fd746f57f32) · [film](https://x.com/isaacedits_/status/2119777033509110012) · 0:20 · 4.0 cuts in 10 s
 
 **Idea.** The film walks one video through the pipeline, each click or progress bar triggering the next stage.  
 **Hook.** A URL input over yellow bokeh; cursor dot clicks as huge 'COPY & PASTE' stacks in.  
@@ -460,7 +460,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### Solana Cashtags: Tap It, Trade on fomo
 
-[prompt](https://www.eizoki.xyz/v/solana-cashtags-tap-it-trade-on-fomo-4d376dc5-5bf7-4e11-8493-ab6fcde89c3d) · [film](https://x.com/solana/status/2120158301422055630) · — · 0:29 · 1.4 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/solana-cashtags-tap-it-trade-on-fomo-4d376dc5-5bf7-4e11-8493-ab6fcde89c3d) · [film](https://x.com/solana/status/2120158301422055630) · 0:29 · 1.4 cuts in 10 s
 
 **Idea.** Token cashtags are a physical object: they stream as a ribbon, form a sphere, open a chart and get traded.  
 **Hook.** Black with purple glow; 'Introducing Solana' assembles, camera pushes and words split to corners.  
@@ -475,7 +475,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### Stop Hiring Developers: Start Building Now
 
-[prompt](https://www.eizoki.xyz/v/stop-hiring-developers-start-building-now-7d758ecb-6f2c-49fa-b852-2531372d0a49) · [film](https://x.com/LordyVisuals/status/2119869799941439504) · — · 0:12 · 5.8 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/stop-hiring-developers-start-building-now-7d758ecb-6f2c-49fa-b852-2531372d0a49) · [film](https://x.com/LordyVisuals/status/2119869799941439504) · 0:12 · 5.8 cuts in 10 s
 
 **Idea.** Stop-motion zine collage makes an AI builder feel handmade, with a halftone wave turning prompt into product.  
 **Hook.** Paper; 'Stop' appears while orange scribbled 'Hiri Hiri' fragments jitter as 'Hiring' is drawn badly.  
@@ -490,7 +490,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### Veeza AI: Visa Applications on Autopilot
 
-[prompt](https://www.eizoki.xyz/v/veeza-ai-visa-applications-on-autopilot-a4b012df-e8a1-4861-95b8-817e83f731c8) · [film](https://x.com/mokshLNQ/status/2119852342665531438) · — · 0:18 · 2.2 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/veeza-ai-visa-applications-on-autopilot-a4b012df-e8a1-4861-95b8-817e83f731c8) · [film](https://x.com/mokshLNQ/status/2119852342665531438) · 0:18 · 2.2 cuts in 10 s
 
 **Idea.** Every step is performed by a visible cursor, so the visa process looks as easy as pointing.  
 **Hook.** Alpine valley with a floating macOS dock; cursor glides, dock magnifies, clicks the mascot icon.  
@@ -535,7 +535,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### X Clipping: Clip It. Share It.
 
-[prompt](https://www.eizoki.xyz/v/x-clipping-clip-it-share-it-4fa34fb4-a9c0-4391-aa3c-54a3ba5c34c0) · [film](https://x.com/XCreators/status/2119892170224074832) · — · 0:29 · 1.7 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/x-clipping-clip-it-share-it-4fa34fb4-a9c0-4391-aa3c-54a3ba5c34c0) · [film](https://x.com/XCreators/status/2119892170224074832) · 0:29 · 1.7 cuts in 10 s
 
 **Idea.** Two-word command cards (Clip it, Share it) alternate with the exact control that performs them.  
 **Hook.** Grey canvas with crosshair hairlines; 'Introducing' fades from light grey to black.  
@@ -550,7 +550,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### Your Imagination, Finally in Action
 
-[prompt](https://www.eizoki.xyz/v/your-imagination-finally-in-action-eaf8c360-4be2-48da-b8cb-714c86040bae) · [film](https://x.com/Shajareditx/status/2120109190467170314) · — · 0:18 · 4.9 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/your-imagination-finally-in-action-eaf8c360-4be2-48da-b8cb-714c86040bae) · [film](https://x.com/Shajareditx/status/2120109190467170314) · 0:18 · 4.9 cuts in 10 s
 
 **Idea.** Soft words voice the builder's frustration until one Skip click leaps straight to finished websites.  
 **Hook.** Violet-washed white; 'You have an' resolves from blur, then a giant cropped 'Idea' slides across.  
@@ -582,7 +582,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### Family: Your Crypto, Your Way
 
-[prompt](https://www.eizoki.xyz/v/family-your-crypto-your-way-14a7c312-f5c5-4fb6-a4de-4b8a8c9c7fd7) · [film](https://x.com/hukamdesign/status/2119777143316255219) · — · 0:47 · 3.2 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/family-your-crypto-your-way-14a7c312-f5c5-4fb6-a4de-4b8a8c9c7fd7) · [film](https://x.com/hukamdesign/status/2119777143316255219) · 0:47 · 3.2 cuts in 10 s
 
 **Idea.** Make crypto feel toy-like: bouncy props and serif lines, one pastel world per feature.  
 **Hook.** Rippling wavy bands zoom through to off-white; props pop in with squash and serif words build.  
@@ -612,7 +612,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### Framebox: Opening Sequences Showreel
 
-[prompt](https://www.eizoki.xyz/v/framebox-opening-sequences-showreel-e74627b0-7f66-42f3-9663-94627ca0e1a7) · [film](https://x.com/frameboxco/status/2120240760041902298) · — · 0:15 · 5.3 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/framebox-opening-sequences-showreel-e74627b0-7f66-42f3-9663-94627ca0e1a7) · [film](https://x.com/frameboxco/status/2120240760041902298) · 0:15 · 5.3 cuts in 10 s
 
 **Idea.** Five equal 3-second openings, each a complete visual identity, hard cut together so contrast itself is the show.  
 **Hook.** Extreme close-up of glossy black ribbons sliding over a grid as red then amber light sweeps.  
@@ -627,7 +627,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### From Prompt to Marketing Dashboard
 
-[prompt](https://www.eizoki.xyz/v/from-prompt-to-marketing-dashboard-bd816361-18f0-4831-ae81-e0bfc0fa164a) · [film](https://x.com/acevisuals0/status/2120154509397635168) · — · 0:10 · 6.1 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/from-prompt-to-marketing-dashboard-bd816361-18f0-4831-ae81-e0bfc0fa164a) · [film](https://x.com/acevisuals0/status/2120154509397635168) · 0:10 · 6.1 cuts in 10 s
 
 **Idea.** One prompt typed in extreme close-up pays off as a finished dashboard after a single click and flare.  
 **Hook.** Frosted glass prompt panel floating in blue sky; large black cursor enters from left.  
@@ -642,7 +642,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### Gemini: Think It. Prompt It.
 
-[prompt](https://www.eizoki.xyz/v/gemini-think-it-prompt-it-da80919b-f491-4d45-a3d6-29c10a005e5e) · [film](https://x.com/Alf_Motion/status/2121307432580513893) · — · 0:12 · 1.7 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/gemini-think-it-prompt-it-da80919b-f491-4d45-a3d6-29c10a005e5e) · [film](https://x.com/Alf_Motion/status/2121307432580513893) · 0:12 · 1.7 cuts in 10 s
 
 **Idea.** Light itself draws the prompt bar, and one click collapses the interface into the brand sparkle that wipes into the answer.  
 **Hook.** Black; 'Where should we start?' assembles word by word, each word violet turning white.  
@@ -672,7 +672,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### Instagram: From File to Reel
 
-[prompt](https://www.eizoki.xyz/v/instagram-from-file-to-reel-3b282ad1-5499-4a56-b4e4-83a78d96ee88) · [film](https://x.com/DeyanVFX/status/2121494293240246483) · — · 0:07 · 0.0 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/instagram-from-file-to-reel-3b282ad1-5499-4a56-b4e4-83a78d96ee88) · [film](https://x.com/DeyanVFX/status/2121494293240246483) · 0:07 · 0.0 cuts in 10 s
 
 **Idea.** Every element transforms into the next, so posting a file reads as one unbroken pointer gesture.  
 **Hook.** 'Ready to make a post?' builds word by word from blur with pink washes.  
@@ -687,7 +687,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### Little UI Cards, Animated
 
-[prompt](https://www.eizoki.xyz/v/little-ui-cards-animated-84433333-cd09-43cd-99df-3478bf00cc02) · [film](https://x.com/creatoroly/status/2120131417132675425) · — · 0:07 · 0.0 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/little-ui-cards-animated-84433333-cd09-43cd-99df-3478bf00cc02) · [film](https://x.com/creatoroly/status/2120131417132675425) · 0:07 · 0.0 cuts in 10 s
 
 **Idea.** A gooey chain of tiny UI cards, each springing in or morphing from the last on one glowing shelf.  
 **Hook.** 'Just animated this!' with gradient word; letters spring from uneven heights into line.  
@@ -702,7 +702,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### Marv: SaaS Motion Design Showreel
 
-[prompt](https://www.eizoki.xyz/v/marv-saas-motion-design-showreel-45418141-607a-4ded-949d-400b50df3aee) · [film](https://x.com/creatormarv/status/2120788679278862754) · — · 1:21 · 2.8 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/marv-saas-motion-design-showreel-45418141-607a-4ded-949d-400b50df3aee) · [film](https://x.com/creatormarv/status/2120788679278862754) · 1:21 · 2.8 cuts in 10 s
 
 **Idea.** Three product films back to back, each owning one colour world, all driven by precise cursor actions and tile morphs.  
 **Hook.** 'Now everyone' with orange 'everyone', an orange lock tile pops inline before 'can build'.  
@@ -717,7 +717,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### NotebookLM: From Folders to Anything
 
-[prompt](https://www.eizoki.xyz/v/notebooklm-from-folders-to-anything-52e41360-0ce8-4764-9304-ecd62a2431c5) · [film](https://x.com/Shajareditx/status/2119648217092497821) · — · 0:41 · 2.7 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/notebooklm-from-folders-to-anything-52e41360-0ce8-4764-9304-ecd62a2431c5) · [film](https://x.com/Shajareditx/status/2119648217092497821) · 0:41 · 2.7 cuts in 10 s
 
 **Idea.** A folder of references is physically dragged into a chat and comes out as finished slides and other formats.  
 **Hook.** Thin glowing pins rise like a waveform while 'AI transforms daily' types in scattered.  
@@ -732,7 +732,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### SaaS Product Motion Showreel
 
-[prompt](https://www.eizoki.xyz/v/saas-product-motion-showreel-62dd7c60-792f-43cc-91a7-9bbe4045f5fd) · [film](https://x.com/1zakariahq/status/2120077188909137996) · — · 0:60 · 8.3 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/saas-product-motion-showreel-62dd7c60-792f-43cc-91a7-9bbe4045f5fd) · [film](https://x.com/1zakariahq/status/2120077188909137996) · 0:60 · 8.3 cuts in 10 s
 
 **Idea.** A beat-cut reel where each 0.6-3 s snippet shows one idea in its own palette, unified by identical easing.  
 **Hook.** Grey studio; a phone tumbles in, grows, camera pushes into iMessage 'We launch in 72 hours ... still need a video'.  
@@ -747,7 +747,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### Save Reminders: That Photo of Her
 
-[prompt](https://www.eizoki.xyz/v/save-reminders-that-photo-of-her-550eac87-ba88-4c9b-8ec7-4e18d8b7980a) · [film](https://x.com/dpratyush02/status/2118184366593757489) · — · 0:30 · 1.0 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/save-reminders-that-photo-of-her-550eac87-ba88-4c9b-8ec7-4e18d8b7980a) · [film](https://x.com/dpratyush02/status/2118184366593757489) · 0:30 · 1.0 cuts in 10 s
 
 **Idea.** A playful fake feature pitch that ends by slowing on the one saved photo the viewer secretly revisits daily.  
 **Hook.** Mid-whip onto an Instagram post; a red handwritten 'Save it.' scribble draws an arrow to the save icon.  
@@ -762,7 +762,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### Stack: The Easy Way to Code
 
-[prompt](https://www.eizoki.xyz/v/stack-the-easy-way-to-code-b3c9889c-a51e-4115-aab2-247895d2b90b) · [film](https://x.com/thednyx/status/2121476143819735439) · — · 0:11 · 6.1 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/stack-the-easy-way-to-code-b3c9889c-a51e-4115-aab2-247895d2b90b) · [film](https://x.com/thednyx/status/2121476143819735439) · 0:11 · 6.1 cuts in 10 s
 
 **Idea.** Each shot's object becomes the next shot's layout, so a question turns into a finished design in one chain.  
 **Hook.** Charcoal; a white strip widens as 'Can you design my landing page?' types with underscore caret.  
@@ -779,7 +779,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### AdMazing: Full Attention in Mobile Gaming
 
-[prompt](https://www.eizoki.xyz/v/admazing-full-attention-in-mobile-gaming-e43a73d4-afb8-41c0-8402-e8ad0695fba5) · [film](https://x.com/Osmbproduction/status/2119876779708240297) · — · 0:43 · 6.7 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/admazing-full-attention-in-mobile-gaming-e43a73d4-afb8-41c0-8402-e8ad0695fba5) · [film](https://x.com/Osmbproduction/status/2119876779708240297) · 0:43 · 6.7 cuts in 10 s
 
 **Idea.** One word or short phrase per beat, each on its own background, so the edit itself demands attention.  
 **Hook.** Magenta field of drifting arrows; 'Attention' fades in and the arrows rotate to point at it.  
@@ -794,7 +794,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### dots: Handle Your Emails
 
-[prompt](https://www.eizoki.xyz/v/dots-handle-your-emails-f21a89fa-4060-4052-8305-af24c3de366e) · [film](https://x.com/Varcyyyy/status/2119820234236596709) · — · 0:13 · 0.0 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/dots-handle-your-emails-f21a89fa-4060-4052-8305-af24c3de366e) · [film](https://x.com/Varcyyyy/status/2119820234236596709) · 0:13 · 0.0 cuts in 10 s
 
 **Idea.** Bouncy mascots hop from scene to scene and literally deliver the eye to each feature.  
 **Hook.** Giant 'd' swings in with mascots tumbling; letters land with heavy squash-and-stretch.  
@@ -809,7 +809,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### ElevenLabs Agents Architect
 
-[prompt](https://www.eizoki.xyz/v/elevenlabs-agents-architect-23f4aba5-aebe-45d8-bb23-538e05168dbc) · [film](https://x.com/KreateX27914/status/2117598489005986117) · — · 0:11 · 4.8 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/elevenlabs-agents-architect-23f4aba5-aebe-45d8-bb23-538e05168dbc) · [film](https://x.com/KreateX27914/status/2117598489005986117) · 0:11 · 4.8 cuts in 10 s
 
 **Idea.** Extreme restraint: the two-bar mark morphs, flickers through states and ends on one click.  
 **Hook.** Two short bars rotate into the tall 'II' mark, then split apart into dots around typed text.  
@@ -839,7 +839,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### Pinterest: Discover It. Save It. Create It.
 
-[prompt](https://www.eizoki.xyz/v/pinterest-discover-it-save-it-create-it-447ed31d-9e51-479a-a77b-8be82d8eecba) · [film](https://x.com/ShumoshitaLNQ/status/2119854013126750600) · — · 0:15 · 3.3 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/pinterest-discover-it-save-it-create-it-447ed31d-9e51-479a-a77b-8be82d8eecba) · [film](https://x.com/ShumoshitaLNQ/status/2119854013126750600) · 0:15 · 3.3 cuts in 10 s
 
 **Idea.** Photos act as words: sentences open up to hold image cards that flip, fan, orbit and stream.  
 **Hook.** Red 'Still' resolves from blur, 'searching for' builds, words spread to admit a photo.  
@@ -948,7 +948,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### Config India 2026
 
-[prompt](https://www.eizoki.xyz/v/config-india-2026-ee3e525c-b304-4d6e-8d42-d38bf7bd14eb) · [film](https://x.com/sethihq/status/2111541735663046749) · — · 1:04
+[prompt](https://www.eizoki.xyz/v/config-india-2026-ee3e525c-b304-4d6e-8d42-d38bf7bd14eb) · [film](https://x.com/sethihq/status/2111541735663046749) · 1:04
 
 **Idea.** Recap an event as if a team is building the photo board live on a whiteboard.  
 **Hook.** Dotted canvas with toolbar and drifting cursors; chunky 'CONFIG' appears and 'India 2026' types beside it.  
@@ -1012,7 +1012,7 @@ The engine of this skill holds the parts 1, 3, 4, 5 and 6. The brief holds only 
 
 ### HEX: Website Launch Collage
 
-[prompt](https://www.eizoki.xyz/v/hex-website-launch-collage-4a9bea54-b4e4-4dbd-a8c6-3658c1cbb8ef) · [film](https://x.com/helloHEX/status/2119927116083159441) · — · 0:16 · 12.8 cuts in 10 s
+[prompt](https://www.eizoki.xyz/v/hex-website-launch-collage-4a9bea54-b4e4-4dbd-a8c6-3658c1cbb8ef) · [film](https://x.com/helloHEX/status/2119927116083159441) · 0:16 · 12.8 cuts in 10 s
 
 **Idea.** A stop-motion zine collage stamped together on hard cuts and looped three times so it never ends.  
 **Hook.** A single red 'H' on black, then a torn blue card where 'HEX' types across an eye.  

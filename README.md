@@ -142,7 +142,7 @@ This is the sheet that you see before the film is rendered:
 
 - The built-in voices speak English. For another language, use your own recording.
 - The script runs on Linux. Chromium cannot draw frame by frame on macOS.
-- Drawn pictures need a strong processor: about 55 seconds for each picture on 64 cores. The script keeps them, so this occurs one time.
+- Drawn pictures need a strong processor: about one minute for each picture on 64 cores. The script keeps them, so this occurs one time.
 - A program measures the sound, but it cannot judge it. Listen to a film before you publish it.
 - The script cannot know if a number on your site is true. It asks you.
 

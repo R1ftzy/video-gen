@@ -250,10 +250,12 @@ def probe(f):
 # ---------- the page ----------
 def launch(pw, args):
     if sys.platform == "darwin" and FAST[0] in args: die("Chromium on macOS cannot draw frame by frame. Put the SSH name of a Linux computer in ~/.config/launch-film/host, then the work runs there")
-    try: return pw.chromium.launch(args=args)
-    except BrowserError as e:
-        if "playwright install" not in str(e): raise
-        subprocess.run([sys.executable, "-m", "playwright", "install", "chromium"], check=True); return pw.chromium.launch(args=args)
+    for again in (False, True):
+        try: return pw.chromium.launch(args=args)
+        except BrowserError as e:
+            if "install-deps" in str(e) or "shared libraries" in str(e): die(f"Chromium needs some system libraries on the computer {os.uname().nodename}. Run this there one time:  uvx playwright install-deps chromium")
+            if again or "playwright install" not in str(e): raise
+            subprocess.run([sys.executable, "-m", "playwright", "install", "chromium"], check=True)
 
 
 class Stage:
