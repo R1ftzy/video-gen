@@ -122,7 +122,7 @@ K.roll = (s, c) => {
 
 /* ---- a prompt being typed ---- */
 K.prompt = (s, c) => {
-  const cap = topline(c, s.say, H * (P ? .2 : .19)), fs = (P ? 46 : 44) * U, bw = Math.min(W * .88, 1240 * U), padX = 46 * U, chars = [...String(s.prompt)], steps = s.then || [];
+  const cap = topline(c, s.say, H * (P ? .2 : .19)), fs = (P ? 46 : 44) * U, bw = Math.min(W * .88, 1240 * U), padX = 46 * U, chars = glyphs(String(s.prompt)), steps = s.then || [];
   const txt = h('div.txt', { style: { fontSize: fs, left: padX, right: padX, top: 40 * U }, 'data-t': 1 }), sp = chars.map(ch => { const e = h('span', { text: ch }); txt.append(e); return e; }), caret = h('div.caret', { style: { position: 'absolute', fontSize: fs, margin: 0 } });
   const btn = h('div.btn', { style: { fontSize: 32 * U, position: 'absolute', right: 26 * U, bottom: 24 * U } }, s.button ? h('span', { text: s.button }) : null, icon('arrow-up')); if (!s.button) Object.assign(btn.style, { padding: 0, width: 76 * U + 'px', height: 76 * U + 'px' });
   const tools = ['plus', 'paperclip', 'mic'].map((q, i) => h('div.sq', { style: { position: 'absolute', left: (30 + i * 72) * U, bottom: 28 * U, width: 62 * U, height: 62 * U } }, icon(q, 34 * U)));

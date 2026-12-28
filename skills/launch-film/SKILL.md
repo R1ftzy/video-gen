@@ -73,6 +73,7 @@ A scene is an object. Its first field gives the kind. Any scene can have `"vo"`:
 | Pain | `{"desk": ["Slack: Is this still on?", "Mail: Re: Re: contract"], "say": "It *never stops*."}` |
 | Pictures | `{"picture": "A lighthouse at dusk, very wide view", "vo": "Once, there was a lighthouse."}` · `{"picture": "search: Voyager 1", "name": "1977"}` · `{"clip": "search: old: busy street"}` · `{"collage": ["search: astronaut", "draw: a red telephone"], "say": "Call home"}` · `{"compare": ["old.jpg\|1950", "new.jpg\|Today"]}` |
 | People | `{"talk": true, "name": "Ana Diaz", "role": "Founder", "vo": "3-5"}` · `{"screen": "home", "corner": true, "vo": "6"}` · `{"globe": ["Berlin", "Mumbai"]}` |
+| Stick figures | `{"stick": ["Ana: walks in", "Ben: holds a key", "both: shake hands", "Ana: says It works!"], "set": "street"}` |
 | End | `{"wall": ["home", "page", "Any word"]}` · `{"recap": true, "say": "One place."}` · `{"logo": "Work, without the wait.", "cta": "Start free"}` |
 
 All fields, voices, looks and picture options: `references/brief.md`. Read it only when you need a field that is not here. A complete brief: `references/example.json`.
@@ -81,7 +82,7 @@ All fields, voices, looks and picture options: `references/brief.md`. Read it on
 
 - `"voice": "founder"` (or `clear` `bright` `deep` `story` `tale`) speaks each `vo`. The voice sets the time: words, cards and numbers appear when they are spoken. In `vo`, `^` before a word brings the next part, and `<0.5>` is a pause.
 - For a real person, put the recording in the folder. `$S/clip.py acme/founder.mp4` prints its lines. Set `"voice": "founder.mp4"` and write line numbers in `vo`.
-- `picture` draws from words. Characters in `cast` stay the same in every picture. `"move": "draw"` shows the pencil lines first, then the colour. `"air": "oldfilm"` makes an old film of a picture. The first use needs `$S/draw.py --setup` (12 GB, one time). `live` makes the characters move and needs `--setup --move` (24 GB).
+- `picture` draws from words. Characters in `cast` stay the same in every picture. Draw people in the style `film` (realistic) or `anime`, or tell the story with `stick`. Do not invent a mascot, a doll or a toy-like creature. `"move": "draw"` shows the pencil lines first, then the colour. `"air": "oldfilm"` makes an old film of a picture. The first use needs `$S/draw.py --setup` (12 GB, one time). `live` makes the characters move and needs `--setup --move` (24 GB).
 - Do not draw real people, brands or characters that belong to others. A found photo is never changed.
 - `search:` finds free pictures and footage by itself: it looks at the pictures and takes the one that shows your words. Give 1 to 4 concrete English words: a thing or a place, not an idea. `search: old: busy street` takes a moment from a film of 1930 to 1970. The script prints the title and date of what it found; look at each one on the sheet. If it is not the right one, `$S/broll.py "Hubble spacewalk" --image --list --dir acme` puts 12 numbered candidates in `acme/found.jpg` (without `--image`: footage). Write the one you want: `"search: nasa:s61-98-026"`. Use the real product first, and footage only when the product cannot show the idea.
 - A free `PEXELS_API_KEY` or `PIXABAY_API_KEY` in `acme/.env` gives more footage. The user's own file is best: `"clip": "demo.mov", "from": 12, "to": 16`.

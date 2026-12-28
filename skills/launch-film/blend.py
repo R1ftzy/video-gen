@@ -119,7 +119,9 @@ def lines_of(text, most):
 # ---------- the scenes: each returns (what moves: fn(t) for each frame, how wide and high it is, where the camera looks) ----------
 def title(J, M):
     """solid letters that fly in one after the other and stop in front of a near wall, which takes their shadow"""
-    font, adv, cap = typeface(J["font"]); W, H = J["size"]; L = lines_of(J["text"], 15 if W > 1.2 * H else 9); size = 1.0; gap = .012; rows = []; items = []; k = 0
+    from fontTools.ttLib import TTFont
+    src = next((f for f in (J["font"], HERE / "engine/fonts/Geist.woff2") if all(ord(c) in TTFont(f).getBestCmap() for c in J["text"] if not c.isspace())), None) or sys.exit(f'blend.py: the font does not have all letters of "{J["text"]}". Give a "font" that has them, or write this line with "say"')
+    font, adv, cap = typeface(str(src)); W, H = J["size"]; L = lines_of(J["text"], 15 if W > 1.2 * H else 9); size = 1.0; gap = .012; rows = []; items = []; k = 0
     for i, line in enumerate(L):
         x = 0; row = []
         for w, acc in line:

@@ -48,7 +48,6 @@ STYLES = {                                                                  # ea
     "watercolor": "loose luminous watercolour, white paper left open, soft wet edges, a few dark accents",
     "oil": "oil painting, thick visible brush strokes, dramatic light from one side, warm light and cool shadows",
     "concept": "cinematic concept art, digital matte painting, huge scale, rays of light, strong light and dark, teal and orange",
-    "toy": "cute 3D render, soft matte vinyl toys, rounded shapes, saturated contrasting colours, studio light, shallow depth of field",
     "iso": "isometric miniature diorama, clean 3D render, tiny details, saturated colours, plain coloured background",
     "pixel": "16-bit pixel art from an old video game, big square pixels, hard stair-stepped edges on every shape, 32 colours, dithered shading, glowing windows against dark shapes",
     "retro": "1960s screen print poster, four flat contrasting colours, rough print texture, bold simple shapes",
@@ -232,7 +231,7 @@ def told(t, cast):
 def make(d, J):
     """J: {style, cast {name: looks}, seed, size [W, H], items [{id, text, kind, take}], live [{id, words, n}]} -> {id: {file, depth, w, h, live {words: {dir, n, w, h}}}}"""
     from PIL import Image
-    style = STYLES.get(J.get("style") or "storybook", J.get("style")); cast = J.get("cast") or {}; C = d / ".cache/draw"; W, H = J["size"]; shape = "wide" if W > 1.2 * H else "square" if W > .95 * H else "post" if W > .7 * H else "tall"; crew = lambda jobs: min(len(jobs), 2 if cores >= 48 and not nvidia() else 1) or 1; threads = lambda n: max(2, (cores - 4) // n); R = {}
+    style = STYLES.get(J.get("style") or "film", J.get("style")); cast = J.get("cast") or {}; C = d / ".cache/draw"; W, H = J["size"]; shape = "wide" if W > 1.2 * H else "square" if W > .95 * H else "post" if W > .7 * H else "tall"; crew = lambda jobs: min(len(jobs), 2 if cores >= 48 and not nvidia() else 1) or 1; threads = lambda n: max(2, (cores - 4) // n); R = {}
     def plan(q):
         kind = q.get("kind", "full"); w, h = SIZES[shape if kind == "full" else kind]; w, h = (round(v * 1.43 / 16) * 16 for v in (w, h)) if kind == "full" and nvidia() else (w, h); s = J.get("seed", 7) + 101 * (int(q.get("take", 1)) - 1)      # with a card, in the full size of the film
         t = told(q["text"].strip().rstrip("."), cast); p = f"{t}{CLOSED if WOMAN.search(t) else ''}. {style}. { {'pose': GREEN, 'cut': ALONE}.get(kind, FULL)}."; return p, w, h, s, C / f"{key('moss-4', p, w, h, s)}.png"
@@ -253,7 +252,7 @@ def make(d, J):
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument("film", nargs="?"); p.add_argument("--say"); p.add_argument("--style", default="storybook"); p.add_argument("--setup", action="store_true"); p.add_argument("--move", action="store_true", help="with --setup: also the model that makes drawings move (12 GB more)"); p.add_argument("--list", action="store_true"); p.add_argument("--here", action="store_true", help="work on this machine, not on the host"); a = p.parse_args()
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument("film", nargs="?"); p.add_argument("--say"); p.add_argument("--style", default="film"); p.add_argument("--setup", action="store_true"); p.add_argument("--move", action="store_true", help="with --setup: also the model that makes drawings move (12 GB more)"); p.add_argument("--list", action="store_true"); p.add_argument("--here", action="store_true", help="work on this machine, not on the host"); a = p.parse_args()
     if a.list: return print("\n".join(f"{k:11} {v}" for k, v in STYLES.items()))
     host = "" if a.here else far_host()
     if host and (a.setup or a.say):                                        # the models live where the films are drawn

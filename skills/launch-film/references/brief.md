@@ -52,11 +52,11 @@ Decide this one time for each film.
 | `fx` | how words appear: `blur` `rise` `zoom` `wave` `glow` `neon` `caret` `block` `decode` `snap` |
 | `feel` | for the music of a story: `calm` `wonder` `sad` `dark` `hope` `triumph` `still`. Without it the script reads the words |
 | `corner` | `true`: the speaker of a recording stays in a corner |
-| `friend`, `side` | `"Pip: points up"`: a figure from `cast` stands beside the scene; `left` or `right` |
+| `friend`, `side` | `"Mira: points up"`: a character from `cast` stands beside the scene; `left` or `right` |
 
 ## Marks in words
 
-`*accent*` · `_serif_` · `==marker==` · `~struck out~` · `((circled by a pen))` · `[[in a selection box]]` · `[icon:Label]` a small label in the line · `[Pip:waves]` a figure in the line · `{one|two|three}` changing words · `\n` new line. In lists and cards: `icon:Text`, and `Text|second line`. Icon names: lucide.dev; brands: `brand:github`.
+`*accent*` · `_serif_` · `==marker==` · `~struck out~` · `((circled by a pen))` · `[[in a selection box]]` · `[icon:Label]` a small label in the line · `[Mira:waves]` a character in the line · `{one|two|three}` changing words · `\n` new line. In lists and cards: `icon:Text`, and `Text|second line`. Icon names: lucide.dev; brands: `brand:github`.
 
 ## Kinds of scenes
 
@@ -99,6 +99,7 @@ Decide this one time for each film.
 | `clip` | `search: words`, or a video file | `from`, `to`, `secs`, `say`, `frame`: `card`; `sound`: `true` |
 | `talk` | `true`: the speaker of the recording | `say`, `name`, `role`; `style`: `card` |
 | `split` | two scenes side by side | |
+| `stick` | a small story with stick figures: up to 8 actions of up to 3 figures: `["Ana: walks in", "Ben: holds a key", "both: shake hands", "Ana: says It works!"]`. A line without a name goes on with the same figure. Each action comes at its `^` | `say`: a title; `set`: `street` `hill` `stairs` `room` `night` `nature` |
 | `recap`, `logo` | `true`; the last line of the film | `say`; `cta`, `url` |
 | `blender` | only with `real` | see "Realistic films" |
 
@@ -121,13 +122,23 @@ A scene with only `vo` shows the spoken words.
 - `{"picture": "search: storm at sea painting"}`: with a word such as painting, drawing or print, also the Art Institute of Chicago.
 - Everyday scenes of today (an office, a kitchen) are rare in free sources. Let them be drawn, use the user's own video, or ask for a free `PEXELS_API_KEY`.
 
+## Stick figures
+
+`stick` needs no pictures and no model. The figures are lines that the script moves, so a scene is ready at once. Write one action in a line: a name, a colon and a verb.
+
+- With a way: `walks in`, `runs out`, `climbs`, `pushes a rock`. Without `in` or `out`, one figure alone goes on the spot and the place goes by.
+- With a thing: `holds a key`, `carries a box`, `gives a letter`, `walks in with a flag`. The thing is a noun that has an icon at lucide.dev.
+- With words: `says It works!`, or a colon after any verb: `waves: Hello!`. Keep them under 8 words.
+- Alone: `waves` `points` `explains` `types` `sits` `thinks` `has an idea` `shrugs` `cheers` `laughs` `is sad` `is angry` `falls` `sleeps` `phones` `shakes hands` `dances` `waits`.
+- `both:` or `all:` moves all figures. The first figure is plain, the second has hair, the third has a cap.
+
 ## Drawn pictures
 
 The computer draws them itself, with no account. One time for each computer: `$S/draw.py --setup` (12 GB; with `--move` 24 GB, for `live`). Without a graphics card a picture needs about one minute on 64 cores. It is kept.
 
-- `style` of the film: `storybook` `anime` `manga` `comic` `noir` `ink` `watercolor` `oil` `concept` `paper` `collage` `clay` `toy` `iso` `pixel` `retro` `riso` `pencil` `film`, or your own words.
+- `style` of the film. For people take `film` (realistic, used when you name none) or `anime`. Others: `storybook` `manga` `comic` `noir` `ink` `watercolor` `oil` `concept` `paper` `collage` `clay` `iso` `pixel` `retro` `riso` `pencil`, or your own words: how it is drawn, not the time of day or the weather, because it is added to every picture.
 - Say what is there, where the light comes from and which colours meet. Do not write what must not be there: the model draws what it reads.
-- `cast`: `{"Pip": "a small round white figure, big amber eyes, a red scarf"}`. A name begins with a capital letter. The figure stays the same in all pictures.
+- `cast`: `{"Mira": "a young engineer, short black hair with a blue streak, brown eyes, round glasses, a yellow raincoat"}`. A name begins with a capital letter. The character stays the same in all pictures, so name all that is always seen: age, size, hair, eyes and each piece of clothing. What you do not name changes from picture to picture. A character is a person or an animal that looks real or is drawn as in an anime film. Do not invent a mascot: no doll, no toy, no round creature with big eyes, unless the user asks for one.
 - `move`: `push` `pull` `left` `right` `up` `down` `orbit` `still` `draw`. The picture has real depth.
   `draw`: a pencil draws the lines of the picture, then the colour runs in. Good for the first picture of a story.
 - `behind`: one or two giant words between the figure and the background.

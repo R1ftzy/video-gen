@@ -35,6 +35,11 @@ LAST = {}
 CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "launch-film/search"
 
 
+def rest(e, wait):
+    """how long a busy source asks us to wait; it can also answer with a date, then `wait` seconds"""
+    q = e.headers.get("Retry-After") or ""; return int(q) if q.isdigit() else wait
+
+
 def get(url, head={}, tries=4):
     """JSON from a source: at most one request in 1.5 s for each host, waits as long as the host asks, keeps answers for a day"""
     f = CACHE / (hashlib.sha256(url.encode()).hexdigest()[:24] + ".json"); host = urllib.parse.urlparse(url).hostname
@@ -44,7 +49,7 @@ def get(url, head={}, tries=4):
         try: r = json.loads(urllib.request.urlopen(urllib.request.Request(url, headers={**UA, **head}), timeout=25).read())
         except urllib.error.HTTPError as e:
             if e.code not in (429, 503) or k == tries - 1: raise
-            r = None; wait = min(30, int(e.headers.get("Retry-After") or wait) if str(e.headers.get("Retry-After") or "0").isdigit() else wait)
+            r = None; wait = min(30, rest(e, wait))
         finally: LAST[host] = time.time()
         if r is not None and not (isinstance(r, dict) and "error" in r): f.parent.mkdir(parents=True, exist_ok=True); t = f.with_suffix(f".{os.getpid()}"); t.write_text(json.dumps(r)); t.replace(f); return r
         if k < tries - 1: time.sleep(max(wait, 4))
@@ -152,8 +157,8 @@ def load(url):
             if urllib.parse.urlparse(url).hostname not in HOSTS: return None
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=20) as r: return io.BytesIO(r.read(20 << 20))
         except urllib.error.HTTPError as e:
-            if e.code != 429: return None
-            time.sleep(min(8, int(e.headers.get("Retry-After") or 2)) + k)
+            if e.code not in (429, 503): return None
+            time.sleep(min(8, rest(e, 2)) + k)
         except OSError: time.sleep(k + 1)
 
 

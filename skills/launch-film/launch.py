@@ -14,7 +14,7 @@
   launch.py strip acme 12.4           twelve frames around second 12.4, to look at one move
   launch.py gpu                       what an NVIDIA card does here; it is tried again
 """
-import argparse, atexit, base64, difflib, hashlib, io, json, math, mimetypes, os, platform, queue, re, shutil, subprocess, sys, tempfile, time, urllib.request
+import argparse, atexit, base64, difflib, hashlib, io, json, math, mimetypes, os, platform, queue, re, shutil, subprocess, sys, tempfile, time, unicodedata, urllib.request
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import unquote, urlparse
@@ -62,10 +62,38 @@ KINDS = {                                                                   # ki
     "say": ("words", "sub", "center center2 follow left " + BIG), "beat": ("list", "pace", ""), "count": ("words", "label", ""), "roll": ("list", "say", ""), "prompt": ("words", "say button then", ""),
     "screen": ("words", "say click zoom scroll tag frame with url", "flat laptop spin glide"), "cards": ("list", "say", "row carousel grid bento"), "list": ("list", "say", ""), "chart": ("list", "say type value x mark axis notes unit", ""),
     "timeline": ("list", "say", ""), "race": ("numbers", "say unit", ""), "form": ("list", "say button", ""), "table": ("list", "say", ""), "doc": ("words", "title from", ""), "keys": ("list", "say", ""), "bill": ("numbers", "say unit per now", ""),
-    "logos": ("list", "say", ""), "posts": ("list", "say", ""), "compare": ("list", "say", ""), "collage": ("either", "say print", "disc strip rays"), "mask": ("words", "say text img", ""), "pin": ("list", "say", ""),
+    "logos": ("list", "say", ""), "posts": ("list", "say", ""), "compare": ("list", "say", ""), "collage": ("either", "say print", "disc strip rays"), "mask": ("words", "say text img", ""), "pin": ("list", "say", ""), "stick": ("list", "say set", ""),
     "hub": ("list", "say", ""), "versus": ("list", "", "replace both"), "switch": ("words", "say", ""), "chat": ("list", "say", ""), "code": ("list", "say title", ""), "wall": ("list", "say", "tilt tunnel"), "clip": ("words", "say from to secs frame sound", ""),
     "blender": ("words", "say " + " ".join([*REAL, *REAL01]), ""), "logo": ("words", "cta url", ""), "chapter": ("words", "sub accent", BIG), "flow": ("list", "say", ""), "layers": ("list", "say", ""), "globe": ("list", "say", ""), "feature": ("words", "text art img", ""),
     "quote": ("words", "by role img", ""), "recap": ("true", "say", ""), "talk": ("true", "say name role", "full card"), "split": ("list", "", "")}
+
+
+PLACES = "none street hill stairs room night nature".split()
+ACTS = {k: v.split() for k, v in {                                           # what a stick figure can do: the words that mean it
+    "walk": "walk enter come arrive go leave exit", "run": "run rush hurry chase escape", "cheer": "cheer jump celebrate win", "wave": "wave greet", "point": "point show present", "talk": "say ask answer reply shout talk explain speak tell", "type": "type work code write", "sit": "sit",
+    "think": "think wonder", "idea": "idea realise realize", "shrug": "shrug", "push": "push roll shove", "carry": "carry lift", "hold": "hold take pick", "phone": "phone call text scroll", "fall": "fall trip slip", "sleep": "sleep nap", "sad": "sad cry tired", "laugh": "laugh smile happy", "angry": "angry rage",
+    "give": "give hand pass", "meet": "meet shake agree", "dance": "dance", "climb": "climb", "stand": "stand wait stop listen"}.items()}
+
+
+def acts(lines):
+    """The actions of a "stick" scene: "Ana: walks in", "Ben: holds a key", "both: cheer", "Ana: says It works.", "Ben: waves: Hello". A line without a name goes on with the same figure. A text as the answer is the fault."""
+    out, who = [], ""
+    for x in lines:
+        if not text(x): return "every action must be text"
+        name, line = re.match(r"\s*(?:([A-Z][\w-]*|both|all):)?\s*(.*)", x, re.S).groups(); who = {"both": "*", "all": "*"}.get(name, name) or who; line, _, words = line.partition(":")
+        act, at = next(((k, m) for m in re.finditer(r"[a-z]+", line.lower()) for k, v in ACTS.items() for q in (m[0], m[0].removesuffix("s"), m[0].removesuffix("es"), re.sub("ies$", "y", m[0])) if q in v), (None, None))
+        if not act: return f'"{x}" has no known action. Known: {", ".join(ACTS)}'
+        rest = line[at.end():].strip(" ,"); q = {"who": who, "act": act, "say": f"{name or ''} {line} {words}".strip()}; verb = at[0]
+        if re.match("say|ask|answer|repl|shout", verb) and (told := (rest + (":" + words if words else "")).strip(' "')): words, rest = told, ""
+        if words.strip(' "'): q["words"] = words.strip(' "')
+        if act in ("walk", "run", "push", "climb") and (way := "in" if re.search(r"\bin(to)?\b", rest) or re.match("ent|com|arr", verb) else "out" if re.search(r"\b(out|off|away|back)\b", rest) or re.match("lea|exi", verb) else ""): q["way"] = way
+        thing = rest if act in ("hold", "carry", "give", "push") else rest.partition("with ")[2]; thing = re.sub(r"^((over|up|out|away) )?((a|an|the|his|her|their|its|one|some) )?", "", re.split(r"(?<!^)\b(?:up|to|at|in|on|with|for|into|over|from|out|off|away|back)\b", thing.lower())[0]).strip()
+        thing = thing or {"idea": "lightbulb", "phone": "smartphone"}.get(act)
+        if thing and not re.search(r"\b(rock|boulder|stone|ball|hands?)$", thing): q["thing"] = re.sub(r"[^a-z0-9]+", "-", thing).strip("-")
+        elif act in ("hold", "carry", "give"): return f'"{x}" needs a thing, for example "{line.strip()} a key"'
+        out.append(q)
+    if len({q["who"] for q in out} - {"*"}) > 3 or len(out) > 8: return "holds up to 3 figures and 8 actions. Make two scenes of it"
+    return out
 
 
 text = lambda x: isinstance(x, str) and x.strip()
@@ -79,9 +107,14 @@ SHAPES = {                                                                  # wh
     "compare": lambda v: (len(v) != 2 or not all(map(text, v))) and 'needs two pictures: ["old.jpg|1950", "new.jpg|Today"]',
     "versus": lambda v: (len(v) != 2 or any(not isinstance(x, list) or len(x) != 2 for x in v)) and 'needs two sides, for example [["Before", "3 days"], ["Now", "20 minutes"]]',
     **dict.fromkeys(("roll", "wall", "beat", "globe", "code", "chat", "desk"), lambda v: any(isinstance(x, dict) for x in v) and "every item of the list must be text"),
-    "collage": lambda v: len(v) > 6 and "holds up to 6 pictures", "pin": lambda v: (not 4 <= len(v) <= 12 or not all(map(text, v)) or sum(bool(re.match(r"[a-z][a-z0-9:.-]*:\S", x)) for x in v if isinstance(x, str)) < 3) and 'needs 4 to 12 short items, three or more with an icon: ["zap:Fast", "lock:Private", "globe:Everywhere", "Free"]' or any(len(x.partition(":")[2] or x) > 22 for x in v) and "every item is at most 22 letters long", "timeline": lambda v: len(v) > 9 and "holds up to 9 events. Make two scenes of it"}
+    "collage": lambda v: len(v) > 6 and "holds up to 6 pictures", "pin": lambda v: (not 4 <= len(v) <= 12 or not all(map(text, v)) or sum(bool(re.match(r"[a-z][a-z0-9:.-]*:\S", x)) for x in v if isinstance(x, str)) < 3) and 'needs 4 to 12 short items, three or more with an icon: ["zap:Fast", "lock:Private", "globe:Everywhere", "Free"]' or any(len(x.partition(":")[2] or x) > 22 for x in v) and "every item is at most 22 letters long", "stick": lambda v: isinstance(q := acts(v), str) and q, "timeline": lambda v: len(v) > 9 and "holds up to 9 events. Make two scenes of it"}
 
 TYPES = {**dict.fromkeys("say sub label title by role name cta url button tag text unit per behind vo img art with click zoom accent value place frame side".split(), ((str, int, float), "text")), "take": (int, "a whole number"), "pace": ((int, float), "a number"), "then": (list, "a list: [...]"), "x": (list, "a list: [...]"), "notes": (dict, 'an object such as {"1988": "352"}')}
+
+
+def not_solid(words, own):
+    """a letter that cannot become a 3D letter: Blender does not join or stack letters, and our fonts are Latin and Cyrillic"""
+    return next((c for c in unicodedata.normalize("NFC", words) if unicodedata.category(c) in ("Mn", "Mc") or unicodedata.bidirectional(c) in ("R", "AL") or not own and c.isalpha() and not unicodedata.name(c, "").startswith(("LATIN", "CYRILLIC"))), None)
 
 
 def plan(name):
@@ -97,7 +130,7 @@ def faults(B):
         if got is None or str(got) in right: return
         near = difflib.get_close_matches(str(got), right, 1, .6); out.append(f'{where}: {what} "{got}"' + (f', did you mean "{near[0]}"?' if near else f'. Known: {", ".join(right)}' if right else " is not possible here"))
     for k in B: one("brief", "unknown field", k, TOP)
-    for ks, t, what in (("name url icon logo font voice music style size look type world fx", str, "text"), ("fps seed", int, "a whole number"), ("bpm speed", (int, float), "a number"), ("cast", dict, 'an object such as {"Pip": "a small round robot"}'), ("said", dict, 'an object such as {"Weespy": "wee spy"}'), ("real", dict, 'an object such as {"set": "sunset", "grade": "film"}'), ("scenes", list, "a list of scenes")):
+    for ks, t, what in (("name url icon logo font voice music style size look type world fx", str, "text"), ("fps seed", int, "a whole number"), ("bpm speed", (int, float), "a number"), ("cast", dict, 'an object such as {"Mira": "a young engineer, short black hair, a yellow raincoat"}'), ("said", dict, 'an object such as {"Weespy": "wee spy"}'), ("real", dict, 'an object such as {"set": "sunset", "grade": "film"}'), ("scenes", list, "a list of scenes")):
         out += [f'brief: "{k}" must be {what}' for k in ks.split() if B.get(k) is not None and (not isinstance(B[k], t) or isinstance(B[k], bool))]
     if out: return out                                                      # what follows trusts these types
     for q in B.get("real") or {}: one('"real"', "unknown field", q, [*REAL, *REAL01])
@@ -125,12 +158,14 @@ def faults(B):
         one(w, "unknown tone", s.get("tone"), ["light", "tint", "dark", "accent"]); one(w, "unknown world", s.get("world"), WORLDS + own_ground(s)); one(w, "unknown via", s.get("via"), VIAS); one(w, "unknown fx", s.get("fx"), FXS)
         one(w, "unknown place", s.get("place"), ["center"]); one(w, "unknown side", s.get("side"), ["left", "right"]); one(w, "unknown frame", s.get("frame"), ["card"] if k == "clip" else ["phone", "browser"])
         one(w, "unknown feel", s.get("feel"), FEELS); one(w, "unknown move", s.get("move"), MOVES); [one(w, "unknown air", x, AIRS) for x in (s["air"] if isinstance(s.get("air"), list) else [s.get("air")])]
-        if s.get("friend") and str(s["friend"]).split(":")[0] not in (B.get("cast") or {}): out.append(f'{w}: "friend" needs a name from "cast", for example "Pip: waves hello"')
+        if s.get("friend") and str(s["friend"]).split(":")[0] not in (B.get("cast") or {}): out.append(f'{w}: "friend" needs a name from "cast", for example "Mira: waves hello"')
         if s.get("live") and (k != "picture" or len(names(v)) > 1 or names(v)[0].startswith("search:")): out.append(f'{w}: "live" moves one drawn picture; a found photo is never made to do what did not happen')
         if s.get("behind") and not wrong and len(names(v)) > 1: out.append(f'{w}: "behind" needs one picture')
         if "spot" in s and not (isinstance(s["spot"], list) and 1 < len(s["spot"]) < 4 and all(isinstance(x, (int, float)) and 0 <= x <= 1 for x in s["spot"][:2])): out.append(f'{w}: "spot" is [x, y] or [x, y, "label"], where x and y go from 0 to 1 over the picture')
         if styles: one(w, "unknown style", s.get("style"), styles.split())
+        if k == "stick": one(w, "unknown set", s.get("set"), PLACES)
         if k == "chart" and not wrong: out += [f"{w}: {x}" for x in chart_faults(v, s)]
+        if k == "blender" and text(v) and not re.search(r"\.\w{2,5}$", v) and (c := not_solid(v, B.get("font"))): out.append(f'{w}: "{c}" cannot be a 3D letter. Write this line with "say"')
         if k == "blender": out += real_faults(w, s); v == "logo" and not B.get("logo") and out.append(f'{w}: "logo" needs "logo" (a file) at the top of the brief'); "real" not in B and out.append(f'{w}: "blender" is only for a realistic film. Flat motion graphics do this better: "say", "beat", "cards", "chart", "screen", "logo". If the user asked for a realistic film, write "real": {{}} at the top of the brief')
         if k == "split" and isinstance(v, list) and (no := [x for x in ("clip", "picture", "collage", "recap", "blender", "vo") if any(isinstance(q, dict) and x in q for q in v)]): out.append(f'{w}: "{no[0]}" cannot be inside a half. ' + ('Write "vo" beside "split"' if no[0] == "vo" else "Use it in a scene of its own"))
         elif k == "split" and isinstance(v, list): out += [f"{w}: needs exactly two scenes"] if len(v) != 2 else [x.replace("scene 1", f"{w}, {n} half", 1) for q, n in zip(v, ("first", "second")) for x in faults({"scenes": [q]})]
@@ -225,6 +260,7 @@ def icon_table(brief, d):
     for s in brief.get("scenes", []):
         if s.get("desk") and s.get("style") != "notes": s["desk"] = [alert(x) for x in s["desk"]]; want("bell", True)
         if s.get("keys"): s["keys"] = [CAPS.get(str(x).lower(), str(x)) for x in s["keys"]]
+        [want(q["thing"], True) for q in acts(s.get("stick", [])) if "thing" in q]
     walk(brief.get("scenes", [])); brief.get("icon") and want(brief["icon"], True)
     if bad: die("; ".join(bad))
     return out
@@ -291,7 +327,7 @@ def load(d, a):
         font = "Own"
     import score
     voice = {i: own[id(s)] for i, s in enumerate(B["scenes"]) if id(s) in own}; tune = score.tune(B.get("music", "auto"), look, seed, B.get("bpm"), d, bool(voice))
-    return {"brief": B, "size": [W, H], "fps": fps, "look": look, "seed": seed, "beat": tune["beat"], "icons": icons, "images": images, "shots": shots, "clips": clips, "pictures": pics, "cuts": cuts, "lands": lands, "poses": poses, "voice": voice, "font": font, "fontFile": B.get("font")}, tune
+    return {"brief": B, "size": [W, H], "fps": fps, "look": look, "seed": seed, "beat": tune["beat"], "icons": icons, "images": images, "shots": shots, "clips": clips, "pictures": pics, "cuts": cuts, "acts": {i: acts(s["stick"]) for i, s in enumerate(B["scenes"]) if "stick" in s}, "lands": lands, "poses": poses, "voice": voice, "font": font, "fontFile": B.get("font")}, tune
 
 
 def search(d, s, tall):
@@ -539,7 +575,7 @@ def moves(s): return names(s["picture"])[0].removeprefix("draw:").partition("|")
 
 
 def art(d, B, W, H):
-    """Everything that must be drawn or found becomes a file in pictures/. Returns ({(kind, what the brief says[, take]): {file, w, h, depth, credit}}, {"Pip:waves": pose})"""
+    """Everything that must be drawn or found becomes a file in pictures/. Returns ({(kind, what the brief says[, take]): {file, w, h, depth, credit}}, {"Mira:waves": pose})"""
     items, got, deep, masks, cut, poses, live = {}, {}, [], [], [], {}, []; cast = B.get("cast") or {}; NOTES.extend(f'"{m[0]}" in the looks of {n}: a picture model draws what you name. Say only what is there' for n, t in cast.items() for m in [re.search(r"\b(no|not|without|never) \w+( \w+)?", str(t), re.I)] if m); card = lambda x: isinstance(x, str) and re.match(r"(draw|search):", x)
     def want(k, x):
         if k in got or k in items: return

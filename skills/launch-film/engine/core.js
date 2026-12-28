@@ -123,24 +123,28 @@ const drawIcon = (el, p) => { for (const c of el.children) { c.style.strokeDasha
 
 // ---------- text ----------
 /* *accent*  _serif italic_  ==marked==  ~struck~  [Label] [icon:Label] [icon:]  {one|two|three}  \n */
+const EAST = '\u3000-\u30ff\u3400-\u9fff\uac00-\ud7af\uff00-\uffef', RTL = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/, LETTERS = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+/* the letters that can move alone: a Hindi letter keeps its signs, and an Arabic word stays whole, because its letters are joined */
+const glyphs = s => RTL.test(s) ? [s] : [...LETTERS.segment(s)].map(q => q.segment);
 function parse(str) {
-  const out = [], s = String(str); let i = 0, glue = true;
+  const out = [], s = String(str).replace(RegExp(`([${EAST}])(?=(\\*|_|~|==)\\S)`, 'g'), '$1\u200b'); let i = 0, glue = true;      // Chinese and Japanese have no space before a marked word
   const add = (o, g) => { out.push({ ...o, glue: g }); };
   while (i < s.length) {
     if (s[i] === '\n') { out.push({ k: 'br' }); i++; glue = true; continue; }
     if (/\s/.test(s[i])) { i++; glue = false; continue; }
+    if (s[i] === '\u200b') { i++; continue; }
     let m;
-    const rest = s.slice(i), open = i === 0 || /[\s("'“‘\-–—\/]/.test(s[i - 1]);
+    const rest = s.slice(i), open = i === 0 || /[\s\u200b("'“‘\-–—\/]/.test(s[i - 1]);
     if (m = /^\{([^{}]+)\}/.exec(rest)) { add({ k: 'slot', opts: m[1].replace(/\*/g, '').split('|') }, glue); i += m[0].length; glue = true; continue; }
     if (m = /^\(\(([^()]+)\)\)/.exec(rest)) { add({ k: 'w', s: m[1].replace(/\s+/g, '\u00a0'), ring: 1 }, glue); i += m[0].length; glue = true; continue; }      // circled by pen
     if (m = /^\[\[([^\[\]]+)\]\]/.exec(rest)) { add({ k: 'w', s: m[1].replace(/\s+/g, '\u00a0'), sel: 1 }, glue); i += m[0].length; glue = true; continue; }      // a cursor draws a selection box around it
     if (m = /^\[([^\[\]]+)\]/.exec(rest)) { const q = /^([a-z0-9:.\/_-]+):(.*)$/i.exec(m[1]), who = FILM.poses?.[m[1]]; add(who ? { k: 'pose', s: '', pose: who } : { k: 'pill', icon: q ? q[1] : null, s: q ? q[2] : m[1] }, glue); i += m[0].length; glue = true; continue; }
     if (open && (m = /^(==|\*|_|~)(\S(?:.*?\S)??)\1(?![A-Za-z0-9])/.exec(rest))) {
       const mk = { '==': 'mark', '*': 'acc', _: 'ital', '~': 'cut' }[m[1]];
-      m[2].split(/\s+/).forEach((w, j, all) => add({ k: 'w', s: w, [mk]: 1, first: j === 0, last: j === all.length - 1 }, j ? false : glue));
+      m[2].replace(/\u200b/g, '').split(/\s+/).forEach((w, j, all) => add({ k: 'w', s: w, [mk]: 1, first: j === 0, last: j === all.length - 1 }, j ? false : glue));
       i += m[0].length; glue = true; continue;
     }
-    m = /^[^\s{\[\n]+/.exec(rest) || [rest[0]];
+    m = /^[^\s\u200b{\[\n]+/.exec(rest) || [rest[0]];
     add({ k: 'w', s: m[0] }, glue); i += m[0].length; glue = true;
   }
   return out;
@@ -150,7 +154,7 @@ const countWords = str => plain(str).split(/\s+/).filter(Boolean).length;
 
 /* Build one text block. words[]: {el, i (inner, moves), n (letters), tok, letters?} in reading order. */
 function text(str, o = {}) {
-  const el = h('div.t' + (o.cls ? '.' + o.cls : '')), words = [];
+  const el = h('div.t' + (o.cls ? '.' + o.cls : '')), words = []; if (RTL.test(str)) el.dir = 'rtl';
   let group = null;
   for (const tok of parse(str)) {
     if (tok.k === 'br') { el.append(h('br')); group = null; continue; }
@@ -158,7 +162,7 @@ function text(str, o = {}) {
     if (tok.k === 'w') {
       w.classList.toggle('acc', !!tok.acc); w.classList.toggle('ital', !!tok.ital); w.classList.toggle('mark', !!tok.mark); w.classList.toggle('cut', !!tok.cut);
       if (tok.mark) { rec.bar = h('span.bar'); w.prepend(rec.bar); }
-      if (o.letters) rec.letters = [...tok.s].map((c, i, all) => { const l = h('span.l', { text: c, style: tok.acc ? { '--p': 100 * i / all.length + '%', '--q': 100 * (i + 1) / all.length + '%' } : null }); inner.append(l); return l; });
+      if (o.letters) rec.letters = glyphs(tok.s).map((c, i, all) => { const l = h('span.l', { text: c, style: tok.acc ? { '--p': 100 * i / all.length + '%', '--q': 100 * (i + 1) / all.length + '%' } : null }); inner.append(l); return l; });
       else inner.append(tok.s);
       if (tok.ring) { rec.pen = svg('path', { pathLength: 1 }); w.append(svg('svg', { class: 'pen' }, rec.pen)); }
       if (tok.sel) { rec.sel = h('span.sel', null, h('i'), h('i'), h('i'), h('i'), svg('svg', { viewBox: '0 0 32 32' }, svg('path', { d: 'M6 3.2 25.4 16.1c1 .7.6 2.2-.6 2.3l-8.3.9-4.4 7.5c-.6 1.1-2.2.8-2.4-.4L5 4.4C4.8 3.300 5.300 2.700 6 3.200Z', fill: '#0b0b0c', stroke: '#fff', 'stroke-width': 2, 'stroke-linejoin': 'round' }))); w.append(rec.sel); }

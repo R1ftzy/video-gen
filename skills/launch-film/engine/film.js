@@ -144,7 +144,7 @@ function compile() {
         const t = fillIn(at); return j => c.v0 + t[j] - .1;
       } };
     if (low) bg.dataset.low = 1;
-    const wn = look.land && kind === 'mask' || kind === 'picture' && (FILM.pictures[i] || []).length < 2 ? 'plain' : s.world || B.world && (tone === base || look.land && tone !== 'accent') && B.world || kind === 'logo' && look.end || look.acts[act % look.acts.length][tone] || 'plain', paint = last ? after(bg, T, last) : FILM.lands[wn] ? land(bg, T, key, wn, kind) : (WORLD[wn] || WORLD.plain)(bg, T, key);
+    const wn = look.land && kind === 'mask' || kind === 'stick' && !s.world || kind === 'picture' && (FILM.pictures[i] || []).length < 2 ? 'plain' : s.world || B.world && (tone === base || look.land && tone !== 'accent') && B.world || kind === 'logo' && look.end || look.acts[act % look.acts.length][tone] || 'plain', paint = last ? after(bg, T, last) : FILM.lands[wn] ? land(bg, T, key, wn, kind) : (WORLD[wn] || WORLD.plain)(bg, T, key);
     let sc; HEAR = c.vo ? { v: c.vo, t0: c.v0, k: 0, alone: ['say', 'chapter', 'versus', 'quote', 'chart'].includes(kind) ? 1 : ['list', 'cards', 'flow', 'layers', 'timeline', 'race', 'form', 'table', 'bill', 'posts', 'keys'].includes(kind) ? 2 : 0 } : null; const aside = s.friend && !['picture', 'clip', 'talk', 'split'].includes(kind) ? (P ? [W, H * .74] : [W * .8, H]) : null;      // the scene makes room for the figure beside it
     try { sc = aside ? beside(K[kind], s, c, aside) : K[kind](s, c); } catch (e) { throw Error(`scene ${i + 1} (${kind}): ${e.message}`); }
     film.scenes.push(Object.assign(sc, { i, kind, spec: s, root, bg, wrap, cam, tn: T, tone, act, paint, key, picks, wn, vo: c.vo, v0: c.v0 })); HEAR = null;

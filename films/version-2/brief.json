@@ -1,0 +1,21 @@
+{
+ "name": "launch-film", "url": "github.com/insightLegion/video-gen", "accent": "#33C89A", "look": "bloom", "icon": "clapperboard", "voice": "bright", "music": "bright", "style": "anime",
+ "cast": {
+  "Mira": "a twelve-year-old girl with short messy black hair, big brown eyes and a yellow raincoat",
+  "Kit": "a small fox made of glowing golden light"
+ },
+ "scenes": [
+  {"say": "The same line of text. A *better* film.", "vo": "It is the same line of text. But it is a much better film."},
+  {"chapter": "Version two", "sub": "What is new in launch-film", "vo": "This is version two."},
+  {"compare": ["pictures/old.png|Version 1", "pictures/new.png|Version 2"], "say": "New *drawings*", "vo": "The drawings are new. Two models read the same words. This was the old one, and this is the new one."},
+  {"picture": "Mira runs up a long steep stair street in the rain with a huge red umbrella, Kit runs beside her, water splashes around her red boots, neon lights behind them, low camera, strong movement", "live": "Mira runs up the stairs, Kit runs beside her, water splashes, the rain falls fast", "air": "rain", "vo": "Now a drawing can move. Your own computer draws each frame."},
+  {"wall": ["pictures/anime.jpg", "pictures/clay.jpg", "pictures/comic.jpg", "pictures/paper.jpg", "pictures/manga.jpg", "pictures/watercolor.jpg", "pictures/storybook.jpg", "pictures/pixel.jpg", "pictures/noir.jpg"], "style": "tilt", "say": "Eighteen *styles*", "vo": "It draws in eighteen styles, from clay to comic."},
+  {"collage": ["search: typewriter"], "say": "Found, and cut *out*", "vo": "Ask for a typewriter. It finds a free photo, cuts it out, and writes down who took it."},
+  {"mask": "LOOKS", "say": "Seven *new* ones", "text": "studio bloom flat paper night swiss vivid pastel mono story field terminal zine", "vo": "There are seven new looks. You are in one of them now."},
+  {"count": "42", "label": "kinds of scenes", "vo": "You can choose from forty-two kinds of scenes."},
+  {"cards": ["brand:linux:Linux", "app-window:Windows", "wallet:Nothing to pay"], "say": "On your *own* computer", "vo": "It runs on ^Linux, and now on ^Windows too. No account, and ^nothing to pay."},
+  {"list": ["No flash that can hurt", "No line that is gone too soon", "No picture without its licence"], "say": "It *checks* itself", "vo": "And it checks every film before you see it. ^No flash that can hurt. ^No line that is gone too soon. ^No picture without its licence."},
+  {"code": ["$ launch.py https://acme.dev", "✓ film.mp4"], "title": "Terminal", "vo": "One command. One address. One film."},
+  {"logo": "One line in. One film out.", "cta": "Free on GitHub", "vo": "Launch film, version two. It is free, and it is yours."}
+ ]
+}

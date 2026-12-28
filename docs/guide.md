@@ -163,6 +163,7 @@ Marks in the words: `*accent*`, `_serif_`, `==marker==`, `~struck out~`, `((circ
 | `testimonial` | what a real customer says | 45 to 90 s | |
 | `reel` | a tall film for the phone | 15 to 35 s | [reel1](../films/reel1/brief.json) |
 | `teaser` | fast words before a launch | 15 to 30 s | [teaser](../films/teaser/brief.json) |
+| `hook` | the opening of a post: the logo stands still and about 25 flat scenes cut around it on the beat | 8 to 12 s | |
 
 Some of these briefs use pictures and clips that are not in this repository. They are here to read.
 
@@ -212,13 +213,13 @@ $S/draw.py --setup               # 12 GB
 $S/draw.py --setup --move        # 12 GB more, for pictures that move
 ```
 
-`style` sets the look of all drawn pictures. These are the same words in all 19 styles:
+`style` sets the look of all drawn pictures. These are the same words in all 18 styles:
 
-<img src="images/styles.jpg" width="100%" alt="A girl with a red scarf and a small white dog look at a whale in the sky, drawn in nineteen styles">
+<img src="images/styles.jpg" width="100%" alt="A girl with a red scarf and a small white dog look at a whale in the sky, drawn in eighteen styles">
 
-- `cast` describes a figure one time. It then looks the same in each picture: `"cast": {"Pip": "a small round white figure, big amber eyes, a red scarf"}`.
+- `cast` describes a character one time. It then looks the same in each picture: `"cast": {"Mira": "a young engineer, short black hair with a blue streak, brown eyes, round glasses, a yellow raincoat"}`. Name the age, the hair, the eyes and each piece of clothing. What you do not name changes from picture to picture.
 - `"move": "draw"` shows the pencil lines first, then the colour.
-- `"live": "Pip waves his hand"` makes the picture move. Say only what moves.
+- `"live": "Mira waves her hand"` makes the picture move. Say only what moves, and only steady movement: walks, waves, breathes, blinks. A leap or a fight falls apart.
 - `"air": "snow"` adds snow. Other values: `rain` `dust` `embers` `fireflies` `leaves` `petals` `bubbles` `stars` `fog` `oldfilm`.
 
 Do not draw real persons, brands, or figures that belong to others.
@@ -227,11 +228,17 @@ Do not draw real persons, brands, or figures that belong to others.
 
 `look` sets type, colours and rhythm of the film:
 
-<img src="images/looks.jpg" width="100%" alt="The same line in six looks">
+<img src="images/looks.jpg" width="100%" alt="The same line in twelve looks">
+
+- Without `look`, the script takes one that it did not use for some time. It never takes `story`, `field`, `terminal` or `zine` by itself. For these, name them.
+- All colours come from `accent`. In `bloom` the colour of the brand rises from below. In `field` the words stand in front of a landscape.
+- `zine` is printed paper with torn edges, at 12 pictures a second. It is made for `collage`.
 
 The ground (`world`) and the cut (`via`) are chosen by the engine. You can set them for one scene:
 
-<img src="images/grounds.jpg" width="100%" alt="Eleven grounds">
+<img src="images/grounds.jpg" width="100%" alt="Twelve grounds">
+
+The ground can also be your own picture: `"world": "hall.jpg"`, or `"world": "draw: a calm sea at night"`. There are patterns too: `rays` `rings` `waves` `beams` `grid` `dots`. The engine never takes a pattern by itself, because words are easier to read on a quiet ground.
 
 [All cuts, in motion](scenes.md#cuts).
 

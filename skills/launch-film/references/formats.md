@@ -42,7 +42,8 @@ A made-up story in drawn pictures, told by a voice. 90 seconds is about 185 spok
 - One line, one picture. A line has 4 to 18 words. If a line cannot be drawn, write another line.
 - Setup (3 lines), problem (3), three tries that fail (3 or 4), the lowest point (1), the turn (2 or 3), the way home (3). The last line goes back to the first picture and changes its meaning.
 - A picture text says who, what they do, where, which light, and how far away: "very wide view", "close view", "seen from behind".
-- Put each character in `cast` with looks that can be drawn: shape, colours, one thing that they wear. Use the name in each picture, and say how they feel.
+- Put each character in `cast` with looks that can be drawn: age, hair, eyes and each piece of clothing. Use the name in each picture, and say how they feel. Characters are people or animals in the style `film` (realistic) or `anime`, never a mascot, a doll or a toy.
+- A short or funny story needs no drawings: tell it with `stick` scenes, 2 to 4 actions in each.
 - Say only what is there. "Without a nose" draws a nose, and "a broken lamp" draws a lamp that shines.
 - `live` makes a drawn picture move for real. Use it on 4 to 8 pictures in which somebody acts. Say only what moves, and only steady movement: walks, waves, breathes, blinks. It needs some minutes for each picture, one time.
 - `"move": "draw"`: a pencil draws the picture, then the colour runs in. Use it on the first picture and not more than one other. With `live` the figure is drawn, gets its colour and then begins to move: a good way to meet the hero.
@@ -50,7 +51,7 @@ A made-up story in drawn pictures, told by a voice. 90 seconds is about 185 spok
 - Do not draw real persons, brands or the characters of others, and do not name a living artist in `style`.
 
 ```json
-{"look": "story", "voice": "tale", "style": "storybook", "cast": {"<<Name>>": "<<shape, colours and one thing that they wear>>"}, "scenes": [
+{"look": "story", "voice": "tale", "style": "film", "cast": {"<<Name>>": "<<age, hair, eyes and each piece of clothing>>"}, "scenes": [
  {"picture": "<<the place, very wide view, light, weather>>", "move": "draw", "vo": "<<Once, somewhere, there was ...>>"},
  {"picture": "<<Name does the thing that they do every day, where>>", "live": "<<what moves>>", "vo": "<<who they are and what they do>>"},
  {"picture": "<<the good life before the problem>>", "vo": "<<why it matters>>"},
