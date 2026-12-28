@@ -12,7 +12,7 @@ a film that has "real"; flat motion graphics never need it. By hand:
 
 Blender is a Python package here (GPL, used as a program): nothing to install, no window. With an NVIDIA card it draws there (OptiX).
 The things are in this file, the light and the surfaces in engine/real.py, the colours in engine/grade.py."""
-import functools, json, math, os, re, subprocess, sys, tempfile, time
+import functools, json, math, os, re, subprocess, sys, tempfile, threading, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent; sys.path.insert(0, str(HERE / "engine"))
@@ -305,14 +305,16 @@ def main():
         J = {"kind": a[1], "text": a[2], "file": a[2], "screen": a[2], "material": a[4] if len(a) > 4 else "plastic", "size": [1280, 720], "fps": 30, "secs": 4, "colours": {"ground": [.93, .94, .97], "ink": [.1, .11, .16], "a": [.31, .36, .91], "a2": [.95, .45, .25]}, "font": str(HERE / "engine/fonts/Geist.woff2"), "samples": 8, "dir": tempfile.mkdtemp(), **json.loads(os.environ.get("TRY") or "{}")}
         draw(J, [100]); os.replace(Path(J["dir"]) / "00101.jpg", out); return print(out)
     if not files: return print(__doc__)
-    if "--part" in a: k, m, th = nums; J = json.loads(Path(files[0]).read_text(encoding="utf-8")); return draw(J, range(k, J["n"], m), th)
+    if "--part" in a:
+        threading.Thread(target=lambda: (os.read(0, 1), os._exit(1)), daemon=True).start()                                  # the pipe closes when the main program has gone: then this part ends too
+        k, m, th = nums; J = json.loads(Path(files[0]).read_text(encoding="utf-8")); return draw(J, range(k, J["n"], m), th)
     m = 1 if nvidia() or cores < 16 else min(8, cores // 8)                 # one card, or on a large processor several pictures at the same time
     for f in files:
         J = json.loads(Path(f).read_text(encoding="utf-8")); t = time.time(); out = Path(J["dir"])
         if nums: draw(J, [n for n in nums if n < J["n"]]); continue
         if m == 1: on = draw(J, range(J["n"]))
         else:
-            P = [subprocess.Popen([sys.executable, __file__, f, "--part", str(k), str(m), str(max(1, cores // m))], stdout=subprocess.DEVNULL) for k in range(m)]; on = f"processor, {m} at a time"
+            P = [subprocess.Popen([sys.executable, __file__, f, "--part", str(k), str(m), str(max(1, cores // m))], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL) for k in range(m)]; on = f"processor, {m} at a time"
             if any([p.wait() for p in P]): sys.exit("blend.py: Blender could not draw the scene")
         (out / "ok").touch(); print(f"blender: {J['kind']}, {J['n']} frames in {time.time() - t:.0f} s ({on})", file=sys.stderr)
 

@@ -587,7 +587,7 @@ def art(d, B, W, H):
         elif not x.startswith("draw:") and (d / x).is_file(): w, h = picture_size(d / x); got[k] = {"file": x, "w": w, "h": h}
         else: items[k] = {"id": json.dumps(k, ensure_ascii=False), "text": x.removeprefix("draw:").strip(), "kind": k[0], "take": k[2] if k[0] == "full" else 1}
     every = [q for s in B["scenes"] for q in [s, *s.get("split", [])]]
-    for s in (s for s in every if isinstance(s.get("cards"), list)): s["cards"] = [{"img": q.partition("|")[0].strip(), "title": q.partition("|")[2].strip()} if card(q) else q for q in s["cards"]]       # "draw: words|Title"
+    for s in (s for s in every if isinstance(s.get("cards"), list)): s["cards"] = [{"img": q.partition("|")[0].strip(), "title": q.partition("|")[2].strip()} if card(q) and not re.fullmatch(r"search:\S[^|]*", q) else q for q in s["cards"]]       # "draw: words|Title"; "search:Find it" is the icon
     for s in B["scenes"]:
         if "picture" in s: [want(("full", x.partition("|")[0].strip(), s.get("take", 1)), x.partition("|")[0].strip()) for x in names(s["picture"])]; len(names(s["picture"])) == 1 and deep.append(("full", names(s["picture"])[0].partition("|")[0].strip(), s.get("take", 1))); s.get("behind") and masks.append(deep[-1])
         if "collage" in s:
@@ -651,7 +651,7 @@ def render(d, a):
     segs = segments(film, d, I, scale, cost); jobs = sorted({q[2]: q for q in segs if not q[2].exists()}.values(), key=lambda q: (q[4], -q[3] * (q[1] - q[0]))); J = max(1, min(a.jobs or min(max(2, cores * 3 // 4), 6 if "gl" in film or "nvenc" in film else 48), len(jobs)))      # a card slows down when many browsers share it
     print(f'{I["duration"]:.1f} s, {n} frames, {len(I["scenes"])} scenes; {sum(q[1] - q[0] for q in jobs)} frames to draw with {J if jobs else 0} browsers', flush=True)
     ctx = mp.get_context("spawn"); todo, done = ctx.Queue(), ctx.Queue(); todo.cancel_join_thread(); [todo.put(q[:3]) for q in jobs]; [todo.put(None) for _ in range(J)]; crew = [ctx.Process(target=worker, args=(film, d, scale, todo, done), daemon=True) for _ in range(J if jobs else 0)]
-    with tempfile.TemporaryDirectory(dir=d, prefix=".parts-") as tmp, ProcessPoolExecutor(1, ctx) as pool:
+    with tempfile.TemporaryDirectory(dir=d, prefix=".parts-") as tmp, ProcessPoolExecutor(1, ctx, initializer=leave) as pool:
         tmp = Path(tmp); snd = pool.submit(score.soundtrack, I, tune, film, str(d), str(tmp / "sound.wav")); [p.start() for p in crew]; res = []
         while len(res) < len(jobs):
             try: r = done.get(timeout=5)
