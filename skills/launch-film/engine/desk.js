@@ -21,7 +21,7 @@ K.desk = (s, c) => {
   return { need: Math.max(end, said), words: b ? countWords(s.say) : 0, energy: 1.6, notes: [], settle: () => gone - .05, under: () => c.T, arrange: T => { if (!b) gone = Math.max(gone, T - .42); }, cues: () => things.map((_, i) => [at(i), st === 'notes' ? 'tick2' : st === 'alerts' ? 'pop2' : 'pop', -25 + Math.min(4, i * .3)]).concat([[gone - .12, 'whoosh_long', -15], [gone + .2, 'thud', -18]]), draw(t, T) {
     const p = E.in(seg(t, gone - .1, gone + .34)), rush = seg(t, at(0), gone); aim(c.cam, { x: W / 2 + wobble(t, c.key, .9) * 7 * U * rush, y: H / 2 + wobble(t, c.key + 'y', 1.1) * 6 * U * rush, z: lerp(1.14, .97, E.io(rush)) + .02 * p });
     things.forEach((q, i) => {
-      const u = t - at(i), v = spring(u, 2.2, .74), dx = q.x - W / 2, dy = q.y - H / 2, d = Math.hypot(dx, dy) || 1, k = clamp(p * 1.25 - .25 * (i / n)); let x = q.x, y = q.y, z = .7 + .3 * v, r = q.r + (1 - v) * 9 * (i % 2 ? 1 : -1), o = seg(u, 0, .06);
+      const u = t - at(i), v = spring(u, 2.2, .74), [dx, dy] = i ? [q.x - W / 2, q.y - H / 2] : [1, -.4], d = Math.hypot(dx, dy), k = clamp(p * 1.25 - .25 * (i / n)); let x = q.x, y = q.y, z = .7 + .3 * v, r = q.r + (1 - v) * 9 * (i % 2 ? 1 : -1), o = seg(u, 0, .06);
       if (st === 'windows') { x = lerp(x, W / 2, k); y = lerp(y, H / 2, k); z *= 1 - .97 * k; r += 26 * k * (i % 2 ? 1 : -1); o *= 1 - seg(k, .82, 1); } else if (st === 'alerts') { x += W * 1.1 * k; o *= 1 - seg(k, .9, 1); y += (1 - v) * -60 * U; } else { x += dx / d * W * 1.05 * k + W * .1 * k; y += dy / d * H * 1.05 * k - H * .3 * Math.sin(Math.PI * k); r += 160 * k * (i % 2 ? 1 : -1); }
       set(q.e, { x: x - q.w / 2, y: y - q.hh / 2, s: z, r, o }); q.a?.draw(clamp(u, 0, 9));
     }); b?.play(t);

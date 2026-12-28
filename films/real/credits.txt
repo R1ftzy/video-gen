@@ -1,0 +1,4 @@
+Credits for film-plain.mp4
+- Drawn pictures: made by a computer (MOSS-Image, Apache-2.0).
+- Voice: spoken by a computer (Kokoro-82M, Apache-2.0).
+- Music: written by launch-film for this film, played with CC0 samples.
