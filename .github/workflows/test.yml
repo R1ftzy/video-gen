@@ -31,9 +31,16 @@ jobs:
         run: uvx playwright install-deps chromium
       - name: self-test
         run: uv run --script skills/launch-film/launch.py test
-      - name: sheet of a film with a voice
-        run: uv run --script skills/launch-film/launch.py sheet films/gps
+      - name: sheet of a long film
+        run: uv run --script skills/launch-film/launch.py sheet films/launch-film
+      - name: a short film with a voice
+        shell: bash
+        run: |
+          mkdir hello && echo '{"name": "Hello", "voice": "clear", "scenes": [{"say": "It *speaks*.", "vo": "Hello. A computer at GitHub made this film."}, {"cards": ["mic:Voice", "music:Music", "captions:Words"], "vo": "^A voice, ^music ^and words."}, {"logo": "The end.", "vo": "The end."}]}' > hello/brief.json
+          uv run --script skills/launch-film/launch.py render hello
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: sheet-${{ matrix.os }}
-          path: films/gps/sheet.jpg
+          name: films-${{ matrix.os }}
+          path: |
+            films/launch-film/sheet.jpg
+            hello/film.mp4
