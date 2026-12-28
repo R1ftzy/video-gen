@@ -1,0 +1,30 @@
+# started by hand, because the downloads are large (13 GB): Blender and the picture model on a Windows computer without a card
+name: pictures on Windows
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  pictures:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: ffmpeg
+        run: choco install ffmpeg -y --no-progress
+      - name: 3D stills from Blender
+        shell: bash
+        run: |
+          mkdir real && echo '{"name": "Real", "accent": "#E8B04A", "real": {}, "scenes": [{"blender": "Now *live*", "set": "sunset", "material": "gold"}, {"logo": "The end."}]}' > real/brief.json
+          uv run --script skills/launch-film/launch.py sheet real
+      - name: the picture model
+        run: uv run --script skills/launch-film/draw.py --setup
+      - name: a drawing
+        run: uv run --script skills/launch-film/draw.py --say "a red fox sits in the snow under a street lamp at night" --style anime fox.jpg
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: pictures
+          path: |
+            real/sheet.jpg
+            fox.jpg
