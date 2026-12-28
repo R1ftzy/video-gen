@@ -164,7 +164,7 @@ def spoken(q, name, about, told):
 COMMON = set("the and of to for with your you is that from it".split())
 def english(S):
     """the built-in voices read only English. There, one word in six is one of these small words; in other languages almost none is"""
-    t = " ".join([S["about"], *(q["t"] for q in S["texts"])]).lower(); w = re.findall(r"[^\W\d_]+", t); return len(re.findall("[a-z]", t)) > .8 * sum(map(len, w)) and sum(x in COMMON for x in w) > .08 * len(w)
+    t = " ".join([S["about"], *(x for s in S["sections"] for x in (s["h"], *s["p"], *(q["t"] + " " + q["d"] for q in s["items"])))]).lower(); w = re.findall(r"[^\W\d_]+", t); return len(re.findall("[a-z]", t)) > .8 * sum(map(len, w)) and sum(x in COMMON for x in w) > .05 * len(w)
 
 
 def draft(S, url, look, secs, voice=None):

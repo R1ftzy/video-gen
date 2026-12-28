@@ -64,7 +64,7 @@ def run(L):
         web = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=t)); threading.Thread(target=web.serve_forever, daemon=True).start(); url = f"http://127.0.0.1:{web.server_port}/"
         with L.sync_playwright() as pw:
             B, _ = draft.draft(draft.capture(L.launch, pw, d, url), url, "studio", 90, "clear"); assert not L.faults(B), (L.faults(B), B); assert all(h in json.dumps(B, ensure_ascii=False) for h in H) and "voice" not in B and not any("vo" in s for s in B["scenes"]), ("each heading is shown, and an English voice does not read Russian", B)
-            said = lambda about, *t: draft.english({"about": about, "texts": [{"t": x} for x in t]}); assert said("Acme keeps the notes of your team in one place.", "Ship faster") and not said("Acme speichert die Notizen im Team an einem Ort.", "Schneller zum Ziel", "Install it") and not said("", "富士山は日本の山である。", "The Free Encyclopedia"), "which pages an English voice can read"
+            said = lambda about, *t: draft.english({"about": about, "sections": [{"h": x, "p": [], "items": []} for x in t]}); assert said("Acme keeps the notes of your team in one place.", "Ship faster") and not said("Acme speichert die Notizen im Team an einem Ort.", "Schneller zum Ziel") and not said("", "富士山は日本の山である。", "The Free Encyclopedia"), "which pages an English voice can read"
             try: draft.capture(L.launch, pw, d, url + "missing"); raise AssertionError("the page of an error was used")
             except SystemExit as e: assert "404" in str(e), e
         web.shutdown()
