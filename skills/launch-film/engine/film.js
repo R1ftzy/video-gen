@@ -152,7 +152,7 @@ function compile() {
     const flat = x => FILM.sets[x] ? '' : x, shot = kind === 'model' ? [here, s.model, s.play].join('|') : here, wn = here || (look.land && kind === 'mask' || kind === 'stick' && !s.world || kind === 'picture' && (FILM.pictures[i] || []).length < 2 ? 'plain' : flat(s.world) || flat(B.world) && (tone === base || look.land && tone !== 'accent') && B.world || kind === 'logo' && look.end || look.acts[act % look.acts.length][tone] || 'plain'), paint = last ? after(bg, T, last) : here ? place3(bg, T, i, shot, FILM.sets[here][1], kind) : FILM.lands[wn] ? land(bg, T, key, wn, kind) : (WORLD[wn] || WORLD.plain)(bg, T, key);
     let sc; HEAR = c.vo ? { v: c.vo, t0: c.v0, k: 0, alone: ['say', 'chapter', 'versus', 'quote', 'chart'].includes(kind) ? 1 : ['list', 'cards', 'flow', 'layers', 'timeline', 'race', 'form', 'table', 'bill', 'posts', 'keys'].includes(kind) ? 2 : 0 } : null; const aside = s.friend && !['picture', 'clip', 'talk', 'split'].includes(kind) ? (P ? [W, H * .74] : [W * .8, H]) : c.floor < H && !FULL.test(kind) && !MIDDLE.test(kind) ? [W, c.floor] : null;      // the scene makes room for the figure beside it, or for the spoken words under it
     try { sc = aside ? beside(K[kind], s, c, aside) : K[kind](s, c); } catch (e) { throw Error(`scene ${i + 1} (${kind}): ${e.message}`); }
-    film.scenes.push(Object.assign(sc, { i, kind, spec: s, root, bg, wrap, cam: sc.box || cam, tn: T, tone, act, paint, key, picks, wn, shot, vo: c.vo, v0: c.v0 })); HEAR = null;
+    film.scenes.push(Object.assign(sc, { i, kind, spec: s, root, bg, wrap, cam: sc.box || cam, tn: T, tone, act, paint, key, picks, wn, shot, soft: !!here && soft3(bg, kind), vo: c.vo, v0: c.v0 })); HEAR = null;
   });
   choose(look); timeline(); shoots(); link(); subtitles(); corners(); friends();
   for (const s of film.scenes) s.own = hash(JSON.stringify([s.kind, s.spec, s.tone, s.tn.a, s.tn.bg, s.picks, s.via, s.wn, s.i === 0, f2(s.T), s.key, ...(s.shot ? [s.shot, f2(s.t0 - s.roll)] : [])]));   // changes when this scene's own pixels change
@@ -193,7 +193,7 @@ const onPlace = (T, light) => { const c = q => `rgba(${T.dark ? '255, 255, 255' 
 
 /* the shots of the places. Scenes that follow each other in one place go on in the same shot, so its camera does not jump; a shot that would become longer than 12 seconds begins again, at a cut */
 function shoots() {
-  const R = {}; film.scenes.forEach((s, i) => { if (!s.shot) return; const a = film.scenes[i - 1], q = R[s.shot] ||= { set: s.wn, secs: 0, file: s.spec.model, play: s.spec.play }; s.roll = a?.shot === s.shot && s.to - a.roll <= 12 ? a.roll : s.from; q.secs = Math.max(q.secs, s.to - s.roll); }); film.shoots = Object.entries(R);
+  const R = {}; film.scenes.forEach((s, i) => { if (!s.shot) return; const a = film.scenes[i - 1], q = R[s.shot] ||= { set: s.wn, secs: 0, file: s.spec.model, play: s.spec.play, soft: true }; q.soft &&= !!s.soft; s.roll = a?.shot === s.shot && s.to - a.roll <= 12 ? a.roll : s.from; q.secs = Math.max(q.secs, s.to - s.roll); }); film.shoots = Object.entries(R);
 }
 /* points and boxes the transitions need, measured in the pose the scenes have at the cut */
 function link() {

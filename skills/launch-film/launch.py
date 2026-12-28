@@ -426,11 +426,11 @@ BLENDER = None                                                              # th
 def blender(s, film, d, quick=True):
     """The page says which places its scenes show and for how long; blend.py draws the frames into folders. The name of a folder says all
     that its pictures depend on, but not how many there are: a film that becomes longer only needs the missing ones. quick: a sheet or a
-    draft gets small pictures. Returns the jobs that are not complete."""
+    draft gets small pictures. soft: behind cards a place is far out of focus, so a quarter of the size is enough. Returns the jobs that are not complete."""
     out, todo, B, fps = {}, [], film["brief"], min(film["fps"], 30); Q = {"fast": (67, 8), "good": (100, 32) if nvidia() else (75, 16), "best": (100, 96)}; own = b"".join((HERE / f).read_bytes() for f in ("blend.py", "engine/real.py", "engine/grade.py")); hexa = lambda c: c and [int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)]
     for key, j in s.page.evaluate("film.shoots"):
-        n = math.ceil(j.pop("secs") * fps) + 1; more = {k: v for k, v in (B.get("real") or {}).items() if v is not None}; percent, samples = Q[more.pop("quality", "good")]; mine = (d / j["file"]).read_bytes() if j.get("file") else b""
-        j = {k: v for k, v in j.items() if v} | more | {"size": film["size"], "fps": fps, "percent": 50 if quick else percent, "samples": 8 if quick else samples, "colours": {"a": hexa(B["accent"]), "a2": hexa(B.get("accent2"))}} | ({"file": str(d / j["file"])} if mine else {})
+        n = math.ceil(j.pop("secs") * fps) + 1; soft = j.pop("soft"); more = {k: v for k, v in (B.get("real") or {}).items() if v is not None}; percent, samples = Q[more.pop("quality", "good")]; mine = (d / j["file"]).read_bytes() if j.get("file") else b""
+        j = {k: v for k, v in j.items() if v} | more | {"size": film["size"], "fps": fps, "percent": 25 if soft else 50 if quick else percent, "samples": 8 if quick or soft else samples, "colours": {"a": hexa(B["accent"]), "a2": hexa(B.get("accent2"))}} | ({"file": str(d / j["file"])} if mine else {})
         o = d / ".cache" / ("blend-" + hashlib.sha256(own + json.dumps(j, sort_keys=True).encode() + mine).hexdigest()[:16]); o.mkdir(parents=True, exist_ok=True); (o / "job.json").write_text(json.dumps({**j, "n": n, "dir": str(o)}), encoding="utf-8")
         out[key] = {"dir": f"/p/.cache/{o.name}", "n": n, "fps": fps, **dict(zip("wh", (v // 2 if quick else v for v in film["size"])))}; all((o / f"{k + 1:05}.jpg").exists() for k in range(n)) or todo.append(o / "job.json")
     film["blends"] = out; s.page.evaluate("b => { FILM.blends = b }", out); return todo
@@ -640,7 +640,7 @@ def render(d, a):
     global BLENDER; film, tune = load(d, a); film.update(card()); t0 = time.time(); scale = .5 if a.draft else 1; fps = film["fps"]
     with sync_playwright() as pw:
         s = Stage(pw, film, d, scale if any("recap" in q for q in film["brief"]["scenes"]) else .25)
-        if todo := blender(s, film, d, a.draft): film["drawing"] = True; BLENDER = subprocess.Popen([uv(), "run", "-q", "--script", str(HERE / "blend.py"), *map(str, todo)]); atexit.register(BLENDER.terminate)
+        if todo := blender(s, film, d, a.draft): film["drawing"] = True; BLENDER = subprocess.Popen([uv(), "run", "-q", "--script", str(HERE / "blend.py"), "--tied", *map(str, todo)], stdin=subprocess.PIPE); atexit.register(BLENDER.terminate)
         recap(s, film, d); I = s.info; bad = [] if todo else audit(s, film, d) + s.errors; cost = s.page.evaluate("film.scenes.map(s => s.cost || 20)"); s.b.close()
     n = round(I["duration"] * fps); size = a.size or film["brief"].get("size", "16:9")
     out = Path(a.out) if a.out else d / ("draft.mp4" if a.draft else "film-plain.mp4" if a.plain else "film.mp4" if size == film["brief"].get("size", "16:9") else f"film-{size.replace(':', 'x')}.mp4")

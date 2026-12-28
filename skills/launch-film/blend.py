@@ -128,8 +128,8 @@ def main():
         J = {"set": a[1], "file": a[3] if len(a) > 3 else None, "size": [1280, 720], "fps": 30, "colours": {"a": [.31, .36, .91], "a2": None}, "samples": 16, "dir": tempfile.mkdtemp(), **json.loads(os.environ.get("TRY") or "{}")}
         draw(J, [180]); out = Path(a[2] if len(a) > 2 else "try.jpg").resolve(); os.replace(Path(J["dir"]) / "00181.jpg", out); return print(out)
     if not files: return print(__doc__)
+    if "--tied" in a: threading.Thread(target=lambda: (os.read(0, 1), os._exit(1)), daemon=True).start()      # the pipe closes when the program that started this one has gone: then this one ends too
     if "--part" in a:
-        threading.Thread(target=lambda: (os.read(0, 1), os._exit(1)), daemon=True).start()                                  # the pipe closes when the main program has gone: then this part ends too
         k, m, th = nums; J = json.loads(Path(files[0]).read_text(encoding="utf-8")); return draw(J, range(k, J["n"], m), th)
     m = 1 if nvidia() or cores < 16 else min(8, cores // 8)                 # one card, or on a large processor several pictures at the same time
     for f in files:
@@ -137,7 +137,7 @@ def main():
         if nums: draw(J, [n for n in nums if n < J["n"]]); continue
         if m == 1: on = draw(J, range(J["n"]))
         else:
-            P = [subprocess.Popen([sys.executable, __file__, f, "--part", str(k), str(m), str(max(1, cores // m))], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL) for k in range(m)]; on = f"processor, {m} at a time"
+            P = [subprocess.Popen([sys.executable, __file__, f, "--tied", "--part", str(k), str(m), str(max(1, cores // m))], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL) for k in range(m)]; on = f"processor, {m} at a time"
             if any([p.wait() for p in P]): sys.exit("blend.py: Blender could not draw the place")
         print(f"blender: {J['set']}, {J['n']} frames in {time.time() - t:.0f} s ({on})", file=sys.stderr)
 

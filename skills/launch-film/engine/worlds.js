@@ -124,8 +124,9 @@ function land(box, T, key, name, kind) {
   };
 }
 /* a place that Blender has drawn, for a film with "real". Behind cards and windows it is far out of focus; behind words it is sharp, under a veil that is strongest in the middle */
+const soft3 = (box, kind) => !!box.dataset.low && !/^(logo|model)$/.test(kind);
 function place3(box, T, i, shot, veil, kind) {
-  const low = !!box.dataset.low && !/^(logo|model)$/.test(kind), cv = h('canvas', { style: { left: 0, top: 0, width: W, height: H } }), g = cv.getContext('2d'), q = () => FILM.blends?.[shot], load = reel(q), ink = T.dark ? '6,9,16' : '255,255,255';
+  const low = soft3(box, kind), cv = h('canvas', { style: { left: 0, top: 0, width: W, height: H } }), g = cv.getContext('2d'), q = () => FILM.blends?.[shot], load = reel(q), ink = T.dark ? '6,9,16' : '255,255,255';
   box.append(cv, kind === 'model' ? topShade() : h('div', { style: { inset: 0, background: low ? `rgba(${ink},${veil})` : `radial-gradient(ellipse 78% 72% at 50% 48%, rgba(${ink},${veil}), rgba(${ink},${f2(veil * .3)}))` } }));
   return t => {
     const b = q(), s = film.scenes[i]; if (!b) return; const k = clamp(picNo(t + s.t0 - s.roll, b.fps), 0, b.n - 1); if (film.dry) { film.dry.push([shot, k]); return; }
