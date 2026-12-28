@@ -226,6 +226,8 @@ const IN = {
   glow(w, t, em) { set(w.i, { o: t > 0 ? 1 : 0 }); w.letters?.forEach((l, i) => { const u = t - i * .03, p = E.out(seg(u, 0, .3)); set(l, { y: .12 * em * (1 - p), o: p, b: .05 * em * (1 - p) }); l.style.textShadow = u > 0 && u < 1.1 ? `0 0 ${f2(.35 * em)}px color-mix(in srgb, var(--a) ${f2(90 * (1 - seg(u, .1, 1.1)))}%, transparent)` : ''; }); },
   /* letter after letter lights up and cools down to its own colour */
   neon(w, t, em) { set(w.i, { o: t > 0 ? 1 : 0 }); w.letters?.forEach((l, i) => { const u = t - i * .024, hot = E.out(seg(u, 0, .12)) * (1 - E.io(seg(u, .14, .8))), q = 1 - E.out5(seg(u, 0, .42)); set(l, { y: .2 * em * q, r: 5 * q, o: E.out(seg(u, 0, .2)) }); l.style.color = hot > .01 ? `color-mix(in oklch, var(--hot) ${f2(100 * hot)}%, currentcolor)` : ''; l.style.textShadow = hot > .01 ? `0 0 ${f2(.3 * em)}px color-mix(in srgb, var(--hot) ${f2(85 * hot)}%, transparent)` : ''; }); },
+  /* typed in the accent colour, which then becomes its own; playText puts a block after the last letter */
+  caret(w, t, em) { set(w.i, { o: t > -.15 ? 1 : 0 }); w.letters?.forEach((l, i) => { const u = t - i * TYPE, hot = 1 - E.io(seg(u, .2, .7)); l.style.opacity = u > 0 ? '' : f2(.2 * seg(u, -.15, 0)); l.style.color = hot > .01 ? `color-mix(in oklch, var(--a) ${f2(100 * hot)}%, currentcolor)` : ''; }); },
   block(w, t, em) { const p = E.expo(seg(t, 0, .2)); w.cover ||= w.el.appendChild(h('span.cover')); const q = E.io(seg(t, .2, .46)); set(w.i, { o: t > .14 ? 1 : 0 }); w.cover.style.clipPath = `inset(0 ${f2(100 * (1 - p))}% 0 ${f2(100 * q)}%)`; w.cover.style.visibility = t > 0 && q < 1 ? '' : 'hidden'; if (t > 0 && t < .5) extraSpeed = Math.max(extraSpeed, 14 * U); },
   /* a figure hops into the line, lands soft, and hops again now and then */
   poseIn(w, t, em, beat) { const p = spring(t, 1.7, .55), u = Math.max(0, t - 1.1), n = Math.floor(u / (beat * 4)), k = u - n * beat * 4, J = beat * 1.1, j = t > 1.1 && k < J ? Math.sin(Math.PI * k / J) : 0, land = t > 1.1 && k >= J ? Math.exp(-9 * (k - J)) * Math.sin(26 * (k - J)) : 0, sq = (t > 0 && t < 1.1 ? (1 - p) * .35 : 0) + .1 * land; set(w.i, { y: -.62 * em * j - 1.1 * em * Math.max(0, 1 - E.out(seg(t, 0, .26))), sx: 1 + sq - .05 * j, sy: 1 - sq + .07 * j + .012 * Math.sin(t * 5), o: seg(t, 0, .06) }); },
@@ -233,9 +235,13 @@ const IN = {
   decode(w, t, em) { set(w.i, { o: t > 0 ? 1 : 0 }); w.letters?.forEach((l, i) => { if (!l.c) { l.c = l.textContent; l.style.width = getComputedStyle(l).width; l.style.textAlign = 'center'; l.style.whiteSpace = 'nowrap'; } const u = t - i * .03, on = u > 0, right = u > .3; const G = /[a-zA-Z0-9]/.test(l.c) && !/[iljtfrI1]/.test(l.c) ? '0<>#&X7KA+=Z' : '/1|:!;'; l.textContent = right || !on ? l.c : G[Math.floor(rand(l.c, i, Math.floor(u * 20)) * G.length)]; l.style.opacity = on ? right ? 1 : .55 : 0; l.style.color = on && !right ? 'var(--a)' : ''; }); },
   snap(w, t) { set(w.i, { o: t >= 0 ? 1 : 0 }); },
 };
-const wantsLetters = fx => fx === 'wave' || fx === 'glow' || fx === 'neon' || fx === 'decode';
+const TYPE = .032, wantsLetters = fx => fx === 'caret' || fx === 'wave' || fx === 'glow' || fx === 'neon' || fx === 'decode';
 /* one frame of a whole block; out: seconds since the block started to leave (<0: still here) */
 function playText(b, t, fx, em, out = -1, beat = .5) {
+  if (fx === 'caret') {
+    const e = b.block ||= b.el.appendChild(h('span.block')), w = b.words.findLast(q => t >= q.at) || b.words[0], n = w.letters?.length || 1, l = w.letters?.[clamp(Math.floor((t - w.at) / TYPE), 0, n - 1)], end = b.words.at(-1), idle = t - end.at - (end.letters?.length || 1) * TYPE, at = l ? [l.offsetLeft + l.offsetWidth + w.i.offsetLeft, 0] : [w.el.offsetWidth, 0];
+    e.style.left = f2(w.el.offsetLeft + at[0] + .07 * em) + 'px'; e.style.top = f2(w.el.offsetTop + w.el.offsetHeight / 2) + 'px'; e.style.visibility = out < 0 && t > -.1 && (idle < .1 || idle < 2.4 && idle % .56 < .3) ? 'visible' : 'hidden';
+  }
   for (const w of b.words) {
     const u = t - w.at;
     (IN[w.tok.k === 'pose' ? 'poseIn' : w.tok.k === 'pill' ? 'pillIn' : fx] || IN.blur)(w, u, em, beat);

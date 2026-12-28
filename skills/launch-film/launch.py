@@ -27,7 +27,8 @@ from rig import cores, in_list, nvenc, nvidia, picture_size, probe, seconds, uv,
 from far import beside, far, far_host, leave, waits
 
 SIZES = {"16:9": (1920, 1080), "9:16": (1080, 1920), "1:1": (1080, 1080), "4:5": (1080, 1350)}
-LOOKS = ["studio", "bloom", "flat", "paper", "night", "swiss", "vivid", "pastel", "mono"]; ASKED = ["story", "terminal", "zine"]      # looks that are used only when the brief asks
+LOOKS = ["studio", "bloom", "flat", "paper", "night", "swiss", "vivid", "pastel", "mono"]; ASKED = ["story", "field", "terminal", "zine"]      # looks that are used only when the brief asks
+LANDS = "hills sky dusk peaks meadow dunes".split()                           # landscapes in engine/grounds
 SPARE = "check x arrow-up arrow-right plus paperclip mic lock".split()
 CAPS = {w: i for i, ws in {"command:cmd": "cmd command ⌘", "option:option": "option opt ⌥", "arrow-big-up:shift": "shift ⇧", "corner-down-left:enter": "enter return ↵ ⏎", "arrow-right-to-line:tab": "tab ⇥", "delete:delete": "backspace ⌫", "arrow-up:": "up ↑", "arrow-down:": "down ↓", "arrow-left:": "left ←", "arrow-right:": "right →"}.items() for w in ws.split()}      # keys that have a sign
 UA = {"User-Agent": "launch-film/1.0"}; mimetypes.add_type("text/javascript", ".js"); mimetypes.add_type("image/webp", ".webp"); mimetypes.add_type("font/woff2", ".woff2")      # Windows takes these from its registry, where they can be missing or wrong
@@ -40,9 +41,9 @@ die = lambda m: sys.exit(f"launch.py: {m}")
 
 
 # ---------- the brief ----------
-WORLDS = "plain bloom glow horizon grid dots aurora rays rings waves beams silk".split()
+WORLDS = "plain bloom glow horizon grid dots aurora rays rings waves beams silk".split() + LANDS
 VIAS = "cut fade flash blur zoom push flood stairs dive iris stack slit mosaic whip carry ink tear dots tide".split()
-FXS = "blur rise zoom wave glow neon block decode snap".split()
+FXS = "blur rise zoom wave glow neon caret block decode snap".split()
 FONTS = "Geist Instrument Bricolage Hanken Serif".split()
 BIG = "solid giant rows particles"
 TOP = "name url accent look icon logo type font world fx warm music bpm seed size fps voice speed captions style cast real scenes".split()
@@ -66,6 +67,7 @@ KINDS = {                                                                   # ki
 
 
 text = lambda x: isinstance(x, str) and x.strip()
+def own_ground(s): x = s.get("world"); return [x] if text(x) and re.search(r"^(draw|search):\s*\S|\.(jpe?g|png|webp)$", x, re.I) else []      # a picture as the ground
 SHAPES = {                                                                  # what a list must look like; each gives the fault in words, or nothing
     "race": lambda v: len(v) < 2 and "needs two or more names" or min(v.values()) <= 0 and "every number must be more than 0",
     "form": lambda v: any(not text(x) or not re.match(r"\s*[^:]{1,48}:\s+\S", x) for x in v) and 'every line is "label: value", for example "Plan: {Free|*Team*|Pro}" or "Reminders: on"',
@@ -92,7 +94,7 @@ def faults(B):
         out += [f'brief: "{k}" must be {what}' for k in ks.split() if B.get(k) is not None and (not isinstance(B[k], t) or isinstance(B[k], bool))]
     if out: return out                                                      # what follows trusts these types
     for q in B.get("real") or {}: one('"real"', "unknown field", q, [*REAL, *REAL01])
-    out += real_faults('"real"', B.get("real") or {}); one("brief", "unknown look", B.get("look"), LOOKS + ASKED + ["auto"]); one("brief", "unknown size", B.get("size"), list(SIZES)); one("brief", "unknown type", B.get("type"), FONTS); one("brief", "unknown world", B.get("world"), WORLDS); one("brief", "unknown fx", B.get("fx"), FXS)
+    out += real_faults('"real"', B.get("real") or {}); one("brief", "unknown look", B.get("look"), LOOKS + ASKED + ["auto"]); one("brief", "unknown size", B.get("size"), list(SIZES)); one("brief", "unknown type", B.get("type"), FONTS); one("brief", "unknown world", B.get("world"), WORLDS + own_ground(B)); one("brief", "unknown fx", B.get("fx"), FXS)
     out += [f'cast: "{x}" must begin with a capital letter' for x in B.get("cast") or {} if not re.fullmatch(r"[A-Z][A-Za-z0-9]*", x)]
     if left := [f"{w}: write {m[0]}" for w, q in [("brief", {k: v for k, v in B.items() if k != "scenes"}), *((f"scene {i}", s) for i, s in enumerate(B.get("scenes") or [], 1))] for m in [re.search(r"<<.*?>>", json.dumps(q, ensure_ascii=False))] if m]: return left + ["(only the first open place of each scene is listed)"]
     if not isinstance(B.get("scenes"), list) or not B["scenes"]: return out + ['the brief has no "scenes": [...]']
@@ -110,7 +112,7 @@ def faults(B):
         for q in ("from", "to", "secs") if k == "clip" else ():
             try: q in s and seconds(s[q])
             except ValueError as e: out.append(f'{w}: "{q}": {e}')
-        one(w, "unknown tone", s.get("tone"), ["light", "tint", "dark", "accent"]); one(w, "unknown world", s.get("world"), WORLDS); one(w, "unknown via", s.get("via"), VIAS); one(w, "unknown fx", s.get("fx"), FXS)
+        one(w, "unknown tone", s.get("tone"), ["light", "tint", "dark", "accent"]); one(w, "unknown world", s.get("world"), WORLDS + own_ground(s)); one(w, "unknown via", s.get("via"), VIAS); one(w, "unknown fx", s.get("fx"), FXS)
         one(w, "unknown feel", s.get("feel"), FEELS); one(w, "unknown move", s.get("move"), MOVES); [one(w, "unknown air", x, AIRS) for x in (s["air"] if isinstance(s.get("air"), list) else [s.get("air")])]
         if s.get("friend") and str(s["friend"]).split(":")[0] not in (B.get("cast") or {}): out.append(f'{w}: "friend" needs a name from "cast", for example "Pip: waves hello"')
         if s.get("live") and (k != "picture" or len(names(v)) > 1 or names(v)[0].startswith("search:")): out.append(f'{w}: "live" moves one drawn picture; a found photo is never made to do what did not happen')
@@ -136,6 +138,7 @@ def chart_faults(v, s):
     except (TypeError, ValueError): return ['needs plain numbers, for example 1200 and not "1,200" or "1.2k"']
     x = [str(q) for q in s.get("x") or []]; n = len(v); a = s.get("axis"); t = s.get("type")
     if t not in (None, "bars", "line", "rows", "donut", "dots"): return [f'unknown type "{t}". Known: bars, line, rows, donut, dots']
+    if t == "line" and n < 2: return ['a line needs two numbers or more']
     if t in ("rows", "donut") and (len(x) != n or min(v) < 0 or not sum(v)): return [f'"{t}" needs a name in "x" for every number, and no number below 0']
     if t == "dots" and not (n <= 2 and all(q == int(q) for q in v) and 0 <= v[0] <= (v + [100])[1] <= 200): return ['"dots" shows so many out of so many: [7, 10], or [73] for 73 of 100']
     bars = (s.get("type") or ("bars" if n <= 7 else "line")) == "bars"
@@ -149,7 +152,7 @@ def chart_faults(v, s):
 
 def nearest(name, every):
     """old or guessed icon name -> the icon that is meant: same words in another order, then a tag, then spelling"""
-    w = set(name.split("-")); same = [k for k in every if set(k.split("-")) == w]
+    w = {q for q in re.split(r"[-\d]+", name) if q}; same = [k for k in every if set(k.split("-")) == w]
     if same: return same[0]
     tags = json.loads((HERE / "engine/icon-tags.json").read_text()); score = {k: 3 * len(w & set(k.split("-"))) + 2 * (name.replace("-", " ") in t) + len(w & set(t)) - .1 * k.count("-") for k, t in tags.items() if k in every}; best = max(score, key=score.get)
     return best if score[best] >= 1 else (difflib.get_close_matches(name, every, 1, .6) or [None])[0]
@@ -173,14 +176,18 @@ def brand_sign(slug, d):
     m = re.search(r'<path d="([^"]+)"', f.read_text()); return m and m[1]
 
 
+SIGNS = "github gitlab slack linkedin twitter facebook instagram youtube figma framer dribbble codepen codesandbox twitch trello".split()      # signs that Lucide had once: "github" means "brand:github"
+
+
 def icon_table(brief, d):
     """Only the icons the brief names. A name that does not exist gets the nearest one, and the run says so."""
-    every = json.loads((HERE / "engine/icons.json").read_text()); out = {k: every[k] for k in SPARE}; bad = []
+    every = json.loads((HERE / "engine/icons.json").read_text()); old = json.loads((HERE / "engine/icon-old.json").read_text()); out = {k: every[k] for k in SPARE}; bad = []
     def want(name, sure):
         if name in out: return
-        if name in every: out[name] = every[name]
-        elif name.startswith("brand:"):
-            slug = re.sub(r"[^a-z0-9]", "", name[6:].lower()); out[name] = brand_sign(slug, d) or bad.append(f'no brand icon "{slug}" at simpleicons.org')
+        now = next((k for q in (name, re.sub(r"-?\d+$", "", name)) if (k := old.get(q, q)) in every), None)
+        if now: out[name] = every[now]
+        elif name.startswith("brand:") or sure and name in SIGNS:
+            slug = re.sub(r"[^a-z0-9]", "", name.removeprefix("brand:").lower()); slug = "x" if slug == "twitter" else slug; out[name] = brand_sign(slug, d) or bad.append(f'no brand icon "{slug}" at simpleicons.org')
         elif sure:
             k = nearest(name, every)
             if not k: return bad.append(f'no icon "{name}" (names: lucide.dev)')
@@ -252,6 +259,8 @@ def load(d, a):
         if "wall" in s: s["wall"] = [shown.get(("card", q), {"file": q})["file"] for q in s["wall"]]; [picture(q, False) for q in s["wall"]]
         if "picture" in s: pics[i] = [{**{k: v for k, v in q.items() if k not in ("file", "depth", "raw", "live")}, "src": "/p/" + q["file"], "depth": q.get("depth") and "/p/" + q["depth"], **({"mask": "/p/" + q["mask"]} if q.get("mask") else {}), **({"frames": {**m, "dir": "/p/" + m["dir"]}} if s.get("live") and (m := q.get("live", {}).get(moves(s))) else {}), **({"label": x.partition("|")[2]} if "|" in x else {}), **({"drawn": 1} if "raw" in q else {})} for x in names(s["picture"]) for q in [shown[("full", x.partition("|")[0].strip(), s.get("take", 1))]]]; images.extend(q["src"] for q in pics[i])
     if any(q.get("credit") for v in pics.values() for q in v): [q.setdefault("credit", "Drawing") for v in pics.values() for q in v if q.get("drawn")]          # among photos, a drawing says that it is one
+    if look == "field": B.setdefault("world", "hills")
+    lands = {x: f"/engine/grounds/{x}.webp" if x in LANDS else "/p/" + shown[("full", x, 1)]["file"] for x in {B.get("world"), *(s.get("world") for s in B["scenes"])} if x in LANDS or x and x not in WORLDS}; images.extend(lands.values())
     if B.get("logo"):
         if not (d / B["logo"]).is_file(): die(f'no logo file {d / B["logo"]}')
         icons[B["logo"]] = "/p/" + B["logo"]; images.append(icons[B["logo"]])
@@ -261,7 +270,7 @@ def load(d, a):
         font = "Own"
     import score
     voice = {i: own[id(s)] for i, s in enumerate(B["scenes"]) if id(s) in own}; tune = score.tune(B.get("music", "auto"), look, seed, B.get("bpm"), d, bool(voice))
-    return {"brief": B, "size": [W, H], "fps": fps, "look": look, "seed": seed, "beat": tune["beat"], "icons": icons, "images": images, "shots": shots, "clips": clips, "pictures": pics, "cuts": cuts, "poses": poses, "voice": voice, "font": font, "fontFile": B.get("font")}, tune
+    return {"brief": B, "size": [W, H], "fps": fps, "look": look, "seed": seed, "beat": tune["beat"], "icons": icons, "images": images, "shots": shots, "clips": clips, "pictures": pics, "cuts": cuts, "lands": lands, "poses": poses, "voice": voice, "font": font, "fontFile": B.get("font")}, tune
 
 
 def search(d, s, tall):
@@ -477,6 +486,7 @@ def art(d, B, W, H):
         elif s.get("live"): x = deep[-1][1]; secs = s.get("hold") or (.9 + .4 * len(re.sub(r"<[\d.]+>|\^", " ", str(s["vo"])).split()) if s.get("vo") else 4.5); live.append({"id": json.dumps(("full", x, s.get("take", 1)), ensure_ascii=False), "words": moves(s), "n": min(81, max(41, 4 * round(3 * secs) + 1))})
         for x in [s.get("img"), *(q.get("img") for q in s.get("cards", []) if isinstance(q, dict)), *(s.get("wall") or []), *(q.partition("|")[0].strip() for q in s.get("compare") or [])]: card(x) and want(("card", x), x)
         for x in {f"{m[1]}:{m[2]}" for m in re.finditer(r"\[([A-Z][A-Za-z0-9]*):([^\]]+)\]", json.dumps(s, ensure_ascii=False)) if m[1] in cast} | ({str(s["friend"])} if s.get("friend") else set()): n, _, how = x.partition(":"); items[("pose", x)] = {"id": json.dumps(("pose", x), ensure_ascii=False), "text": f"{n} {how.strip() or 'stands and smiles'}", "kind": "pose"}
+    for x in dict.fromkeys(x for s in [B, *B["scenes"]] for x in own_ground(s)): want(("full", x, 1), x)
     if items or deep or cut:
         o = d / ".cache/draw"; o.mkdir(parents=True, exist_ok=True); (o / "jobs.json").write_text(json.dumps({"style": B.get("style"), "cast": cast, "seed": int(B.get("seed", 7)), "size": [W, H], "items": list(items.values()), "live": live, "cut": [{"id": json.dumps(["cut out", *k[1:]]), "from": items[k]["id"] if k in items else got[k]["file"], "print": k[2]} for k in dict.fromkeys(cut)], **{n: [items[k]["id"] if k in items else got[k]["file"] for k in ks] for n, ks in (("depth", deep), ("mask", masks))}}, ensure_ascii=False))
         if subprocess.run([uv(), "run", "-q", "--script", str(HERE / "draw.py"), str(d)]).returncode: sys.exit(1)
