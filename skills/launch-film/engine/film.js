@@ -226,7 +226,7 @@ function contrast(e, root, ground) {
   const a = lum(rgb(getComputedStyle(e).color).slice(0, 3)), b = lum((back || rgb(ground)).slice(0, 3)); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
 }
 async function audit() {
-  const bad = [], say = (s, m) => bad.push(`scene ${s.i + 1} (${s.kind}): ${m}`);
+  film.dry = []; const bad = [], say = (s, m) => bad.push(`scene ${s.i + 1} (${s.kind}): ${m}`);
   for (const s of film.scenes) {
     const at = s.settle ? s.settle(s.T) : s.T - .5; const from = performance.now(), when = clamp(s.t0 + at, s.cut, s.next - .02); await seek(when); await seek(when - .01); s.cost = (performance.now() - from) / 2 + (s.heavy ? 120 : 12); s.root.style.display = '';
     const seen = []; for (const e of s.root.querySelectorAll('.t,[data-t]')) { if (!e.getClientRects().length) continue;
@@ -236,7 +236,7 @@ async function audit() {
       const px = parseFloat(getComputedStyle(e).fontSize) * (e.getBoundingClientRect().width / Math.max(1, e.offsetWidth));
       if (e.dataset.bleed == null && (r.l < -4 || r.t < -4 || r.r > W + 4 || r.b > H + 4)) say(s, `${label} runs out of the frame`);
       if (px && px < 19 * U && e.dataset.small == null && e.textContent.trim()) say(s, `${label} is too small to read (${Math.round(px / U)} px at 1080)`);
-      if (!['clip', 'picture', 'talk'].includes(s.kind)) for (const q of [e, ...e.querySelectorAll('*')]) if ([...q.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && getComputedStyle(q).visibility !== 'hidden' && contrast(q, s.root, s.tn.bg) < 1.9) { say(s, `${label} is hard to see: its colour is close to its ground`); break; }
+      if (!['clip', 'picture', 'talk', 'blender'].includes(s.kind)) for (const q of [e, ...e.querySelectorAll('*')]) if ([...q.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && getComputedStyle(q).visibility !== 'hidden' && contrast(q, s.root, s.tn.bg) < 1.9) { say(s, `${label} is hard to see: its colour is close to its ground`); break; }
       seen.push({ r, label, e });
     }
     for (let i = 0; i < seen.length; i++) for (let j = i + 1; j < seen.length; j++) { const a = seen[i], b = seen[j]; if (a.e.contains(b.e) || b.e.contains(a.e) || a.e.dataset.bleed != null || b.e.dataset.bleed != null) continue; const w = Math.min(a.r.r, b.r.r) - Math.max(a.r.l, b.r.l), q = Math.min(a.r.b, b.r.b) - Math.max(a.r.t, b.r.t); if (w > 6 && q > 6 && w * q > .1 * Math.min((a.r.r - a.r.l) * (a.r.b - a.r.t), (b.r.r - b.r.l) * (b.r.b - b.r.t))) say(s, `${a.label} and ${b.label} overlap`); }
@@ -244,7 +244,7 @@ async function audit() {
     for (const im of s.root.querySelectorAll('img')) if (!im.naturalWidth) say(s, `picture did not load: ${im.getAttribute('src')}`);
     (s.notes || []).forEach(m => say(s, m));
   }
-  return bad;
+  film.dry = null; return bad;
 }
 const cues = () => {
   const out = [];
