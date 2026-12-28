@@ -282,6 +282,8 @@ Flat scenes are the standard, and they are right for most films. Blender works o
 
 Scenes that follow each other in one place share one shot, so the camera does not jump. Behind cards and windows the place is out of focus. A soft shade behind the words keeps them easy to read.
 
+Time on 64 cores for one second of film: 3 seconds in `forest`, `winter` and `night`, and 18 to 35 seconds in the other places. Behind cards and windows it is 1 to 3 seconds. The pictures of a place are kept, so a change of the words does not draw the place again. `"quality": "fast"` is quicker for a first look.
+
 These fields stand in `real`, for all places of the film:
 
 | Part | Field |
