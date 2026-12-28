@@ -1,13 +1,14 @@
 'use strict';
 /* Backgrounds. WORLD.name(box, tone, key) -> draw(t, beatPulse). They stay behind the camera and never carry facts. */
 const blob = (box, col, size) => { const e = h('div', { style: { width: size, height: size, left: -size / 2, top: -size / 2, background: `radial-gradient(closest-side, ${col}, transparent)` } }); box.append(e); return e; };
+const amber = (C, H) => C > .05 && H > 50 && H < 95;                          // on black, its lighter and greener neighbours are khaki; copper is not
 const alpha = (c, a) => css(c, a);
 const WORLD = {
   plain() { return () => {}; },
   /* a clean canvas with light coming from one edge and a weaker answer from the far corner */
   glow(box, T, key) {
-    const [L, C, Hu] = T.raw, m = Math.max(W, H), on = T.name === 'accent', sgn = rand(key, 'side') < .5 ? 1 : -1, low = rand(key, 'low') < .7;
-    const cs = on ? [[clamp(L + (T.dark ? .16 : -.12)), .16, T.set.H + 12], [T.dark ? .4 : .75, .17, T.set.H - 14], [.7, .16, T.set.H + 24]] : [[T.dark ? L * .8 : L, C, Hu], [clamp(L + .12), C * .8, Hu + 16], [clamp(L + .08), C * .85, Hu - 14]], al = on ? [.6, .55, .4] : T.dark ? [.62, .3, .2] : [.5, .3, .2];
+    const [L, C, Hu] = T.raw, m = Math.max(W, H), on = T.name === 'accent', sgn = rand(key, 'side') < .5 ? 1 : -1, low = rand(key, 'low') < .7, warm = T.dark && !on && amber(C, Hu);
+    const cs = on ? [[clamp(L + (T.dark ? .16 : -.12)), .16, T.set.H + 12], [T.dark ? .4 : .75, .17, T.set.H - 14], [.7, .16, T.set.H + 24]] : [[T.dark ? L * .8 : L, C, warm ? Hu - 15 : Hu], ...(warm ? [[L * .8, C, Hu - 30], [L * .8, C, Hu - 45]] : [[clamp(L + .12), C * .8, Hu + 16], [clamp(L + .08), C * .85, Hu - 14]])], al = on ? [.6, .55, .4] : T.dark ? [.62, .3, .2] : [.5, .3, .2];
     const at = low ? [[.5 + .1 * sgn, 1.2, 1.3], [.5 - .5 * sgn, 1.05, .8], [.5 + .62 * sgn, -.12, .6]] : [[.5 + .62 * sgn, .1, 1.2], [.5 - .6 * sgn, 1.1, .9], [.5 + .5 * sgn, 1.1, .5]];
     const spots = at.map(([x, y, s], i) => ({ x, y, e: blob(box, alpha(cs[i], al[i]), m * s) }));
     return (t, pulse) => spots.forEach((q, i) => { q.e.style.transform = `translate(${f2(W * (q.x + .06 * wobble(t, key + i, .1)))}px,${f2(H * (q.y + .05 * wobble(t, key + i + 'y', .08)))}px) scale(${f2(1 + .06 * pulse)})`; });
@@ -39,8 +40,8 @@ const WORLD = {
   },
   aurora(box, T, key) {
     const [L, C, Hu] = T.raw, m = Math.max(W, H), dark = T.dark && T.name !== 'accent', base = T.name === 'accent' ? rgb2lch([0, 0, 0].map((_, i) => +T.bg.match(/\d+/g)[i] / 255)) : [L, C, Hu];
-    const green = base[2] > 90 && base[2] < 230, olive = d => { const q = (base[2] + d + 360) % 360; return !dark && q > (green ? 40 : 100) && q < 136; };      // a light that would turn to olive goes to the other side of the colour circle
-    const cols = [0, 45, -40, 80, -70].map((d, i) => { const c = [clamp(base[0] + (dark ? -.18 : .08) + (i % 2 ? .1 : -.06)), Math.min(.21, Math.max(base[1], .12)), base[2] + (olive(d) ? -d : d)]; return olive(d) && T.dark ? readable(c, [1, 0, 0], 2.2) : c; });
+    const green = base[2] > 90 && base[2] < 230, olive = d => { const q = (base[2] + d + 360) % 360; return dark ? amber(base[1], base[2]) && q > 95 && q < 180 : q > (green ? 40 : 100) && q < 136; };      // a light that would turn to olive or khaki goes to the other side of the colour circle: beside amber, copper
+    const cols = [0, 45, -40, 80, -70].map((d, i) => { const c = [clamp(base[0] + (dark ? -.18 : .08) + (i % 2 ? .1 : -.06)), Math.min(.21, Math.max(base[1], .12)), base[2] + (olive(d) ? -d : d)]; return olive(d) && T.dark && !dark ? readable(c, [1, 0, 0], 2.2) : c; });
     const bs = cols.map((c, i) => blob(box, alpha(c, dark ? .55 : .8), m * (.75 + .2 * rand(key, i))));
     return (t, pulse) => bs.forEach((e, i) => { const a = t * .22 + i * TAU / 5 + rand(key, i, 'a') * 2; e.style.transform = `translate(${f2(W * (.5 + .46 * Math.cos(a)))}px,${f2(H * (.55 + .5 * Math.sin(a * 1.3)))}px) scale(${f2(1 + .06 * pulse)})`; });
   },
