@@ -20,7 +20,7 @@
 
 You need:
 
-- Linux or Windows. Each change is tested on Ubuntu 24.04 and on Windows Server 2025. For macOS, see [Use a second computer](#use-a-second-computer).
+- Linux or Windows. Each change is tested on Ubuntu 26.04 and on Windows Server 2025. For macOS, see [Use a second computer](#use-a-second-computer).
 - [uv](https://docs.astral.sh/uv/getting-started/installation/). It fetches Python and the packages by itself.
 - `ffmpeg`.
 - [Claude Code](https://claude.com/claude-code), if you want Claude to write the words.
@@ -281,7 +281,7 @@ The script draws the same twelve frames on the card and on the processor. It use
 
 **A card with 12 GB, for example an RTX 3060:**
 
-- The models go to the card one after the other. The words need 4.6 GB. The picture model needs 6.6 GB with its working memory. The last step works in tiles of 3.7 GB.
+- The models go to the card one after the other. The words need 4.6 GB. The picture model needs 6.6 GB with its working memory. The last step needs 5.3 GB.
 - Close games and other AI programs before you draw.
 - `--jobs 4` starts fewer browsers at the same time. With a card, the standard is 6.
 - `LAUNCH_GPU=0` switches the card off (PowerShell: `$env:LAUNCH_GPU = 0`).
