@@ -233,6 +233,7 @@ Do not draw real persons, brands, or figures that belong to others.
 | people as in a cinema film | `"style": "film"` at the top, and `cast` | the picture model |
 | people as in an anime film | `"style": "anime"` at the top, and `cast` | the picture model |
 | a short or funny story | the scene `stick` | nothing |
+| a 3D figure in a real place | `"real": {}` at the top, and `{"blender": "hero.glb", "play": "Walk"}` | a 3D file with movements |
 
 The script does not invent mascots, dolls or toys.
 
@@ -244,6 +245,8 @@ The script does not invent mascots, dolls or toys.
 ```
 
 They can walk, run, climb, push, carry, hold, give, wave, point, explain, type, sit, think, shrug, cheer, laugh, fall, sleep, dance and more. Places are `street` `hill` `stairs` `room` `night` `nature`. [All actions](../skills/launch-film/references/brief.md#stick-figures). An example: [stick-story](../films/stick-story/brief.json).
+
+**3D figures.** The figure repeats its movement until the scene ends. When it walks, runs or rolls, the ground goes by at the correct speed. [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) gives a figure its movements, free and in the browser. Take movements without "RM" (root motion) in the name.
 
 ## Realistic films
 

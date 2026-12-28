@@ -64,7 +64,7 @@ KINDS = {                                                                   # ki
     "timeline": ("list", "say", ""), "race": ("numbers", "say unit", ""), "form": ("list", "say button", ""), "table": ("list", "say", ""), "doc": ("words", "title from", ""), "keys": ("list", "say", ""), "bill": ("numbers", "say unit per now", ""),
     "logos": ("list", "say", ""), "posts": ("list", "say", ""), "compare": ("list", "say", ""), "collage": ("either", "say print", "disc strip rays"), "mask": ("words", "say text img", ""), "pin": ("list", "say", ""), "stick": ("list", "say set", ""),
     "hub": ("list", "say", ""), "versus": ("list", "", "replace both"), "switch": ("words", "say", ""), "chat": ("list", "say", ""), "code": ("list", "say title", ""), "wall": ("list", "say", "tilt tunnel"), "clip": ("words", "say from to secs frame sound", ""),
-    "blender": ("words", "say " + " ".join([*REAL, *REAL01]), ""), "logo": ("words", "cta url", ""), "chapter": ("words", "sub accent", BIG), "flow": ("list", "say", ""), "layers": ("list", "say", ""), "globe": ("list", "say", ""), "feature": ("words", "text art img", ""),
+    "blender": ("words", "say play " + " ".join([*REAL, *REAL01]), ""), "logo": ("words", "cta url", ""), "chapter": ("words", "sub accent", BIG), "flow": ("list", "say", ""), "layers": ("list", "say", ""), "globe": ("list", "say", ""), "feature": ("words", "text art img", ""),
     "quote": ("words", "by role img", ""), "recap": ("true", "say", ""), "talk": ("true", "say name role", "full card"), "split": ("list", "", "")}
 
 
@@ -432,7 +432,7 @@ def blender(s, film, d, quick=True):
     whose name says all of that. quick: a sheet or a draft gets small pictures. Returns the jobs that are not drawn yet."""
     W, H = film["size"]; out, todo = {}, []; own = b"".join((HERE / f).read_bytes() for f in ("blend.py", "engine/real.py", "engine/grade.py")); fonts = {}; [fonts.setdefault(m[1], HERE / "engine" / m[2]) for m in re.finditer(r"font-family:(\w+);src:url\(([^)]+)\)(?!;font-style:italic)", (HERE / "engine/film.html").read_text(encoding="utf-8"))]
     for i, j in s.page.evaluate("film.scenes.filter(q => q.job).map(q => [q.i, q.job(q.T)])"):
-        s_ = film["brief"]["scenes"][i]; j.update({k: v for k, v in {**(film["brief"].get("real") or {}), **s_}.items() if k in (*REAL, *REAL01)}); fps = min(film["fps"], 30); k, spp = {"fast": (.67, 8), "good": (1, 32) if nvidia() else (.75, 16), "best": (1, 96)}[j.pop("quality", None) or "good"]; k, spp = (.5, 8) if quick else (k, spp); v = s_["blender"]; files = [d / film["fontFile"] if j["font"] == "Own" else fonts[j["font"]]]
+        s_ = film["brief"]["scenes"][i]; j.update({k: v for k, v in {**(film["brief"].get("real") or {}), **s_}.items() if k in ("play", *REAL, *REAL01)}); fps = min(film["fps"], 30); k, spp = {"fast": (.67, 8), "good": (1, 32) if nvidia() else (.75, 16), "best": (1, 96)}[j.pop("quality", None) or "good"]; k, spp = (.5, 8) if quick else (k, spp); v = s_["blender"]; files = [d / film["fontFile"] if j["font"] == "Own" else fonts[j["font"]]]
         j.update(size=[W, H], fps=fps, n=math.ceil(j["secs"] * fps), percent=round(100 * k), samples=spp, font=str(files[0]))
         if j["kind"] == "device": q = film["shots"][v]; files.append(d / q["src"][3:]); j.update(screen=str(files[-1]))
         if j["kind"] in ("model", "logo"): files.append(d / (v if j["kind"] == "model" else film["brief"]["logo"])); j.update(file=str(files[-1]))
@@ -444,7 +444,7 @@ def blender(s, film, d, quick=True):
 def ahead(s, film, d, times):
     """a sheet needs few frames of a Blender scene: the page says which, and they are drawn at the same time"""
     want = {}; [want.setdefault(i, set()).add(k) for i, k in s.page.evaluate("async ts => { film.dry = []; for (const t of ts) await seek(t); const d = film.dry; film.dry = null; return d }", times)]
-    def one(i): o = d / film["blends"][i]["dir"][3:]; k = [str(k) for k in want[i] if not (o / f"{k + 1:05}.jpg").exists()]; k and subprocess.run([uv(), "run", "-q", "--script", str(HERE / "blend.py"), str(o / "job.json"), *k], stdout=subprocess.DEVNULL)
+    def one(i): o = d / film["blends"][i]["dir"][3:]; k = [str(k) for k in want[i] if not (o / f"{k + 1:05}.jpg").exists()]; k and subprocess.run([uv(), "run", "-q", "--script", str(HERE / "blend.py"), str(o / "job.json"), *k], stdout=subprocess.DEVNULL).returncode and die("Blender could not draw a scene; its message is above")
     with ThreadPoolExecutor(1 if nvidia() else max(1, cores // 4)) as pool: list(pool.map(one, want))
 
 

@@ -9,7 +9,7 @@
   {"code": ["{\"say\": \"Ship on *Friday*.\"}", "{\"screen\": \"home\", \"click\": \"Start\"}", "{\"count\": \"99.9%\", \"label\": \"uptime\"}", "{\"logo\": \"Work, without the wait.\"}"], "title": "brief.json", "vo": "This is the whole brief. One line for each scene. <0.3> No timeline, and no keyframes."},
   {"versus": [["Most agents", "A new program for each film"], ["Launch Film", "One line for each *scene*"]], "vo": "^Most agents write a new program for each film. <0.2> ^Here, the program is already written. You only bring the words."},
   {"chapter": "Any kind of film", "vo": "And it makes more than launch films."},
-  {"clip": "../small-lights/film-plain.mp4", "from": 4.4, "to": 9.4, "vo": "It tells stories, with characters that it draws, and then brings to life."},
+  {"clip": "../small-lights/film-plain.mp4", "from": 98.9, "to": 103.4, "vo": "It tells stories, with characters that it draws, and then brings to life."},
   {"clip": "../one-light-day/film-plain.mp4", "from": 7.5, "to": 11.9, "vo": "It makes documentaries, with real pictures from the archives."},
   {"clip": "../launch-film/film.mp4", "from": 44.2, "to": 49.2, "vo": "And it makes the loud ones too, cut to its own music."},
   {"flow": ["mic:The voice", "type:The words", "audio-lines:The music", "scissors:The cuts"], "vo": "^The voice sets the time. ^Words appear when they are spoken. ^The music makes room. ^And the cuts land on the beat."},

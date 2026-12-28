@@ -187,17 +187,40 @@ def round_corners(o, w, h, r):
     f.normal_update(); f.normal.y > 0 and f.normal_flip(); b.to_mesh(m); b.free()
 
 
+def points(skin, frame):
+    """where the surface of the thing is at this frame, after its bones have moved it"""
+    import numpy as np; bpy.context.scene.frame_set(frame); g = bpy.context.evaluated_depsgraph_get(); out = []
+    for e in (o.evaluated_get(g) for o in skin): m = e.to_mesh(); v = np.empty(len(m.vertices) * 3); m.vertices.foreach_get("co", v); out.append(np.c_[v.reshape(-1, 3), np.ones(len(v) // 3)] @ np.array(e.matrix_world).T[:, :3]); e.to_mesh_clear()
+    return np.concatenate(out)
+
+
+def pace(now, then, fps):
+    """how far a figure goes in a second: what stands on the ground does not slide. now, then: its points at some moments, and one frame later"""
+    import numpy as np; low = min(p[:, 2].min() for p in now); tall = max(p[:, 2].max() for p in now) - low; feet = [(a - b)[np.maximum(a[:, 2], b[:, 2]) < low + .02 * tall, :2] for a, b in zip(now, then)]; steps = [np.median(q, 0) for q in feet if len(q)]
+    v = np.median(steps, 0) * fps if steps else np.zeros(2); return v if np.hypot(*v) > .15 * tall else np.zeros(2)
+
+
 def model(J, M):
-    """a 3D file of the user: made as large as the stage, on the ground, seen from all sides"""
+    """a 3D file of the user: made as large as the stage, on the ground, seen from all sides. A figure repeats the movement in its file; when it walks or rolls, the ground goes by"""
+    import numpy as np
     f = J["file"]; ext = Path(f).suffix.lower(); before = set(bpy.data.objects); go = {".glb": lambda: bpy.ops.import_scene.gltf(filepath=f), ".gltf": lambda: bpy.ops.import_scene.gltf(filepath=f), ".obj": lambda: bpy.ops.wm.obj_import(filepath=f), ".stl": lambda: bpy.ops.wm.stl_import(filepath=f), ".ply": lambda: bpy.ops.wm.ply_import(filepath=f), ".fbx": lambda: bpy.ops.import_scene.fbx(filepath=f), ".usdz": lambda: bpy.ops.wm.usd_import(filepath=f)}
     if ext not in go: sys.exit(f"blend.py: {ext} is not a 3D file that this reads: {' '.join(go)}")
-    go[ext](); new = [o for o in bpy.data.objects if o not in before]; bpy.context.view_layer.update(); P = [o.matrix_world @ Vector(c) for o in new if o.type == "MESH" for c in o.bound_box]
-    if not P: sys.exit("blend.py: the file has no surface to show")
-    lo, hi = (Vector(f_(p[i] for p in P) for i in range(3)) for f_ in (min, max)); k = 2.5 / max(hi - lo); root = add(None, "model"); mid = (lo + hi) / 2
+    try: go[ext]()
+    except RuntimeError as e: sys.exit(f"blend.py: Blender cannot read {Path(f).name}. Save it again without compression. {e}")
+    new = [o for o in bpy.data.objects if o not in before]; skin = [o for o in new if o.type == "MESH" and o.visible_get()]; own = [q.animation_data for o in new for q in (o, getattr(o.data, "shape_keys", None)) if q and q.animation_data and q.animation_data.action]
+    if not skin: sys.exit("blend.py: the file has no surface to show")
+    if J.get("play"):
+        acts = {a.name.split("|")[-1].lower(): a for a in bpy.data.actions}; a = acts.get(J["play"].lower()) or sys.exit(f'blend.py: {Path(f).name} has no movement "{J["play"]}". It has: {", ".join(sorted(acts)) or "none"}')
+        for d in own: d.action = a; d.action_slot = d.action_slot or next(iter(d.action_suitable_slots), None)
+    [c.modifiers.new("CYCLES") for a in bpy.data.actions for l in a.layers for q in l.strips for b in q.channelbags for c in b.fcurves]
+    end = max((d.action.frame_range[1] for d in own), default=0); when = [int(end * i / 12) for i in range(12)] if own else [0]; P = [points(skin, i) for i in when]; v = Vector(pace(P, [points(skin, i + 1) for i in when], J["fps"]) if own else (0, 0))
+    lo, hi = (Vector(getattr(np, q)([getattr(p, q)(0) for p in P], 0)) for q in ("min", "max")); k = 2.5 / max(hi - lo); root = add(None, "model"); mid = (lo + hi) / 2
     for o in new:
         if o.parent is None: o.parent = root; o.matrix_parent_inverse.identity()
         if o.type == "MESH" and not o.data.materials: o.data.materials.append(M["accent"])
     root.scale = (k, k, k); base = Vector((-mid.x * k, -mid.y * k, -lo.z * k)); pivot = add(None, "pivot"); root.parent = pivot; root.location = base
+    side = -.45; J["go"] = v.length and Vector((math.cos(side), math.sin(side))) * v.length * k      # to the right, and a little towards the camera
+    if own: return lambda t: setattr(pivot, "rotation_euler", (0, 0, side - math.atan2(v.y, v.x) if v.length else mix(-.35, .35, t / J["secs"]))), max((hi - lo).x, (hi - lo).y) * k, (hi - lo).z * k, (hi - lo).z * k / 2
     def move(t): s = spring(t, 1, .75); pivot.rotation_euler = (0, 0, -1.1 * (1 - s) - .5 + 1.5 * t / J["secs"]); pivot.scale = [max(1e-4, s)] * 3
     return move, max((hi - lo).x, (hi - lo).y) * k, (hi - lo).z * k, (hi - lo).z * k / 2
 
@@ -238,6 +261,7 @@ def studio(J):
     if not flat: n, far, r = 24, .75 if near else max(5, wide), 1.2 if near else 4.5; X = 80; prof = [(-60, 0)] + [(far + r * math.sin(i / n * TAU / 4), r - r * math.cos(i / n * TAU / 4)) for i in range(n + 1)] + [(far + r, 60)]      # the ground bends up into the wall, so there is no horizon
     me = bpy.data.meshes.new("ground"); me.from_pydata([(x, y, z) for y, z in prof for x in (-X, X)], [], [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(prof) - 1)]); [setattr(p, "use_smooth", True) for p in me.polygons]; uv = me.uv_layers.new(); [setattr(uv.data[l.index], "uv", me.vertices[l.vertex_index].co.xy) for l in me.loops]; add(me, "ground", ground, (0, 0, base))
     if flat and not far_off and A["floor"] in real.FLOORS: wall = add(bpy.data.meshes.new("ground"), "ground", real.scan("plaster") or ground); y = max(4.5, wide * 1.1); wall.data.from_pydata([(-80, 0, 0), (80, 0, 0), (80, 0, 60), (-80, 0, 60)], [], [(0, 1, 2, 3)]); wall.location = (0, y, base); uv = wall.data.uv_layers.new(); [setattr(uv.data[l.index], "uv", (wall.data.vertices[l.vertex_index].co.x, wall.data.vertices[l.vertex_index].co.z)) for l in wall.data.loops]
+    if J.get("go"): [setattr(o.driver_add("location", i).driver, "expression", f"{o.location[i]:.5f} + ({-J['go'][i] / J['fps']:.6f}) * frame") for o in bpy.data.objects if o.name.startswith("ground") for i in (0, 1)]
     # light
     k = (dist / 8) ** 2; w = bpy.data.worlds.new("world"); s.world = w; b = w.node_tree.nodes["Background"]; b.inputs[0].default_value = lin([mix(x, 1, .5) for x in bg]); b.inputs[1].default_value = .2 if dark else .3; S = max(3.2, dist * .55); t = (0, 0, cz); K = A["key"]
     horizon = A.get("sky") and real.sky(w, A["sky"], A["power"], far_off, math.radians(112), lin(bg)[:3])
@@ -285,7 +309,7 @@ def card(s):
 def draw(J, frames, threads=0):
     """the frames that are not there yet, one after the other"""
     from PIL import Image
-    s, frame = studio(J); on = card(s); out = Path(J["dir"]); moving = [o for o in bpy.data.objects if not o.name.startswith(("ground", "speck", "haze", "beam"))]; frames = [f for f in frames if not (out / f"{f + 1:05}.jpg").exists()]
+    s, frame = studio(J); on = card(s); out = Path(J["dir"]); moving = [o for o in bpy.data.objects if not o.name.startswith(("ground", "speck", "haze", "beam")) and not (o.animation_data and o.animation_data.action)]; frames = [f for f in frames if not (out / f"{f + 1:05}.jpg").exists()]
     if on == "CPU" and threads: s.render.threads_mode = "FIXED"; s.render.threads = threads
     if not frames: return on
     for f in range(min(frames) - 1, max(frames) + 2):                       # a key on every frame: Blender needs them to blur what is fast

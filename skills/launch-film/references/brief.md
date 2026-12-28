@@ -152,7 +152,7 @@ The computer draws them itself, with no account. One time for each computer: `$S
 
 With `"real": {}` Blender draws the `blender` scenes with real light and real surfaces, and all pictures get the colours of a cinema film. The first use fetches Blender (0.4 GB).
 
-`{"blender": "Now *live*", "set": "sunset", "material": "gold"}`. The value is one of: words; `home`, `page` or an image file (it is shown on a laptop, a tall one on a phone); `logo`; a 3D file (`.glb` `.obj` `.stl` `.fbx` `.usdz` `.ply`).
+`{"blender": "Now *live*", "set": "sunset", "material": "gold"}`. The value is one of: words; `home`, `page` or an image file (it is shown on a laptop, a tall one on a phone); `logo`; a 3D file (`.glb` `.obj` `.stl` `.fbx` `.usdz` `.ply`). A figure in a `.glb` repeats its movement until the scene ends; `"play": "Walk"` names one of several. When it walks, runs or rolls, the ground goes by. Take movements without "root motion".
 
 These fields stand in `real` for the whole film, or in one scene:
 

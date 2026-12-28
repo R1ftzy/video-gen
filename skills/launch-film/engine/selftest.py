@@ -64,6 +64,8 @@ def run(L):
     ok("a web page becomes a valid brief")
     # the names of the realism kit, colours that stand out, pictures with a full range, characters in words
     kit = {t.id: [k.value for k in n.value.keys] for n in ast.parse((L.HERE / "engine/real.py").read_text(encoding="utf-8")).body if isinstance(n, ast.Assign) and isinstance(n.value, ast.Dict) for t in n.targets if isinstance(t, ast.Name)}; import grade, draw
+    ns = {}; exec(compile(ast.Module([n for n in ast.parse((L.HERE / "blend.py").read_text(encoding="utf-8")).body if getattr(n, "name", "") == "pace"], []), "blend.py", "exec"), ns); feet = lambda x, y: L.np.array([[x, 0, 0], [y, 0, .3], [0, 0, 2.]])      # one foot stands, one is in the air, and the head
+    assert list(ns["pace"]([feet(.5, 0), feet(.4, 0)], [feet(.45, .2), feet(.35, .2)], 30).round(3)) == [1.5, 0] and not ns["pace"]([feet(.5, 0)], [feet(.5, .2)], 30).any()      # a figure that walks goes on, one that waves stays
     for k, v in (("set", kit["SETS"]), ("sky", kit["SKIES"]), ("grade", grade.GRADES)): assert L.REAL[k].split() == list(v), (k, v)
     assert set(kit["FLOORS"]) <= set(L.REAL["floor"].split()) & set(L.REAL["material"].split()); assert "realistic" in L.faults({"scenes": [{"blender": "Now *live*"}]})[0] and not L.faults({"real": {}, "scenes": [{"blender": "Now *live*"}]})
     for ground, a in (((.985, .985, .99), (.31, .36, .91)), ((.07, .07, .1), (.12, .1, .3)), ((.98, .97, .94), (.95, .9, .8))): c = grade.palette(ground, (.1, .1, .12), a); assert min(grade.distance(c[k], c["ground"]) for k in ("a", "a2", "main")) >= .33, c

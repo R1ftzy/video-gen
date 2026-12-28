@@ -175,7 +175,8 @@ We looked at these projects for one question: do they make our films better? We 
 | [three-geospatial](https://github.com/takram-design-engineering/three-geospatial), [Spark](https://github.com/sparkjsdev/spark) | real skies, and scans of real places, in the browser | Not used now. Good for a film about a real place, when you have a scan of it |
 | [Filament](https://github.com/google/filament), [MoonRay](https://github.com/OpenMoonRay/openmoonray), [Babylon.js](https://github.com/BabylonJS/Babylon.js) | other programs that draw 3D | Not used. They do the same work as Blender and three.js |
 | [VGGT](https://github.com/facebookresearch/vggt), [MeshLab](https://github.com/cnr-isti-vclab/meshlab), [Dream Textures](https://github.com/carson-katri/dream-textures) | 3D from many photos, repair of 3D models, painted surfaces | Not used. Our films have no such step |
-| [Kimodo](https://github.com/nv-tlabs/kimodo), [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) | movements for 3D persons | Not used. Our figures are drawings, and a video model moves them |
+| [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) | movements for 3D figures, in the browser | Works with our script. We gave one of its figures four movements, and it walks, runs, cheers and talks in the scene `blender`. Our own films do not use its figures, because they look like a game |
+| [Kimodo](https://github.com/nv-tlabs/kimodo) | movements for 3D persons, from words | Not used. Our persons are drawings, and a video model moves them |
 
 ## Before you install a skill
 
