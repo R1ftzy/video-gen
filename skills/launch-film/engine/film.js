@@ -106,9 +106,12 @@ const snapUp = (t, beat, g = beat) => Math.ceil((t - .12 * beat) / g) * g;
 
 const toneVars = T => ({ '--bg': T.bg, '--ink': T.ink, '--dim': T.dim, '--faint': T.faint, '--line': T.line, '--card': T.card, '--sunk': T.sunk, '--a': T.a, '--a2': T.a2, '--onA': T.onA, '--soft': T.soft, '--deepA': T.deepA, '--hot': T.hot, ...Object.fromEntries(['ink', 'dim', 'faint', 'line', 'sunk', 'a', 'onA'].map(k => ['--f-' + k, T.face[k]])) });
 const kindOf = s => Object.keys(K).find(k => k !== 'say' && k in s) || ('say' in s ? 'say' : null);
+/* the spoken words stand at the bottom: in a tall film, or with "captions": true, but not where the scene itself shows them */
+const written = (s, vo) => { const mode = film.brief.captions; if (!vo || mode === false || !(mode === true || P)) return false; if (mode === true) return true; const seen = new Set([s.say, s.beat, s.chapter, s.quote, ...('logo' in s ? [s.logo, film.brief.name] : [])].flat().filter(x => typeof x === 'string').flatMap(x => plain(x).split(/\s+/).map(bare))), V = vo.words.map(w => bare(w[2])); return V.filter(w => seen.has(w)).length <= .6 * V.length; };
+const FULL = /^(picture|clip|talk|blender|pin|split|wall|collage|versus|compare|desk|screen|mask|recap|beat|switch)$/, MIDDLE = /^(say|count|roll|chapter|quote|stick)$/;      // FULL: covers the ground or changes it; MIDDLE: small, never low enough to touch the spoken words
 /* a scene that is laid out as if a part of the frame were the whole frame */
 function beside(make, s, c, [w, hh]) {
-  const e = h('div', { style: { position: 'absolute', left: s.side === 'left' ? W - w : 0, top: 0, width: w, height: hh } }), cam = h('div.cam', { style: { width: w, height: hh } }); e.append(cam); c.wrap.append(e); const go = fn => inFrame(w, hh, fn), sc = go(() => make(s, { ...c, wrap: e, cam })), out = { ...sc, draw: (t, T) => go(() => sc.draw(t, T)) };
+  const e = h('div', { style: { position: 'absolute', left: s.side === 'left' ? W - w : 0, top: 0, width: w, height: hh } }), cam = h('div.cam', { style: { width: w, height: hh } }); e.append(cam); c.wrap.append(e); const go = fn => inFrame(w, hh, fn), sc = go(() => make(s, { ...c, wrap: e, cam })), out = { ...sc, box: cam, draw: (t, T) => go(() => sc.draw(t, T)) };
   for (const k of ['settle', 'arrange', 'solid', 'cues']) if (typeof sc[k] === 'function') out[k] = (...a) => go(() => sc[k](...a)); return out;
 }
 function compile() {
@@ -135,7 +138,7 @@ function compile() {
     const c = { i, n, key, root, bg, wrap, cam, T, tone, act, beat: film.beat, film, lead: i ? LEAD : .34, first: i === 0, next: specs[i + 1], long: n > 14,
       /* the variant that was used longest ago; "want" is the brief's own choice */
       fresh(name, list, want) { const m = film.mem[name] ||= [], back = lastOf(m, Math.min(list.length - 1, 3)), ok = list.filter(x => !back.includes(x)), v = want || ok[Math.floor(rand(key, name) * ok.length)]; m.push(v); return picks[name] = v; },
-      vo: FILM.voice?.[i], v0: (i ? LEAD : .34) + .08,
+      vo: FILM.voice?.[i], v0: (i ? LEAD : .34) + .08, floor: written(s, FILM.voice?.[i]) ? H * (P ? .755 : .88) : H,      // floor: how low the content may stand
       /* when item i of a list appears: at its ^ mark, when the voice says one of its words, else spread over the speech; without a voice as the scene likes */
       cue(labels, def) {
         if (!c.vo) return def; const { words: V, marks = [], dur } = c.vo, n = labels.length, k0 = HEAR.k; if (marks.length >= n) return j => c.v0 + marks[j] - .1;
@@ -145,9 +148,9 @@ function compile() {
       } };
     if (low) bg.dataset.low = 1;
     const wn = look.land && kind === 'mask' || kind === 'stick' && !s.world || kind === 'picture' && (FILM.pictures[i] || []).length < 2 ? 'plain' : s.world || B.world && (tone === base || look.land && tone !== 'accent') && B.world || kind === 'logo' && look.end || look.acts[act % look.acts.length][tone] || 'plain', paint = last ? after(bg, T, last) : FILM.lands[wn] ? land(bg, T, key, wn, kind) : (WORLD[wn] || WORLD.plain)(bg, T, key);
-    let sc; HEAR = c.vo ? { v: c.vo, t0: c.v0, k: 0, alone: ['say', 'chapter', 'versus', 'quote', 'chart'].includes(kind) ? 1 : ['list', 'cards', 'flow', 'layers', 'timeline', 'race', 'form', 'table', 'bill', 'posts', 'keys'].includes(kind) ? 2 : 0 } : null; const aside = s.friend && !['picture', 'clip', 'talk', 'split'].includes(kind) ? (P ? [W, H * .74] : [W * .8, H]) : null;      // the scene makes room for the figure beside it
+    let sc; HEAR = c.vo ? { v: c.vo, t0: c.v0, k: 0, alone: ['say', 'chapter', 'versus', 'quote', 'chart'].includes(kind) ? 1 : ['list', 'cards', 'flow', 'layers', 'timeline', 'race', 'form', 'table', 'bill', 'posts', 'keys'].includes(kind) ? 2 : 0 } : null; const aside = s.friend && !['picture', 'clip', 'talk', 'split'].includes(kind) ? (P ? [W, H * .74] : [W * .8, H]) : c.floor < H && !FULL.test(kind) && !MIDDLE.test(kind) ? [W, c.floor] : null;      // the scene makes room for the figure beside it, or for the spoken words under it
     try { sc = aside ? beside(K[kind], s, c, aside) : K[kind](s, c); } catch (e) { throw Error(`scene ${i + 1} (${kind}): ${e.message}`); }
-    film.scenes.push(Object.assign(sc, { i, kind, spec: s, root, bg, wrap, cam, tn: T, tone, act, paint, key, picks, wn, vo: c.vo, v0: c.v0 })); HEAR = null;
+    film.scenes.push(Object.assign(sc, { i, kind, spec: s, root, bg, wrap, cam: sc.box || cam, tn: T, tone, act, paint, key, picks, wn, vo: c.vo, v0: c.v0 })); HEAR = null;
   });
   choose(look); timeline(); link(); subtitles(); corners(); friends();
   for (const s of film.scenes) s.own = hash(JSON.stringify([s.kind, s.spec, s.tone, s.tn.a, s.tn.bg, s.picks, s.via, s.wn, s.i === 0, f2(s.T), s.key]));   // changes when this scene's own pixels change
@@ -210,14 +213,20 @@ function seek(t, still = t) {
   for (const v of film.vias) { const on = t >= v.from && t < v.to; if (v.disc) v.disc.style.visibility = on ? '' : 'hidden'; if (on) VIA[v.kind].draw(t - v.cut, v.a, v.b, v); }
   return jobs.length ? Promise.all(jobs) : 0;
 }
-/* the spoken words at the bottom, a few at a time, the one being said in colour; only where the scene does not already show them */
+/* the spoken words at the bottom, a few at a time, the one being said in colour. On a quiet light ground they are dark, like all other words there; everywhere else white with a shadow */
 function subtitles() {
-  const mode = film.brief.captions; if (mode === false || !FILM.voice) return; const G = [], most = P ? 3 : 7, wide = P ? 20 : 40;
-  const same = s => { const seen = new Set([s.spec.say, s.spec.beat, s.spec.chapter].flat().filter(x => typeof x === 'string').flatMap(x => plain(x).split(/\s+/).map(bare))), W = s.vo.words.map(w => bare(w[2])); return W.filter(w => seen.has(w)).length > .6 * W.length; };      // the scene shows the spoken words itself
-  for (const s of film.scenes) { if (!s.vo || !(mode === true || P && !same(s) || s.subs)) continue; let g = null; const area = Array.isArray(s.subs) ? s.subs : null; const T0 = s.t0 + s.v0; s.vo.words.forEach(([a, b, w], i, all) => { if (!g || g.w.length >= most || g.n + w.length > wide || /[.?!:;]$/.test(g.w.at(-1).s) || g.w.length > 3 && /,$/.test(g.w.at(-1).s) || a - all[i - 1][1] > .5) G.push(g = { a: T0 + a - .08, w: [], n: 0, area }); g.w.push({ s: w, at: T0 + a - .04 }); g.n += w.length + 1; g.b = T0 + b + .3; }); }
+  if (film.brief.captions === false || !FILM.voice) return; const G = [], most = P ? 3 : 7;
+  for (const s of film.scenes) {
+    if (!s.vo || !(written(s.spec, s.vo) || s.subs)) continue; s.spoken = 1; let g = null; const T0 = s.t0 + s.v0, pose = P && FILM.poses?.[String(s.spec.friend)], free = pose && W * .9 - H * .26 * pose.w / pose.h, wide = free ? 14 : P ? 20 : 40;
+    const area = free ? [s.spec.side === 'left' ? W * .95 - free / 2 : W * .05 + free / 2, free] : Array.isArray(s.subs) ? s.subs : null, calm = /^(plain|bloom|glow|silk|aurora|horizon)$/.test(s.wn) && !FULL.test(s.kind) && s.tn;      // free: beside the figure that stands in the scene
+    s.vo.words.forEach(([a, b, w], i, all) => { if (!g || g.w.length >= most || g.n + w.length > wide || /[.?!:;]$/.test(g.w.at(-1).s) || g.w.length > 3 && /,$/.test(g.w.at(-1).s) || a - all[i - 1][1] > .5) G.push(g = { a: T0 + a - .08, w: [], n: 0, area, under: s.under ? t => s.under(t - s.t0) : () => calm }); g.w.push({ s: w, at: T0 + a - .04 }); g.n += w.length + 1; g.b = T0 + b + .3; });
+  }
   if (!G.length) return; const fs = (P ? 78 : 46) * U, box = h('div', { id: 'subs', style: { position: 'absolute', left: 0, right: 0, bottom: H * (P ? .2 : .06), textAlign: 'center', fontSize: fs, fontWeight: 680, letterSpacing: '-.02em', lineHeight: 1.16, color: '#fff', zIndex: 90, textShadow: `0 0 ${.09 * fs}px rgba(0,0,0,.55), 0 ${.05 * fs}px ${.32 * fs}px rgba(0,0,0,.75)` } }); film.stage.append(box);
   G.forEach((g, i) => { g.b = Math.min(g.b, G[i + 1]?.a ?? 1e9); g.e = h('div', { style: { display: 'none', maxWidth: g.area ? g.area[1] : W * .86, margin: g.area ? `0 0 0 ${g.area[0] - g.area[1] / 2}px` : '0 auto' } }, g.w.map((q, k) => q.e = h('span', { text: (k ? ' ' : '') + q.s }))); box.append(g.e); }); const hot = css([.88, Math.max(.12, Math.min(.19, TONES.C)), TONES.H]);
-  film.subs = t => G.forEach(g => { const on = t >= g.a && t < g.b; g.e.style.display = on ? '' : 'none'; if (!on) return; const p = spring(t - g.a, 3, .8); g.e.style.transform = `scale(${f2(.9 + .1 * p)})`; g.w.forEach((q, k) => { q.e.style.color = t >= q.at && t < (g.w[k + 1]?.at ?? 1e9) ? hot : ''; }); });
+  film.subs = t => G.forEach(g => {
+    const on = t >= g.a && t < g.b; g.e.style.display = on ? '' : 'none'; if (!on) return; const p = spring(t - g.a, 3, .8), T = g.under(t), dark = T && !T.dark, full = dark && T.name === 'accent';
+    g.e.style.transform = `scale(${f2(.9 + .1 * p)})`; g.e.style.color = dark ? full ? T.dim : T.ink : ''; g.e.style.textShadow = dark ? `0 0 ${.12 * fs}px ${T.bg}, 0 0 ${.4 * fs}px ${T.bg}` : ''; g.w.forEach((q, k) => { q.e.style.color = t >= q.at && t < (g.w[k + 1]?.at ?? 1e9) ? dark ? full ? T.ink : T.a : hot : ''; });
+  });
 }
 /* a fixed, very faint noise tile: hides banding in gradients and costs the encoder almost nothing */
 function grain() {
@@ -262,6 +271,7 @@ async function audit() {
       seen.push({ r, label, e });
     }
     for (let i = 0; i < seen.length; i++) for (let j = i + 1; j < seen.length; j++) { const a = seen[i], b = seen[j]; if (a.e.contains(b.e) || b.e.contains(a.e) || a.e.dataset.bleed != null || b.e.dataset.bleed != null) continue; const w = Math.min(a.r.r, b.r.r) - Math.max(a.r.l, b.r.l), q = Math.min(a.r.b, b.r.b) - Math.max(a.r.t, b.r.t); if (w > 6 && q > 6 && w * q > .1 * Math.min((a.r.r - a.r.l) * (a.r.b - a.r.t), (b.r.r - b.r.l) * (b.r.b - b.r.t))) say(s, `${a.label} and ${b.label} overlap`); }
+    if (s.spoken && (!FULL.test(s.kind) || /^(versus|split)$/.test(s.kind))) { const to = H * (P ? .8 : .94), up = to - 1.16 * (P ? 78 : 46) * U; for (const { r, label } of seen) if (Math.min(r.b, to) - Math.max(r.t, up) > 6 && r.r > W * .1 && r.l < W * .9) say(s, `${label} stands where the spoken words are written`); }
     const need = s.words ? .3 + .2 * s.words : 0; if (s.next - s.cut < need) say(s, `${s.words} words in ${(s.next - s.cut).toFixed(1)} s: cut words or add "hold"`);
     for (const im of s.root.querySelectorAll('img')) if (!im.naturalWidth) say(s, `picture did not load: ${im.getAttribute('src')}`);
     (s.notes || []).forEach(m => say(s, m));

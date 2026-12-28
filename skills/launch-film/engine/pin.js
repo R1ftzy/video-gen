@@ -149,12 +149,13 @@
     let at = -1, sum = c.lead; const sets = plan.map(([[name, q], d, part], i) => {
       const g = part === 0 ? strong(i) : name === 'picture' || part === 1 && i % 4 !== 2 || part === 2 && i % 2 ? strong(i) : soft(part === 2 ? i % 4 < 2 : i % 8 < 4, i), box = h('div', { style: { position: 'absolute', left: 0, top: 0, width: W, height: H, overflow: 'hidden', background: g.bg, color: g.ink }, 'data-k': i }); layer.append(box);
       if (name === 'line') { const t = A.say; box.append(t.el); t.el.style.color = g.ink; t.el.style.setProperty('--a', g.ink === '#fff' ? css(fitC([.86, .14, TONES.H])) : L.a); t.place(base() * .075, W * (P ? .84 : .7), H * .26); place(t, W / 2, H / 2 + S * .82, .5, 0); t.time(.12); t.from = 0; d = Math.max(b * 3, readTime(t.n) + .5, t.done + .6); }
-      const from = at; at = sum + d; sum += d; return { name, box, from: i ? from : -1, d, draw: SCENE[name](box, g, q || items[i % items.length], S, A) };
+      const from = at; at = sum + d; sum += d; return { name, box, g, from: i ? from : -1, d, draw: SCENE[name](box, g, q || items[i % items.length], S, A) };
     });
     const voice = c.vo ? c.v0 + c.vo.dur : 0, end = Math.max(sum, voice); layer.append(mark);
     return {
       need: end, words: s.say ? A.say.n : 0, energy: 2.2, subs: !!c.vo, settle: () => end - .1, moments: () => sets.map((q, i) => (i ? q.from : c.lead) + Math.min(q.d * .8, 1.6)),
       cues: sets.slice(1).map((q, i) => [q.from, i < sets.length - 2 ? 'tick' : 'thud', i < 5 ? -20 : -17, { rate: .92 + .16 * key('r', i) }]),
+      under: t => { const { g } = sets.findLast(q => q.from <= t) || sets[0]; return { ...g, a: g.hi, dark: g.ink === '#fff' }; },
       draw(t) { const u = t + STILL + 1e-4; let k = sets.length - 1; while (k && sets[k].from > u) k--; sets.forEach((q, i) => { q.box.style.display = i === k ? '' : 'none'; }); sets[k].draw(u - Math.max(0, sets[k].from), sets[k].d); },
     };
   };

@@ -21,7 +21,7 @@ Decide this one time for each film.
 | `size`, `fps` | `16:9` `9:16` `1:1` `4:5`; 60 |
 | `music` | `auto` `pulse` `bright` `warm` `drive` `calm` `story` `none`, or a music file (its beat is found) |
 | `bpm`, `seed` | numbers; another `seed` gives other choices for all scenes |
-| `voice`, `speed`, `said`, `captions` | see "Voice". `captions`: `true` always, `false` never; without it, only where the spoken words are not on the screen |
+| `voice`, `speed`, `said`, `captions` | see "Voice". `captions`: `true` always, `false` never. Without it: in tall films and under a speaking face, but not where the scene itself shows the words. The scene keeps a free place for them |
 | `style`, `cast` | see "Drawn pictures" |
 | `world`, `fx`, `warm` | the same ground or the same word movement for all scenes; `warm: true` gives cream instead of white |
 
