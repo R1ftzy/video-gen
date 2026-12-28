@@ -161,6 +161,12 @@ def spoken(q, name, about, told):
     return " ".join(x for x in t if len(x) > 1 and (x.startswith("Meet ") or new(x))) or None
 
 
+COMMON = set("the and of to for with your you is that from it".split())
+def english(S):
+    """the built-in voices read only English. There, one word in six is one of these small words; in other languages almost none is"""
+    t = " ".join([S["about"], *(q["t"] for q in S["texts"])]).lower(); w = re.findall(r"[^\W\d_]+", t); return len(re.findall("[a-z]", t)) > .8 * sum(map(len, w)) and sum(x in COMMON for x in w) > .08 * len(w)
+
+
 def draft(S, url, look, secs, voice=None):
     """a brief of about `secs` seconds: hook, the product, one chapter for each good section, everything again, the end card"""
     pick = lambda k, lo, hi: [q["t"] for q in S["texts"] if q["k"] in k and lo <= size(q["t"]) <= hi]; host = urlparse(url).netloc.removeprefix("www."); about = clean(S["about"]); repo = re.match(r"https?://github\.com/([\w.-]+)/([\w.-]+)/?$", url); key = lambda x: re.sub(r"[\W_]+", "", x.lower())
@@ -221,6 +227,7 @@ def draft(S, url, look, secs, voice=None):
     heads = [p["h"] for p in parts if size(p["h"]) <= 4][:6]
     if len(heads) >= 3: L.append((2, {"wall": [*S["shots"], *heads]}))
     L += end; told = set()
+    voice = voice if english(S) else None
     if voice: [q.update({"vo": v}) for _, q in L if (v := spoken(q, name, first(about), told))]
     long = lambda: sum(max(SECS[next(k for k in SECS if k in q)], size(q.get("vo", "")) / 2.9 + .7) for _, q in L)
     for low in (5, 4, 3, 2, 1):                                                       # too long: the least important scenes go first, from the back

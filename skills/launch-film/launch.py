@@ -727,7 +727,7 @@ def new(d, url, a):
     if not url: B = {"name": d.name.replace("-", " ").title(), "accent": "#4F5BE8", "look": look, "scenes": [{"say": "Say the one thing that *matters*."}, {"prompt": "What the user types", "button": "Go"}, {"cards": ["zap:First benefit", "shield-check:Second benefit", "users:Third benefit"]}, {"logo": "One line people repeat", "cta": "Try it"}]}
     else:
         with sync_playwright() as pw: S = draft.capture(launch, pw, d, url)
-        B, secs = draft.draft(S, url, look, a.secs, a.voice); slug = lambda x: re.sub(r"[^a-z0-9]", "", x.lower().replace(".", "dot").replace("+", "plus"))
+        B, secs = draft.draft(S, url, look, a.secs, a.voice); a.voice and "voice" not in B and print("LOOK  the page is not in English, and the built-in voices read only English: this film has music and no voice. Your own recording can be the voice"); slug = lambda x: re.sub(r"[^a-z0-9]", "", x.lower().replace(".", "dot").replace("+", "plus"))
         for s in B["scenes"]:
             if "hub" in s: s["hub"] = [next((f"brand:{g}:{x}" for g in (slug(x), slug(x) + "dotjs") if slug(x) and brand_sign(g, d)), x) for x in s["hub"]]                 # a known name brings its sign
     if a.format: rules, F = plan(a.format); B = {k: v for k, v in B.items() if k != "scenes"} | F | ({"voice": a.voice} if a.voice else {})
@@ -763,11 +763,12 @@ def main():
     url = lambda s: s if re.match(r"https?://", s or "") else None; name = lambda u: Path(a.dir or re.sub(r"\W+", "-", m[1] if (m := re.match(r"https?://(?:www\.)?(?:github|gitlab)\.com/[^/]+/([^/?#]+)", u)) else urlparse(u).netloc.removeprefix("www.").rsplit(".", 1)[0]).strip("-") or "film")
     if a.cmd == "gpu": return gpu(a.what)
     if a.cmd == "test": a.what = a.what or "test"
+    if a.cmd == "new" and url(a.at): a.dir, a.what = a.dir or a.what, a.at              # new NAME ADDRESS
     link = url(a.cmd) or url(a.what); d = (name(link) if link else Path(a.dir or a.what or p.error("say which film, for example: launch.py sheet acme"))).resolve(); host = "" if a.here else far_host()
     if a.cmd == "test": d = Path(tempfile.gettempdir()) / "launch-film/test"       # it leaves nothing in the user's folder
     if not link and a.cmd in ("sheet", "render", "strip") and not (d / "brief.json").exists(): die(f"no {d}/brief.json. Go to the folder that holds the film, or start one with: launch.py new {d.name}")
     if host and a.cmd != "check":                                          # paths on the other side are plain folder names
-        rest = [x for x in sys.argv[1:] if x != "--here"]; rest = [d.name if x == a.what and not link else x for x in rest]; rest = [d.name if i and rest[i - 1] == "--dir" else x for i, x in enumerate(rest)]; rest += ["--dir", d.name] if link and not a.dir else []
+        rest = [x for x in sys.argv[1:] if x != "--here"]; rest = [d.name if x == (a.dir if link else a.what) else x for x in rest]; rest = [d.name if i and rest[i - 1] == "--dir" else x for i, x in enumerate(rest)]; rest += ["--dir", d.name] if link and not a.dir else []
         sys.exit(far(host, "launch.py", rest, d, outside(d)))
     if url(a.cmd): new(d, a.cmd, a); sheet(d, a); return render(d, a)
     if a.cmd == "new": return new(d, link, a)

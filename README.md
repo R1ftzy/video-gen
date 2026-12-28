@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://github.com/insightLegion/video-gen/releases/download/v2.0/teaser.mp4"><img src="docs/images/hero.webp" width="100%" alt="Moments from the films made by this script: large words, an old lighthouse keeper, an anime girl with a red umbrella, stick figures, gold letters at sunset, charts and a rocket start"></a>
+  <img src="docs/images/hero.webp" width="100%" alt="Moments from the films made by this script: large words, a rocket start, stick figures, a laptop, bars that grow, and layers in space">
 </p>
 
 <h1 align="center">Launch Film</h1>
@@ -30,50 +30,28 @@ Each film below comes from one short brief and one command. Click a picture to g
 
 <table>
 <tr>
-<td width="50%" valign="top"><a href="https://github.com/insightLegion/video-gen/releases/download/v2.0/version-2.mp4"><img width="100%" src="docs/images/films/version-2.webp" alt="Launch film for version 2: green light, giant letters, drawings and stick figures"></a><br><b>Launch film: version 2</b> · 1:04<br><sub>What is new in this skill. The look is <code>bloom</code>. <a href="films/version-2/brief.json">Brief</a> · <a href="films/version-2/credits.txt">credits</a></sub></td>
-<td width="50%" valign="top"><a href="https://github.com/insightLegion/video-gen/releases/download/v2.0/yc.mp4"><img width="100%" src="docs/images/films/yc.webp" alt="Startup launch film for this skill"></a><br><b>YC-style launch</b> · 1:44<br><sub>Pain, name, demo, proofs, one number, the ask. <a href="films/yc/brief.json">Brief</a> · <a href="films/yc/credits.txt">credits</a></sub></td>
+<td width="50%" valign="top"><a href="https://github.com/insightLegion/video-gen/releases/download/v1.0/film-skills.mp4"><img width="100%" src="docs/images/films/film-skills.webp" alt="Launch film for the project film-skills"></a><br><b>Launch film with a voice</b> · 1:35<br><sub>For an open-source project, with its own pictures. <a href="films/film-skills/brief.json">Brief</a> · <a href="films/film-skills/credits.txt">credits</a></sub></td>
+<td width="50%" valign="top"><a href="https://github.com/insightLegion/video-gen/releases/download/v1.0/launch-film.mp4"><img width="100%" src="docs/images/films/launch-film.webp" alt="Launch film cut to music"></a><br><b>Launch film to music</b> · 1:39<br><sub>No voice. 27 scenes in chapters, cut on the beat. <a href="films/launch-film/brief.json">Brief</a> · <a href="films/launch-film/credits.txt">credits</a></sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="https://github.com/insightLegion/video-gen/releases/download/v2.0/small-lights.mp4"><img width="100%" src="docs/images/films/small-lights.webp" alt="Story of an old lighthouse keeper who looks for a new light"></a><br><b>Realistic story</b> · 1:55<br><sub>The same man in each picture, and the pictures move. <a href="films/small-lights/brief.json">Brief</a> · <a href="films/small-lights/credits.txt">credits</a></sub></td>
-<td width="50%" valign="top"><a href="https://github.com/insightLegion/video-gen/releases/download/v2.0/umbrella-girl.mp4"><img width="100%" src="docs/images/films/umbrella-girl.webp" alt="Anime story of a girl with a red umbrella and a fox made of light"></a><br><b>Anime story</b> · 0:41<br><sub>Two characters, seven pictures, three of them move. <a href="films/umbrella-girl/brief.json">Brief</a> · <a href="films/umbrella-girl/credits.txt">credits</a></sub></td>
+<td width="50%" valign="top"><a href="https://github.com/insightLegion/video-gen/releases/download/v1.0/one-light-day.mp4"><img width="100%" src="docs/images/films/one-light-day.webp" alt="Documentary about Voyager 1"></a><br><b>Documentary</b> · 1:36<br><sub>Voyager 1, with pictures that the script finds at NASA. <a href="films/one-light-day/brief.json">Brief</a> · <a href="films/one-light-day/credits.txt">credits</a></sub></td>
+<td width="50%" valign="top"><a href="https://github.com/insightLegion/video-gen/releases/download/v1.0/hubble.mp4"><img width="100%" src="docs/images/films/hubble.webp" alt="Documentary about the repair of the Hubble telescope"></a><br><b>True story</b> · 2:11<br><sub>How people repaired the Hubble telescope in orbit. <a href="films/hubble/brief.json">Brief</a> · <a href="films/hubble/credits.txt">credits</a></sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="https://github.com/insightLegion/video-gen/releases/download/v2.0/stick-story.mp4"><img width="100%" src="docs/images/films/stick-story.webp" alt="Story of a founder, told with stick figures"></a><br><b>Stick figures</b> · 0:44<br><sub>One line is one action. No picture model is necessary. <a href="films/stick-story/brief.json">Brief</a> · <a href="films/stick-story/credits.txt">credits</a></sub></td>
-<td width="50%" valign="top"><a href="https://github.com/insightLegion/video-gen/releases/download/v2.0/real.mp4"><img width="100%" src="docs/images/films/real.webp" alt="Words and a laptop in real light: a gallery, a sunset, a desk, snow and a wet street at night"></a><br><b>Realistic 3D</b> · 0:30<br><sub>Real light and real surfaces, from Blender. <a href="films/real/brief.json">Brief</a> · <a href="films/real/credits.txt">credits</a></sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><a href="https://github.com/insightLegion/video-gen/releases/download/v2.0/film-skills.mp4"><img width="100%" src="docs/images/films/film-skills.webp" alt="Launch film for the project film-skills"></a><br><b>Launch film with a voice</b> · 1:35<br><sub>For an open-source project, with its own pictures. <a href="films/film-skills/brief.json">Brief</a> · <a href="films/film-skills/credits.txt">credits</a></sub></td>
-<td width="50%" valign="top"><a href="https://github.com/insightLegion/video-gen/releases/download/v2.0/launch-film.mp4"><img width="100%" src="docs/images/films/launch-film.webp" alt="Launch film cut to music"></a><br><b>Launch film to music</b> · 1:39<br><sub>No voice. 27 scenes in chapters, cut on the beat. <a href="films/launch-film/brief.json">Brief</a> · <a href="films/launch-film/credits.txt">credits</a></sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><a href="https://github.com/insightLegion/video-gen/releases/download/v2.0/one-light-day.mp4"><img width="100%" src="docs/images/films/one-light-day.webp" alt="Documentary about Voyager 1"></a><br><b>Documentary</b> · 1:36<br><sub>Voyager 1, with pictures that the script finds at NASA. <a href="films/one-light-day/brief.json">Brief</a> · <a href="films/one-light-day/credits.txt">credits</a></sub></td>
-<td width="50%" valign="top"><a href="https://github.com/insightLegion/video-gen/releases/download/v2.0/hubble.mp4"><img width="100%" src="docs/images/films/hubble.webp" alt="Documentary about the repair of the Hubble telescope"></a><br><b>True story</b> · 2:11<br><sub>How people repaired the Hubble telescope in orbit. <a href="films/hubble/brief.json">Brief</a> · <a href="films/hubble/credits.txt">credits</a></sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><a href="https://github.com/insightLegion/video-gen/releases/download/v2.0/keeling.mp4"><img width="100%" src="docs/images/films/keeling.webp" alt="Data film about carbon dioxide in the air"></a><br><b>Data story</b> · 1:31<br><sub>The lines run while the voice says the numbers. <a href="films/keeling/brief.json">Brief</a> · <a href="films/keeling/credits.txt">credits</a></sub></td>
-<td width="50%" valign="top"><a href="https://github.com/insightLegion/video-gen/releases/download/v2.0/gps.mp4"><img width="100%" src="docs/images/films/gps.webp" alt="Explainer about satellite navigation"></a><br><b>Explainer</b> · 1:32<br><sub>How four clocks find your phone. <a href="films/gps/brief.json">Brief</a> · <a href="films/gps/credits.txt">credits</a></sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><a href="https://github.com/insightLegion/video-gen/releases/download/v2.0/howto.mp4"><img width="100%" src="docs/images/films/howto.webp" alt="Tutorial for this skill"></a><br><b>Tutorial</b> · 1:08<br><sub>How to use this skill, in four steps. <a href="films/howto/brief.json">Brief</a> · <a href="films/howto/credits.txt">credits</a></sub></td>
-<td width="50%" valign="top"><a href="https://github.com/insightLegion/video-gen/releases/download/v2.0/changelog.mp4"><img width="100%" src="docs/images/films/changelog.webp" alt="Changelog film with many drawn themes"></a><br><b>Changelog</b> · 0:53<br><sub>What one commit brought to a project. <a href="films/changelog/brief.json">Brief</a> · <a href="films/changelog/credits.txt">credits</a></sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><a href="https://github.com/insightLegion/video-gen/releases/download/v2.0/teaser.mp4"><img width="100%" src="docs/images/films/teaser.webp" alt="Teaser for this skill"></a><br><b>Teaser</b> · 0:23<br><sub>Fast words to music, before a launch. <a href="films/teaser/brief.json">Brief</a> · <a href="films/teaser/credits.txt">credits</a></sub></td>
-<td width="50%" valign="top"><a href="https://github.com/insightLegion/video-gen/releases/download/v2.0/reel1.mp4"><img width="100%" src="docs/images/films/reel1.webp" alt="Tall reel about the colour of the sky"></a><br><b>Reel, 9:16</b> · 0:31<br><sub>Why the sky is blue, with free footage. <a href="films/reel1/brief.json">Brief</a> · <a href="films/reel1/credits.txt">credits</a></sub></td>
+<td width="50%" valign="top"><a href="https://github.com/insightLegion/video-gen/releases/download/v1.0/keeling.mp4"><img width="100%" src="docs/images/films/keeling.webp" alt="Data film about carbon dioxide in the air"></a><br><b>Data story</b> · 1:31<br><sub>The lines run while the voice says the numbers. <a href="films/keeling/brief.json">Brief</a> · <a href="films/keeling/credits.txt">credits</a></sub></td>
+<td width="50%" valign="top"><a href="https://github.com/insightLegion/video-gen/releases/download/v1.0/changelog.mp4"><img width="100%" src="docs/images/films/changelog.webp" alt="Changelog film with many drawn themes"></a><br><b>Changelog</b> · 0:53<br><sub>What one commit brought to a project. <a href="films/changelog/brief.json">Brief</a> · <a href="films/changelog/credits.txt">credits</a></sub></td>
 </tr>
 </table>
 
 ## Which kind of picture
 
-Flat motion graphics are the standard. They are fast, and words are easy to read on them. Use the other kinds only when the film needs them:
+Flat motion graphics are the standard. They are fast, and words are easy to read on them. Use the other kinds only when the film needs them. Realistic and anime characters are being changed now: we compare new models, and films with them come here again after that.
 
 | Kind | Use it for | You write |
 |---|---|---|
 | Flat motion graphics | launch films, explainers, numbers, tutorials | nothing more, this is the standard |
 | Stick figures | a small story about people | [`stick`](docs/guide.md#characters) |
-| Drawn pictures, realistic or anime | a story with characters that stay the same | [`picture` and `cast`](docs/guide.md#characters) |
 | Found pictures and footage | documentaries, true stories | [`search:`](docs/guide.md#pictures-and-footage) |
-| Realistic 3D from Blender | words, a laptop, a logo or a 3D figure in real light | [`"real": {}`](docs/guide.md#realistic-films) |
 
 ## One line, one scene
 
@@ -90,11 +68,7 @@ This is what you write, or what Claude writes for you. `vo` holds the spoken wor
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/images/lines/stick.webp" width="100%" alt="Two stick figures meet in a street, and one asks a question"><br><sub><code>{"stick": ["Ana: walks in with a laptop", "Ben: walks in", "Ben: says What is it?"], "set": "street", "vo": "^So she went out to tell the world. ^The world had ^one question."}</code></sub></td>
-<td width="50%" valign="top"><img src="docs/images/lines/picture.webp" width="100%" alt="An old man in a small boat looks up at a very large moon"><br><sub><code>{"picture": "Tomas sits in a small wooden rowing boat on a calm dark sea and looks up at an enormous full moon, seen from the side, moonlight on the water", "live": "The small boat rocks gently on the water, the man looks up at the moon and breathes, moonlight glitters on the waves", "air": "none", "vo": "He asked the moon. &lt;0.4&gt; But the moon was much too far away."}</code></sub></td>
-</tr>
-<tr>
 <td width="50%" valign="top"><img src="docs/images/lines/found.webp" width="100%" alt="An archive picture of a rocket start"><br><sub><code>{"picture": "search: PIA21746", "move": "up", "air": "oldfilm", "feel": "hope", "name": "5 September 1977", "role": "Cape Canaveral, Florida", "vo": "It left Earth on the fifth of September, nineteen seventy-seven."}</code></sub></td>
-<td width="50%" valign="top"><img src="docs/images/lines/blender.webp" width="100%" alt="The words Real gold in gold letters over quiet water at sunset"><br><sub><code>{"blender": "Real *gold*", "set": "sunset", "material": "gold", "vo": "Gold, over quiet water."}</code></sub></td>
 </tr>
 </table>
 
@@ -125,8 +99,6 @@ On a Mac, the work can run on a Linux computer that you reach by SSH ([how](docs
 Then ask Claude Code:
 
 > Make a 90 second launch film for https://your-site.com
-
-> Make an anime story of 60 seconds about a girl who sells umbrellas
 
 > Cut three short clips from talk.mp4
 

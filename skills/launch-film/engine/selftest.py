@@ -37,6 +37,12 @@ def run(L):
     if not rig.WIN: subprocess.run([sys.executable, "-c", "import multiprocessing as mp, os, sys, time; sys.path.insert(0, sys.argv[1]); import far; mp.get_context('fork').Process(target=lambda: (far.leave(), time.sleep(60))).start(); time.sleep(.5); os._exit(1)", str(L.HERE / "engine")], stdout=subprocess.PIPE, timeout=10); # a worker that stays keeps the pipe open: timeout
     with tempfile.TemporaryDirectory() as t:  # two lines of subtitles are never on the screen together
         L.subtitles({"voice": {0: {"words": [(0, 1, "One."), (1.05, 2, "Two.")]}}}, {"scenes": [{"voice": {"t": 3}}]}, Path(t) / "a.mp4"); assert "00:00:03,000 --> 00:00:04,050\nOne.\n\n2\n00:00:04,050 --> 00:00:05,150\nTwo." in (Path(t) / "a.srt").read_text()
+    from unittest.mock import patch                                          # new NAME ADDRESS: the name is the folder, here and on a second computer
+    for host in ("", "box"):
+        with patch.object(sys, "argv", ["launch.py", "new", "films/acme", "https://a.dev"]), patch.object(L, "far_host", lambda: host), patch.object(L, "new") as here, patch.object(L, "far", return_value=0) as there:
+            try: L.main()
+            except SystemExit: pass
+        assert there.call_args[0][2] == ["new", "acme", "https://a.dev"] and there.call_args[0][3].name == "acme" if host else here.call_args[0][0].name == "acme" and here.call_args[0][1] == "https://a.dev", host
     # files that people really have: a browser recording without a length, a turned phone photo, names with ' and ,
     assert (rig.seconds("1:12"), rig.seconds(4), rig.seconds("1:00:02.5")) == (72, 4, 3602.5)
     with tempfile.TemporaryDirectory(prefix="it's a, test [1]") as t:
@@ -57,7 +63,8 @@ def run(L):
         class Quiet(http.server.SimpleHTTPRequestHandler): log_message = lambda *a: None
         web = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=t)); threading.Thread(target=web.serve_forever, daemon=True).start(); url = f"http://127.0.0.1:{web.server_port}/"
         with L.sync_playwright() as pw:
-            B, _ = draft.draft(draft.capture(L.launch, pw, d, url), url, "studio", 90, "clear"); assert not L.faults(B), (L.faults(B), B); assert all(json.dumps(B, ensure_ascii=False).count(h) > 1 for h in H), ("each heading is shown and spoken", B["scenes"])
+            B, _ = draft.draft(draft.capture(L.launch, pw, d, url), url, "studio", 90, "clear"); assert not L.faults(B), (L.faults(B), B); assert all(h in json.dumps(B, ensure_ascii=False) for h in H) and "voice" not in B and not any("vo" in s for s in B["scenes"]), ("each heading is shown, and an English voice does not read Russian", B)
+            said = lambda about, *t: draft.english({"about": about, "texts": [{"t": x} for x in t]}); assert said("Acme keeps the notes of your team in one place.", "Ship faster") and not said("Acme speichert die Notizen im Team an einem Ort.", "Schneller zum Ziel", "Install it") and not said("", "富士山は日本の山である。", "The Free Encyclopedia"), "which pages an English voice can read"
             try: draft.capture(L.launch, pw, d, url + "missing"); raise AssertionError("the page of an error was used")
             except SystemExit as e: assert "404" in str(e), e
         web.shutdown()
