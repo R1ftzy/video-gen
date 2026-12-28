@@ -131,6 +131,7 @@ A scene with only `vo` shows the spoken words.
 - With words: `says It works!`, or a colon after any verb: `waves: Hello!`. Keep them under 8 words.
 - Alone: `waves` `points` `explains` `types` `sits` `thinks` `has an idea` `shrugs` `cheers` `laughs` `is sad` `is angry` `falls` `sleeps` `phones` `shakes hands` `dances` `waits`.
 - `both:` or `all:` moves all figures. The first figure is plain, the second has hair, the third has a cap.
+- The field `wear` of the film dresses figures by name, in all scenes: `{"Ravi": "tilak", "Imran": "cap"}`. `tilak` is an orange mark on the forehead, `cap` is a black prayer cap.
 
 ## Drawn pictures
 

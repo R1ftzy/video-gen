@@ -5,6 +5,11 @@
    the height of the body, x points forward, y points up and the ground is 0. Feet that stand do not slide: the step follows the way. */
 {
   const HEAD = .1, NECK = .035, BACK = .275, ARM = .165, LEG = .245, TURN = TAU / 360;
+  /* what a figure wears by "wear" in the brief, in place of its hair: a mark on the forehead, or a round prayer cap with a light edge, so that it shows on a dark head too */
+  const WEAR = {
+    tilak: () => svg('path', { d: 'M.015 -.09V-.05', stroke: '#FF6A00', 'stroke-width': .024, fill: 'none' }),
+    cap: T => svg('path', { d: `M${-HEAD * 1.04} ${-HEAD * .42}C${-HEAD * 1.04} ${-HEAD * 1.5} ${HEAD * 1.04} ${-HEAD * 1.5} ${HEAD * 1.04} ${-HEAD * .42}Q0 ${-HEAD * .66} ${-HEAD * 1.04} ${-HEAD * .42}Z`, stroke: T.bg, 'stroke-width': .012, fill: '#0B0B0D' }),
+  };
   const mixed = (a, b, p) => typeof a === 'number' ? lerp(a, b, p) : Array.isArray(a) ? a.map((v, i) => lerp(v, b[i], p)) : p < .5 ? a : b;
   const blend = (a, b, p) => { if (p >= 1) return b; const o = {}; for (const k in b) o[k] = k in a ? mixed(a[k], b[k], p) : b[k]; return o; };
   /* from a to b with two bones: [joint, end that can be reached] */
@@ -88,7 +93,7 @@
     const near = Q.some(q => q.act === 'meet') ? .69 : Q.some(q => q.act === 'give') ? .84 : 1.05;      // hands must reach each other
     const F = names.map((name, k) => {
       const g = svg('g', { 'stroke-width': thick }), ink = T.ink, dull = `color-mix(in srgb, ${T.ink} 62%, ${T.bg})`, limb = (col, w = thick) => svg('path', { fill: 'none', stroke: col, 'stroke-width': w }), el = { legB: limb(dull), armB: limb(dull), back: limb(ink, thick * 1.12), legA: limb(ink), head: svg('circle', { r: HEAD, fill: ink }), face: svg('g'), armA: limb(ink) };
-      const eyes = [0, 1].map(() => svg('ellipse', { fill: T.bg })), brows = [0, 1].map(() => svg('path', { stroke: T.bg, 'stroke-width': .011, fill: 'none' })), mouth = svg('path', { stroke: T.bg, 'stroke-width': .012, fill: T.bg }); const sign = [null, svg('path', { d: `M-.045 ${-HEAD * .86}q-.012 -.05 -.05 -.062M.004 ${-HEAD * .97}q0 -.05 -.03 -.078M.052 ${-HEAD * .84}q.012 -.045 -.006 -.082`, stroke: ink, 'stroke-width': .02, fill: 'none' }), svg('path', { d: `M${-HEAD * 1.03} ${-HEAD * .3}A${HEAD * 1.06} ${HEAD * 1.06} 0 0 1 ${HEAD * 1.03} ${-HEAD * .3}L${HEAD * 1.75} ${-HEAD * .22}`, stroke: T.a, 'stroke-width': .02, fill: T.a })][k]; if (sign) el.sign = sign;
+      const eyes = [0, 1].map(() => svg('ellipse', { fill: T.bg })), brows = [0, 1].map(() => svg('path', { stroke: T.bg, 'stroke-width': .011, fill: 'none' })), mouth = svg('path', { stroke: T.bg, 'stroke-width': .012, fill: T.bg }); const own_ = [null, svg('path', { d: `M-.045 ${-HEAD * .86}q-.012 -.05 -.05 -.062M.004 ${-HEAD * .97}q0 -.05 -.03 -.078M.052 ${-HEAD * .84}q.012 -.045 -.006 -.082`, stroke: ink, 'stroke-width': .02, fill: 'none' }), svg('path', { d: `M${-HEAD * 1.03} ${-HEAD * .3}A${HEAD * 1.06} ${HEAD * 1.06} 0 0 1 ${HEAD * 1.03} ${-HEAD * .3}L${HEAD * 1.75} ${-HEAD * .22}`, stroke: T.a, 'stroke-width': .02, fill: T.a })][k], worn = WEAR[FILM.brief.wear?.[name]]?.(T), sign = worn || own_; if (sign) el.sign = sign;
       el.face.append(...eyes, ...brows, mouth); g.append(el.legB, el.armB, el.back, el.legA, el.head, el.face, ...(sign ? [sign] : []), el.armA); world.append(g);
       const own = Q.filter(q => q.who === name || q.who === '*'), slot = n === 1 ? 0 : (k - (n - 1) / 2) * Math.min(near, wide * .84 / n), face = k ? -1 : 1;
       return { name, g, el, eyes, brows, mouth, own, slot, face };
