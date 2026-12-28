@@ -41,7 +41,7 @@ STYLES = {                                                                  # ea
     "storybook": "gouache illustration for children, clean rounded shapes, soft grain, warm light against deep teal shadows",
     "paper": "everything is cut out of coloured card and stacked in layers, paper craft diorama, visible paper edges and fibres, flat matte shapes, real shadows between the layers, a warm lamp from one side",
     "collage": "mid-century cut-paper collage, black and white halftone photo pieces on flat strong colours, torn paper edges",
-    "clay": "stop-motion clay figures in a handmade miniature set, visible fingerprints, warm key light, cool rim light, shallow depth of field",
+    "clay": "stop-motion clay film, figures and houses shaped by hand from plasticine, fingerprints and soft dents everywhere, thick round simple shapes, handmade miniature set, warm key light, cool rim light",
     "comic": "bold comic book art, thick ink outlines, halftone shading, strong flat colours, deep black shadows",
     "noir": "black and white graphic novel, hard shadows, deep blacks, one small bright light",
     "ink": "black ink and wash drawing on cream paper, loose brush lines, much empty paper, one red accent",
