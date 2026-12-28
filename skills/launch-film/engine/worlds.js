@@ -98,8 +98,9 @@ function soften(src) {
   const im = IMG[src], w = Math.round(W / 8), hh = Math.round(H / 8), cv = h('canvas', { width: w, height: hh, style: { left: 0, top: 0, width: W, height: H } }), q = cv.getContext('2d', { willReadFrequently: true }), k = Math.max(w / im.width, hh / im.height) * 1.12;
   q.filter = `blur(${f2(24 * U / 8)}px) saturate(1.15)`; q.drawImage(im, (w - im.width * k) / 2, (hh - im.height * k) / 2, im.width * k, im.height * k); return { cv, L: light(q, w, hh, .25, .75) };
 }
-/* a story ends on its last picture, out of focus; the veil is only as strong as the words need */
+/* a story ends on its last picture, out of focus; the veil is only as strong as the words need. Under white words, a bright spot becomes grey: the average of the picture does not show it */
 function after(box, T, { cv, L }) {
+  if (T.dark) { const q = cv.getContext('2d'), d = q.getImageData(0, 0, cv.width, cv.height), p = d.data; for (let i = 0; i < p.length; i += 4) { const k = (1 + (.2126 * lin(p[i] / 255) + .7152 * lin(p[i + 1] / 255) + .0722 * lin(p[i + 2] / 255)) / .14) ** -.45; for (let j = 0; j < 3; j++) p[i + j] *= k; } q.putImageData(d, 0, 0); L = light(q, cv.width, cv.height, .25, .75); }
   const want = T.dark ? .07 : .7, a = clamp(T.dark ? 1 - want / L : (want - L) / (1 - L), .18, .8); box.append(cv, h('div', { style: { inset: 0, background: `rgba(${T.dark ? '6,8,14' : '255,255,255'},${f2(a)})` } }));
   return t => { cv.style.transform = `scale(${(1.02 + .008 * t).toFixed(4)})`; };
 }

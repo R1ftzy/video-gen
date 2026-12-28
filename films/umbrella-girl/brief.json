@@ -1,0 +1,17 @@
+{
+ "name": "The Umbrella Girl", "look": "story", "accent": "#F5B841", "voice": "tale", "style": "anime",
+ "cast": {
+  "Mira": "a twelve-year-old girl with short messy black hair, big brown eyes and a yellow raincoat",
+  "Kit": "a small fox made of glowing golden light"
+ },
+ "scenes": [
+  {"picture": "A narrow street of a big city at night in heavy rain, hundreds of coloured umbrellas hang over the door of a tiny shop with warm yellow light, blue and pink neon light on the wet stones", "vo": "In a city where it always rained, <0.2> there was a very small shop.", "move": "push", "air": "rain"},
+  {"picture": "Mira leans over the wooden counter of a tiny umbrella shop with wide eyes, Kit sleeps curled up on the counter and lights her face gold, dark blue shop behind her", "vo": "One night, Mira found something asleep on the counter.", "live": "Kit breathes slowly in its sleep, its golden light grows and fades, Mira leans closer and blinks", "air": "none"},
+  {"picture": "Close view of Kit who looks out of a rainy window at the dark sky, its golden light shines on the wet glass, raindrops run down", "vo": "It was warm. It was bright. <0.3> And it did not belong down here.", "move": "pull"},
+  {"picture": "Mira runs up a long steep stair street in the rain with a huge red umbrella, Kit runs beside her, water splashes around her red boots, neon lights behind them, low camera, strong movement", "vo": "So she took the biggest umbrella in the shop, <0.2> and she ran.", "live": "Mira runs up the stairs, Kit runs beside her, water splashes, the rain falls fast", "air": "rain"},
+  {"picture": "Mira hangs from a huge red umbrella high in the air above a rainy city at night, Kit sits on her shoulder, thousands of small yellow windows far below, dark storm clouds around them, wide view", "vo": "The wind did the rest.", "move": "up", "air": "rain"},
+  {"picture": "Above an endless sea of white clouds at night, Mira floats under a huge red umbrella and looks up, Kit jumps from her hand into an enormous sky full of stars and leaves a long golden trail, very wide view", "vo": "And above the rain, <0.4> there was a sky that nobody in the city had ever seen.", "live": "Kit floats beside her hand and its golden light grows and fades, her hair and her coat move softly in the wind, the clouds drift slowly", "air": "stars"},
+  {"picture": "Early morning, wet city roofs shine in an orange sunrise, Mira stands on a roof with a closed red umbrella and smiles, people in the streets below look up at the clear blue sky, wide view", "vo": "In the morning, the whole city looked up. <0.5> And not one person bought an umbrella.", "move": "pull", "air": "none"},
+  {"logo": "The end."}
+ ]
+}
