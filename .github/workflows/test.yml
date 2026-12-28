@@ -31,6 +31,10 @@ jobs:
         run: uvx playwright install-deps chromium
       - name: self-test
         run: uv run --script skills/launch-film/launch.py test
+      - name: the way to a card, drawn in software here
+        if: runner.os == 'Windows'
+        env: {LAUNCH_GPU: any}
+        run: uv run --script skills/launch-film/launch.py gpu d3d11
       - name: sheet of all cuts
         run: uv run --script skills/launch-film/launch.py sheet films/cuts
       - name: a short film with a voice

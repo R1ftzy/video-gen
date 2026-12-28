@@ -11,9 +11,9 @@ cores = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os
 def nvidia():
     """(name, memory in GB) of the NVIDIA card, or None. LAUNCH_GPU=0 switches it off"""
     if os.environ.get("LAUNCH_GPU") == "0": return None
-    try: r = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=20)
+    try: r = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=20)
     except (OSError, subprocess.TimeoutExpired): return None
-    m = re.match(r"(.+?),\s*(\d+)", r.stdout); return (m[1], round(int(m[2]) / 1024)) if m and not r.returncode else None
+    m = re.match(r"(.+?),\s*(\d+),\s*(\S+)", r.stdout); return (m[1], round(int(m[2]) / 1024), m[3]) if m and not r.returncode else None
 
 
 @functools.cache

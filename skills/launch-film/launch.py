@@ -12,6 +12,7 @@
   launch.py render acme               acme/film.mp4 with sound, then checked   (--size 9:16, --draft, --out FILE)
   launch.py test                      checks the skill itself: names, documents, and one small film
   launch.py strip acme 12.4           twelve frames around second 12.4, to look at one move
+  launch.py gpu                       what an NVIDIA card does here; it is tried again
 """
 import argparse, atexit, base64, difflib, hashlib, io, json, math, mimetypes, os, platform, queue, re, shutil, subprocess, sys, tempfile, time, urllib.request
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
@@ -33,10 +34,11 @@ SPARE = "check x arrow-up arrow-right plus paperclip mic lock".split()
 CAPS = {w: i for i, ws in {"command:cmd": "cmd command ⌘", "option:option": "option opt ⌥", "arrow-big-up:shift": "shift ⇧", "corner-down-left:enter": "enter return ↵ ⏎", "arrow-right-to-line:tab": "tab ⇥", "delete:delete": "backspace ⌫", "arrow-up:": "up ↑", "arrow-down:": "down ↓", "arrow-left:": "left ←", "arrow-right:": "right →"}.items() for w in ws.split()}      # keys that have a sign
 UA = {"User-Agent": "launch-film/1.0"}; mimetypes.add_type("text/javascript", ".js"); mimetypes.add_type("image/webp", ".webp"); mimetypes.add_type("font/woff2", ".woff2")      # Windows takes these from its registry, where they can be missing or wrong
 FAST = ["--enable-begin-frame-control", "--run-all-compositor-stages-before-draw", "--disable-threaded-animation", "--disable-threaded-scrolling", "--disable-checker-imaging",
-        "--disable-image-animation-resync", "--enable-surface-synchronization", "--font-render-hinting=none", "--disable-lcd-text", "--force-color-profile=srgb", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist",
+        "--disable-image-animation-resync", "--enable-surface-synchronization", "--font-render-hinting=none", "--disable-lcd-text", "--force-color-profile=srgb", "--use-gl=angle", "--ignore-gpu-blocklist",
         "--disable-gpu-rasterization"]                                     # without this a part of an earlier scene stays on the screen now and then
+GL = lambda film: [f"--use-angle={film['gl']}", "--enable-gpu"] if film.get("gl") else ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]      # 3D and pictures: on the card, or on the processor
 stable = lambda *k: int(hashlib.sha256("|".join(map(str, k)).encode()).hexdigest()[:8], 16)
-NOTES = []
+NOTES = []; CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "launch-film"
 die = lambda m: sys.exit(f"launch.py: {m}")
 
 
@@ -325,7 +327,7 @@ def launch(pw, args):
 class Stage:
     """The film page in a browser that only draws when told to."""
     def __init__(s, pw, film, d, scale=1.0):
-        W, H = film["size"]; s.b = launch(pw, FAST + ["--disable-gpu-compositing"] * (scale < 1)); p = s.page = s.b.new_context(viewport={"width": W, "height": H}, device_scale_factor=scale).new_page(); s.errors = []; s.n = 0
+        W, H = film["size"]; s.b = launch(pw, FAST + GL(film) + ["--disable-gpu-compositing"] * (scale < 1)); p = s.page = s.b.new_context(viewport={"width": W, "height": H}, device_scale_factor=scale).new_page(); s.errors = []; s.n = 0
         def serve(r):
             path = unquote(urlparse(r.request.url).path); f = (d / path[3:] if path.startswith("/p/") else HERE / path[1:]).resolve()
             if film.get("drawing") and (f.parent / "job.json").is_file(): await_frame(f)
@@ -344,6 +346,45 @@ class Stage:
             s.n += 1; r = s.cdp.send("HeadlessExperimental.beginFrame", {"frameTimeTicks": 1e6 + s.n * 33.333, "interval": 33.333, "screenshot": {"format": "jpeg", "quality": q, "optimizeForSpeed": True}})
             if "screenshotData" in r: return base64.b64decode(r["screenshotData"])
         die(f"the browser gave no picture at {t:.2f} s")
+
+
+# ---------- an NVIDIA card ----------
+def card(again=False):
+    """What the card takes over: {"gl": the browser draws 3D and pictures with it, "nvenc": ffmpeg writes the video with it}. It is tried one time for each card and driver,
+    each way in a program of its own, because a driver can crash or hang. It is used only when it draws the same picture as the processor, and sooner."""
+    if not nvidia(): return {}
+    f = CACHE / f"card-{stable(*nvidia()):08x}.json"
+    if again or not f.exists():
+        q = {"nvenc": 1} if nvenc() else {}
+        for kind in ("vulkan", "d3d11") if WIN else ("vulkan", "gl-egl"):
+            try: r = subprocess.run([sys.executable, str(HERE / "launch.py"), "gpu", kind], capture_output=True, text=True, timeout=180)
+            except subprocess.TimeoutExpired: continue
+            if not r.returncode: q.update(json.loads(r.stdout.splitlines()[-1])); break
+        f.parent.mkdir(parents=True, exist_ok=True); f.write_text(json.dumps(q)); print(f'{nvidia()[0]}: 3D and pictures on the {"card" if "gl" in q else "processor"}, video files on the {"card" if "nvenc" in q else "processor"} (launch.py gpu says more)', file=sys.stderr)
+    return json.loads(f.read_text())
+
+
+def same_picture(kind):
+    """The frames of a small film with solid letters, a picture with depth and flat words, from the card and from the processor: {"gl", "ms": [card, processor]}, or it ends with the reason"""
+    with tempfile.TemporaryDirectory() as t:
+        d = Path(t); (d / "brief.json").write_text(json.dumps({"name": "Card", "accent": "#5B4BFF", "scenes": [{"chapter": "Now", "style": "solid"}, {"say": "x"}, {"say": "It *works*."}]})); film, _ = load(d, argparse.Namespace(seed=1, size=None, draft=True)); g = "/engine/grounds/hills.webp"
+        film["brief"]["scenes"][1] = {"picture": "hills"}; film["pictures"][1] = [{"src": g, "depth": g, "w": 1920, "h": 1080}]; film["images"].append(g); got = {}
+        for gl in ("", kind):
+            with sync_playwright() as pw:
+                s = Stage(pw, {**film, "gl": gl}, d); at = [q["start"] + v for q in s.info["scenes"] for v in (.5, .8, 1.1, 1.4)]; [s.shot(v) for v in at]; t0 = time.time(); got[gl] = [np.asarray(Image.open(io.BytesIO(s.shot(v))), np.int16) for v in at], round((time.time() - t0) * 1000 / len(at))
+                name = s.page.evaluate("(() => { const g = document.createElement('canvas').getContext('webgl'), e = g.getExtension('WEBGL_debug_renderer_info'); return g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER); })()"); s.b.close()
+    off = [np.abs(a - b) for a, b in zip(got[""][0], got[kind][0])]; far_ = max(float((q.max(2) > 40).mean()) for q in off); ms = [got[kind][1], got[""][1]]; print(f"{kind}: {name}; {ms[0]} ms for a frame, the processor {ms[1]} ms; {far_:.2%} of the points differ", file=sys.stderr)
+    if "NVIDIA" not in name and os.environ.get("LAUNCH_GPU") != "any": die(f"{kind} does not run on the card")
+    if far_ > .004 or max(q.mean() for q in off) > 1.5: die(f"{kind} draws another picture")
+    if ms[0] >= ms[1]: die(f"{kind} is not faster")
+    return {"gl": kind, "ms": ms}
+
+
+def gpu(kind):
+    if kind: return print(json.dumps(same_picture(kind)))
+    if not nvidia(): return print("no NVIDIA card was found: the processor does all the work. That gives the same films")
+    q = card(True); import draw; ready = draw.exe().exists(); print(*nvidia()[:2], "GB, driver", nvidia()[2])
+    for what, on, way in (("3D and pictures", "gl" in q, f'{q.get("gl")}, {q.get("ms", [0])[0]} ms for a frame, the processor needs {q.get("ms", [0])[-1]}'), ("video files", "nvenc" in q, "NVENC"), ("drawing", ready, "CUDA"), ("Blender", True, "OptiX or CUDA")): print(f"  {what:16}", f"on the card ({way})" if on else "not ready. Run once: draw.py --setup" if what == "drawing" else "on the processor")
 
 
 BLENDER = None                                                              # the process that draws the Blender scenes of a film
@@ -416,7 +457,7 @@ def audit(s):
 
 def sheet(d, a):
     """The film at one look. With a choice ("4-9" or "4,7") only these scenes, larger and with more moments."""
-    film, tune = load(d, a); W, H = film["size"]; tall = H > W * 1.05; r = a.at
+    film, tune = load(d, a); film.update(card()); W, H = film["size"]; tall = H > W * 1.05; r = a.at
     if r: chosen(r, 1 << 20)
     with sync_playwright() as pw:
         s = Stage(pw, film, d, 1 if r else .5); blender(s, film, d); I = s.info; S = I["scenes"]; bad = audit(s); fr = []; pick = chosen(r, len(S)) if r else range(len(S)); n = 6 if r and len(pick) <= 4 else 4 if r else 2 if len(S) > 14 else 3
@@ -443,7 +484,7 @@ def report(bad):
 
 def strip(d, a):
     if not re.fullmatch(r"\d*\.?\d+", a.at or "1"): die(f"strip needs one time in seconds, for example: launch.py strip {d.name} 12.4")
-    film, _ = load(d, a); n = 12; step = a.step; a.at = float(a.at or 1)
+    film, _ = load(d, a); film.update(card()); n = 12; step = a.step; a.at = float(a.at or 1)
     with sync_playwright() as pw: s = Stage(pw, film, d, .3 if film["size"][0] > film["size"][1] else .22); blender(s, film, d); at = [max(0, a.at + (i - n // 2) * step) for i in range(n)]; ahead(s, film, d, at); fr = [(s.shot(t), f"{t:.2f}") for t in at]; s.b.close()
     print(tile(fr, 4 if film["size"][0] > film["size"][1] else 6, 480 if film["size"][0] > film["size"][1] else 236, d / "strip.jpg").name)
 
@@ -451,14 +492,15 @@ def strip(d, a):
 # ---------- render ----------
 V = np.arange(256) / 255; LIN = np.where(V <= .04045, V / 12.92, ((V + .055) / 1.055) ** 2.4).astype(np.float32)
 X = np.arange(4096) / 4095; GAM = (np.where(X <= .0031308, X * 12.92, 1.055 * np.maximum(X, 1e-9) ** (1 / 2.4) - .055) * 255 + .5).astype(np.uint8)
-VIDEO = ["-c:v", "libx264", "-profile:v", "high", "-bf", "2", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
+VIDEO = ["-profile:v", "high", "-bf", "2", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
 
 
 def encode(s, film, lo, hi, out, scale):
     """Render one run of frames. Fast frames get several shutter samples, averaged in linear light."""
     fps = film["fps"]; N = s.page.evaluate(f"plan({lo},{hi})"); tmp = out.with_suffix(f".{os.getpid()}.mp4")
-    ff = subprocess.Popen(["ffmpeg", "-nostdin", "-y", "-v", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", str(fps), "-i", "-", "-vf", "scale=in_range=pc:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p", *VIDEO,
-                           "-preset", "veryfast" if scale < 1 else "slow", "-crf", "21" if scale < 1 else "17.5", "-maxrate", "12M", "-bufsize", "24M", "-aq-mode", "3", "-g", str(fps * 2), "-threads", "2", "-video_track_timescale", "90000", str(tmp)], stdin=subprocess.PIPE)
+    code = ["h264_nvenc", "-preset", "p4" if scale < 1 else "p6", "-tune", "hq", "-rc", "vbr", "-cq", "23" if scale < 1 else "19", "-b:v", "0", "-spatial-aq", "1"] if film.get("nvenc") else ["libx264", "-preset", "veryfast" if scale < 1 else "slow", "-crf", "21" if scale < 1 else "17.5", "-aq-mode", "3", "-threads", "2"]
+    ff = subprocess.Popen(["ffmpeg", "-nostdin", "-y", "-v", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", str(fps), "-i", "-", "-vf", "scale=in_range=pc:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p", "-c:v", *code, *VIDEO,
+                           "-maxrate", "12M", "-bufsize", "24M", "-g", str(fps * 2), "-video_track_timescale", "90000", str(tmp)], stdin=subprocess.PIPE)
     for f, n in zip(range(lo, hi), N):
         t = f / fps
         if n == 1: ff.stdin.write(s.shot(t)); continue
@@ -559,14 +601,14 @@ def segments(film, d, I, scale, cost):
 def render(d, a):
     import multiprocessing as mp
     import score
-    global BLENDER; film, tune = load(d, a); t0 = time.time(); scale = .5 if a.draft else 1; fps = film["fps"]
+    global BLENDER; film, tune = load(d, a); film.update(card()); t0 = time.time(); scale = .5 if a.draft else 1; fps = film["fps"]
     with sync_playwright() as pw:
         s = Stage(pw, film, d, scale if any("recap" in q for q in film["brief"]["scenes"]) else .25)
         if todo := blender(s, film, d, a.draft): film["drawing"] = True; BLENDER = subprocess.Popen([uv(), "run", "-q", "--script", str(HERE / "blend.py"), *map(str, todo)]); atexit.register(BLENDER.terminate)
         recap(s, film, d); I = s.info; bad = audit(s) + s.errors; cost = s.page.evaluate("film.scenes.map(s => s.cost || 20)"); s.b.close()
     n = round(I["duration"] * fps); size = a.size or film["brief"].get("size", "16:9")
     out = Path(a.out) if a.out else d / ("draft.mp4" if a.draft else "film-plain.mp4" if a.plain else "film.mp4" if size == film["brief"].get("size", "16:9") else f"film-{size.replace(':', 'x')}.mp4")
-    segs = segments(film, d, I, scale, cost); jobs = sorted({q[2]: q for q in segs if not q[2].exists()}.values(), key=lambda q: (q[4], -q[3] * (q[1] - q[0]))); J = max(1, min(a.jobs or max(2, cores * 3 // 4), 48, len(jobs)))
+    segs = segments(film, d, I, scale, cost); jobs = sorted({q[2]: q for q in segs if not q[2].exists()}.values(), key=lambda q: (q[4], -q[3] * (q[1] - q[0]))); J = max(1, min(a.jobs or min(max(2, cores * 3 // 4), 6 if "gl" in film or "nvenc" in film else 48), len(jobs)))      # a card slows down when many browsers share it
     print(f'{I["duration"]:.1f} s, {n} frames, {len(I["scenes"])} scenes; {sum(q[1] - q[0] for q in jobs)} frames to draw with {J if jobs else 0} browsers', flush=True)
     ctx = mp.get_context("spawn"); todo, done = ctx.Queue(), ctx.Queue(); todo.cancel_join_thread(); [todo.put(q[:3]) for q in jobs]; [todo.put(None) for _ in range(J)]; crew = [ctx.Process(target=worker, args=(film, d, scale, todo, done), daemon=True) for _ in range(J if jobs else 0)]
     with tempfile.TemporaryDirectory(dir=d, prefix=".parts-") as tmp, ProcessPoolExecutor(1, ctx) as pool:
@@ -663,7 +705,7 @@ def pretty(B):
 
 
 def history(add=None):
-    f = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "launch-film/looks.json"; q = json.loads(f.read_text()) if f.exists() else []
+    f = CACHE / "looks.json"; q = json.loads(f.read_text()) if f.exists() else []
     if add: f.parent.mkdir(parents=True, exist_ok=True); f.write_text(json.dumps((q + [add])[-20:]))
     return q
 
@@ -679,6 +721,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument("cmd"); p.add_argument("what", nargs="?"); p.add_argument("at", nargs="?")
     p.add_argument("--dir"); p.add_argument("--format", help="with new: the kind of film (yc story documentary explainer changelog tutorial data testimonial reel teaser)"); p.add_argument("--secs", type=float, default=90, help="wanted length of a draft"); p.add_argument("--voice", help="with an address or new: a voice reads the words of the page (founder clear bright deep story tale)"); p.add_argument("--size"); p.add_argument("--draft", action="store_true"); p.add_argument("--plain", action="store_true", help="without subtitles in the picture; film.srt holds them"); p.add_argument("--out"); p.add_argument("--seed", type=int); p.add_argument("--jobs", type=int); p.add_argument("--force", action="store_true"); p.add_argument("--step", type=float, default=1 / 30); p.add_argument("--here", action="store_true", help="run on this machine even if a host is set"); a = p.parse_args()
     url = lambda s: s if re.match(r"https?://", s or "") else None; name = lambda u: Path(a.dir or re.sub(r"\W+", "-", m[1] if (m := re.match(r"https?://(?:www\.)?(?:github|gitlab)\.com/[^/]+/([^/?#]+)", u)) else urlparse(u).netloc.removeprefix("www.").rsplit(".", 1)[0]).strip("-") or "film")
+    if a.cmd == "gpu": return gpu(a.what)
     if a.cmd == "test": a.what = a.what or "test"
     link = url(a.cmd) or url(a.what); d = (name(link) if link else Path(a.dir or a.what or p.error("say which film, for example: launch.py sheet acme"))).resolve(); host = "" if a.here else far_host()
     if a.cmd == "test": d = Path(tempfile.gettempdir()) / "launch-film/test"       # it leaves nothing in the user's folder
