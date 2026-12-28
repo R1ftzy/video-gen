@@ -20,7 +20,8 @@ MOODS = {   # tempo range, scale, plucked part, chords, long notes, drum feel
     "calm": ((88, 96), MAJ, "vibes", "piano", "strings", "none"),
     "story": ((68, 76), MAJ, "piano", "piano", "strings", "none"),      # follows the feeling of each scene: feel.py
 }
-FOR = {"story": ("story", "story"), "studio": ("pulse", "bright"), "paper": ("warm", "bright"), "night": ("pulse", "drive"), "vivid": ("bright", "drive"), "mono": ("drive", "pulse")}
+FOR = {"story": ("story", "story"), "studio": ("pulse", "bright"), "paper": ("warm", "bright"), "night": ("pulse", "drive"), "vivid": ("bright", "drive"), "mono": ("drive", "pulse"),
+       "bloom": ("pulse", "bright"), "field": ("warm", "pulse"), "flat": ("bright", "drive"), "pastel": ("warm", "bright"), "swiss": ("drive", "pulse"), "terminal": ("pulse", "drive"), "zine": ("drive", "bright")}
 # sixteenths of one bar
 ARPS = ["x.x.xx.x.x.xx.x.", "x..x..x.x..x..x.", "x.xx.x.xx.xx.x.x", "x...x.x...x.x.x.", "xx.x.xx.x.xx.x.x"]
 BASS = {0: "x...............", 1: "x.....x...x.....", 2: "x..x..x.x..x..x."}

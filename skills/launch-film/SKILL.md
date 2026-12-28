@@ -1,6 +1,6 @@
 ---
 name: launch-film
-description: Make a finished film from a web address or a short JSON brief - product launch film, YC-style startup video, founder video, demo, explainer, tutorial, changelog, data story, documentary with archive pictures, drawn story with characters, testimonial, reel or teaser. From 15 seconds to several minutes, wide, tall or square, with motion graphics, 3D, a spoken voice, captions, drawn pictures, music and sound effects. One Python script does all the work on the user's own machine, with no accounts and few tokens. It also cuts a long talk, podcast or webinar into captioned short clips, and finds free b-roll. Use when the user asks for a launch video, product film, promo, YC video, demo or explainer video, story or narrated video, motion graphics, kinetic typography, an eizoki-style film, "make a video of this site or repo", short clips from a recording, or b-roll.
+description: Make a finished film from a web address or a short JSON brief - product launch film, YC-style startup video, founder video, demo, explainer, tutorial, changelog, data story, documentary with archive pictures, drawn story with characters, testimonial, reel or teaser. From 15 seconds to several minutes, wide, tall or square, with flat motion graphics, a spoken voice, captions, drawn pictures, cut-outs, music and sound effects, or as a realistic 3D film from Blender. One Python script does all the work on the user's own machine, with no accounts and few tokens. It also cuts a long talk, podcast or webinar into captioned short clips, and finds free b-roll. Use when the user asks for a launch video, product film, promo, YC video, demo or explainer video, story or narrated video, motion graphics, kinetic typography, an eizoki-style film, "make a video of this site or repo", short clips from a recording, or b-roll.
 ---
 
 # Launch film
@@ -18,6 +18,8 @@ Do not write animation code, HTML or ffmpeg commands. Do not read the files in `
 | A good launch film with music | "Make a film", without `--format` | 10,000 to 15,000 |
 | Another kind of film | "Make a film", with a `--format` from this table | 10,000 to 15,000 |
 | Short clips from a recording | "Cut clips" | 14,000 for each hour of speech |
+
+**Motion graphics or realistic:** make motion graphics: flat, plain grounds, no Blender. Use Blender only when the user asks for a realistic, animated 3D film: then write `"real": {}` at the top of the brief and read "Realistic films" in `references/brief.md`.
 
 | `--format` | Kind of film |
 |---|---|
@@ -53,7 +55,7 @@ A new render draws only the changed scenes and their neighbours. `--draft` is a 
 - Use the words of the product and its users. Be concrete: "Deploys in 12 seconds", not "Blazing fast".
 - Mark one word in a line with `*stars*`: the accent colour. Do not mark more.
 - Never invent a number, customer, quote or logo. Use only facts from the site or the user.
-- Leave out `tone`, `world`, `via`, `fx` and `style`. The engine chooses what it used longest ago. Set one only to correct something that you saw.
+- Leave out `look`, `tone`, `world`, `via`, `fx` and `style`. The engine chooses what it used longest ago. Set one only when the user names a style, or to correct something that you saw. Looks: `studio` `bloom` `night` `flat` `pastel` `vivid` `paper` `swiss` `mono`; only on request: `field` (woven landscapes) `story` `terminal` `zine`.
 
 ## Scenes
 
@@ -61,14 +63,15 @@ A scene is an object. Its first field gives the kind. Any scene can have `"vo"`:
 
 | Kind | Example |
 |---|---|
-| Words | `{"say": "Deploys in *12 seconds*."}` · `{"beat": ["Plan.", "Build.", "Ship."]}` · `{"chapter": "Security", "sub": "Safe from the first day"}` |
+| Words | `{"say": "Deploys in *12 seconds*."}` · `{"beat": ["Plan.", "Build.", "Ship."]}` · `{"mask": "Flow", "say": "Work without the wait"}` · `{"chapter": "Security", "sub": "Safe from the first day"}` |
 | Product | `{"screen": "home", "click": "Get started"}` · `{"screen": "page", "zoom": "Pricing", "say": "Pay for *what you use*"}` · `{"screen": "home", "style": "laptop", "with": "phone"}` |
+| Hands on | `{"prompt": "Find late invoices", "button": "Ask", "then": ["Reads the ledger", "Writes the mail"]}` · `{"chat": ["Is it live?", "> Yes, since 9:40."]}` · `{"code": ["$ npm i acme", "✓ ready"]}` · `{"form": ["Email: ada@acme.dev", "Plan: {Free\|*Team*\|Pro}", "Reminders: on"], "button": "Save"}` · `{"keys": ["cmd", "K"]}` · `{"switch": "Autopilot", "say": "It *runs itself*."}` |
 | Parts | `{"cards": ["zap:Fast", "shield-check:Safe", "plug:Open"], "say": "Why teams stay"}` · `{"feature": "zap:Instant start", "text": "No build step."}` · `{"list": ["One", "Two", "Three"], "say": "It checks"}` |
-| Systems | `{"flow": ["file-text:Write", "eye:Review", "rocket:Ship"]}` · `{"layers": ["App", "API", "Data"]}` · `{"hub": ["brand:github", "Webhooks"]}` |
-| Proof | `{"count": "80k+", "label": "GitHub stars"}` · `{"chart": [2, 4, 9, 17], "value": "8x faster"}` · `{"quote": "It just works.", "by": "Ana Diaz", "role": "CTO, Acme"}` · `{"versus": [["Before", "Two weeks"], ["Now", "One *day*"]]}` |
-| Hands on | `{"prompt": "Find late invoices", "button": "Ask", "then": ["Reads the ledger", "Writes the mail"]}` · `{"chat": ["Is it live?", "> Yes, since 9:40."]}` · `{"code": ["$ npm i acme", "✓ ready"]}` · `{"switch": "Autopilot", "say": "It *runs itself*."}` |
+| Systems | `{"flow": ["file-text:Write", "eye:Review", "rocket:Ship"]}` · `{"layers": ["App", "API", "Data"]}` · `{"hub": ["brand:github", "Webhooks"]}` · `{"logos": ["brand:github", "brand:figma"], "say": "Works with"}` · `{"timeline": ["1969: Moon landing", "1977: Voyager"]}` |
+| Proof | `{"count": "80k+", "label": "GitHub stars"}` · `{"chart": [2, 4, 9, 17], "value": "8x faster"}` · `{"race": {"By hand": 240, "Acme": 4}, "unit": "min"}` · `{"versus": [["Before", "Two weeks"], ["Now", "One *day*"]]}` · `{"table": [["", "Acme", "Others"], ["Offline", true, false]]}` · `{"bill": {"Editor": 1200, "Voice": 400}, "unit": "$", "now": 0}` |
+| Words of others | `{"quote": "It just works.", "by": "Ana Diaz", "role": "CTO, Acme"}` · `{"posts": ["Ana Diaz: It just works.", "Li Wei: Day one."]}` · `{"doc": "The report says that ==two of three== teams wait.", "from": "Survey, 2025"}` |
 | Pain | `{"desk": ["Slack: Is this still on?", "Mail: Re: Re: contract"], "say": "It *never stops*."}` |
-| Pictures | `{"picture": "A lighthouse at dusk, very wide view", "vo": "Once, there was a lighthouse."}` · `{"picture": "search: Voyager 1", "name": "1977"}` · `{"clip": "search: city traffic night"}` |
+| Pictures | `{"picture": "A lighthouse at dusk, very wide view", "vo": "Once, there was a lighthouse."}` · `{"picture": "search: Voyager 1", "name": "1977"}` · `{"clip": "search: old: busy street"}` · `{"collage": ["search: astronaut", "draw: a red telephone"], "say": "Call home"}` · `{"compare": ["old.jpg\|1950", "new.jpg\|Today"]}` |
 | People | `{"talk": true, "name": "Ana Diaz", "role": "Founder", "vo": "3-5"}` · `{"screen": "home", "corner": true, "vo": "6"}` · `{"globe": ["Berlin", "Mumbai"]}` |
 | End | `{"wall": ["home", "page", "Any word"]}` · `{"recap": true, "say": "One place."}` · `{"logo": "Work, without the wait.", "cta": "Start free"}` |
 
@@ -78,9 +81,9 @@ All fields, voices, looks and picture options: `references/brief.md`. Read it on
 
 - `"voice": "founder"` (or `clear` `bright` `deep` `story` `tale`) speaks each `vo`. The voice sets the time: words, cards and numbers appear when they are spoken. In `vo`, `^` before a word brings the next part, and `<0.5>` is a pause.
 - For a real person, put the recording in the folder. `$S/clip.py acme/founder.mp4` prints its lines. Set `"voice": "founder.mp4"` and write line numbers in `vo`.
-- `picture` draws from words. Characters in `cast` stay the same in every picture. `"move": "draw"` shows the pencil lines first, then the colour. `"air": "oldfilm"` makes an old film of a picture. `live` makes the characters move. The first use needs `$S/draw.py --setup --move` (24 GB, one time).
+- `picture` draws from words. Characters in `cast` stay the same in every picture. `"move": "draw"` shows the pencil lines first, then the colour. `"air": "oldfilm"` makes an old film of a picture. The first use needs `$S/draw.py --setup` (12 GB, one time). `live` makes the characters move and needs `--setup --move` (24 GB).
 - Do not draw real people, brands or characters that belong to others. A found photo is never changed.
-- `search:` finds free pictures and footage by itself. Give 1 to 4 concrete English words: a thing or a place, not an idea. The script prints the title and date of what it found; look at each one on the sheet. If it is not the right one, `$S/broll.py "Hubble spacewalk" --image --list --dir acme` puts 12 numbered candidates in `acme/found.jpg` (without `--image`: footage). Write the one you want: `"search: nasa:s61-98-026"`. Use the real product first, and footage only when the product cannot show the idea.
+- `search:` finds free pictures and footage by itself: it looks at the pictures and takes the one that shows your words. Give 1 to 4 concrete English words: a thing or a place, not an idea. `search: old: busy street` takes a moment from a film of 1930 to 1970. The script prints the title and date of what it found; look at each one on the sheet. If it is not the right one, `$S/broll.py "Hubble spacewalk" --image --list --dir acme` puts 12 numbered candidates in `acme/found.jpg` (without `--image`: footage). Write the one you want: `"search: nasa:s61-98-026"`. Use the real product first, and footage only when the product cannot show the idea.
 - A free `PEXELS_API_KEY` or `PIXABAY_API_KEY` in `acme/.env` gives more footage. The user's own file is best: `"clip": "demo.mov", "from": 12, "to": 16`.
 
 ## Cut clips

@@ -2,13 +2,20 @@
 
 `brief.json` is one object. `scenes` is a list with one object for each scene. A wrong name gives a clear message, so do not guess: run `sheet`.
 
+## Motion graphics or realistic
+
+Decide this one time for each film.
+
+- **Motion graphics** (almost every film): launch, demo, explainer, data, changelog, story. The engine draws flat graphics on plain grounds. Blender is not used.
+- **Realistic**: only when the user asks for a realistic, animated 3D film. Write `"real": {}` at the top of the brief. Only then `blender` scenes are possible. See "Realistic films".
+
 ## The film
 
 | Field | Value |
 |---|---|
 | `name`, `url` | shown on the last scene |
 | `accent` | one hex colour. The script makes all other colours from it. With a list of two, `["#5B4BFF", "#FF5BB0"]`, the marked words run from the first colour to the second |
-| `look` | `studio` clean and light, `paper` warm and printed, `night` dark and glowing, `vivid` full colours, `mono` strict and technical, `story` warm, serif, soft cuts. `story` is used only when you ask for it |
+| `look` | see "Looks". Without it the script takes one that it did not use for some time |
 | `type`, `font` | `Geist` `Instrument` `Bricolage` `Hanken` `Serif`, or a font file in the folder |
 | `icon`, `logo` | a Lucide name (`rocket`), or an image file in the folder |
 | `size`, `fps` | `16:9` `9:16` `1:1` `4:5`; 60 |
@@ -18,6 +25,21 @@
 | `style`, `cast` | see "Drawn pictures" |
 | `world`, `fx`, `warm` | the same ground or the same word movement for all scenes; `warm: true` gives cream instead of white |
 
+## Looks
+
+| Look | What it is |
+|---|---|
+| `studio` | clean, light, quiet. Good for most products |
+| `bloom` | white, and the brand colour rises from below. Thin black words, one strong word that glows |
+| `night` | dark with one light |
+| `flat` `pastel` `vivid` | solid colours: strong, soft, or all of them |
+| `paper` | warm and printed |
+| `swiss` `mono` | strict posters: one colour, or black and white |
+| `field` | a landscape woven of small cells, typed words, white cards. Choose the landscape with `world` |
+| `story` `terminal` `zine` | warm with a serif; a code window; a cut-out magazine |
+
+`field`, `story`, `terminal` and `zine` are used only when you ask for them. A ground is plain, or it has one soft light, one gradient or one landscape. It never has patterns.
+
 ## Every scene
 
 | Field | Value |
@@ -25,9 +47,9 @@
 | `vo` | what the voice says in this scene |
 | `hold` | extra seconds at the end |
 | `tone` | `light` `tint` `dark` `accent` |
-| `world` | `plain` `glow` `horizon` `grid` `dots` `aurora` `rays` `rings` `waves` `beams` `silk` |
-| `via` | how the scene comes in: `cut` `fade` `flash` `blur` `zoom` `push` `flood` `stairs` `dive` `iris` `stack` `slit` `mosaic` `whip` `carry` `ink` `tear` `dots` |
-| `fx` | how words appear: `blur` `rise` `zoom` `wave` `glow` `block` `decode` `snap` |
+| `world` | the ground: `plain` `bloom` `glow` `horizon` `aurora` `silk` `rings` `beams` `rays` `waves` `grid` `dots`; a landscape: `hills` `sky` `dusk` `peaks` `meadow` `dunes`; or your own picture: a file, `draw: words`, `search: words` |
+| `via` | how the scene comes in: `cut` `fade` `flash` `blur` `zoom` `push` `flood` `stairs` `dive` `iris` `stack` `slit` `mosaic` `whip` `carry` `ink` `tear` `dots` `tide` |
+| `fx` | how words appear: `blur` `rise` `zoom` `wave` `glow` `neon` `caret` `block` `decode` `snap` |
 | `feel` | for the music of a story: `calm` `wonder` `sad` `dark` `hope` `triumph` `still`. Without it the script reads the words |
 | `corner` | `true`: the speaker of a recording stays in a corner |
 | `friend`, `side` | `"Pip: points up"`: a figure from `cast` stands beside the scene; `left` or `right` |
@@ -42,29 +64,42 @@
 |---|---|---|
 | `say` | words, or a list of lines | `sub`; `style`: `center` `center2` `follow` `left` `solid` (3D letters) `giant` `rows` `particles` |
 | `beat` | 2 to 5 very short lines, one for each beat | `pace` |
+| `mask` | one or two short words, giant. The letters are windows, and the camera comes out of one of them | `say` under it. In the letters: `text`, small lines that run (without it, the words of the film), or `img`, a picture |
 | `count` | a number as it must be read: `"99.9%"`, `"80k+"` | `label` |
 | `roll` | words that roll by | `say` before them |
 | `chapter` | a title | `sub`, `accent` (a colour for this chapter), `style` as in `say` |
 | `screen` | a picture name (`home`, `page`, `phone`, a section) or an image file | `say`; `click`, `zoom`, `scroll`: exact words on the picture; `tag`; `with`: a second picture; `frame`: `phone` or `browser`; `url`; `style`: `flat` `laptop` `spin` `glide` |
 | `prompt` | what the user types | `button`, `then`: a list of steps |
+| `form` | lines: `"Email: ada@acme.dev"`, `"Plan: {Free\|*Team*\|Pro}"`, `"Reminders: on"` | `say`, `button` |
 | `chat` | messages; `> ` starts the answer of the other side | `say` |
 | `code` | lines; `$ ` is typed, `✓ ` is a result | `title`, `say` |
+| `keys` | the keys of a shortcut: `["cmd", "K"]` | `say` |
+| `doc` | a page of text. The camera goes to the `==marked==` words | `title`, `from` |
 | `cards` | 2 to 6 of `"icon:Text"` or `{"title", "text", "icon", "img"}` | `say`; `style`: `row` `carousel` `grid` `bento`. When every card has a tall `img` (phone screenshots, posters), the cards take the shape of the pictures |
 | `feature` | `"icon:Title"` | `text`, `img` |
 | `list` | lines with a check mark | `say` |
 | `flow`, `layers`, `hub` | steps; layers from top to bottom; things around the product | `say` |
-| `chart` | real numbers | `type`: `bars` `line`; `x`: labels, or the first and the last year `[1959, 2025]`; `notes`: `{"1988": "352"}` a label at that point; `value` shown at the end; `axis`: the first number of a line's scale, which is then shown (bars begin at 0); `mark` which bar; `say`: the title with the unit. With a voice, each bar and each note comes at its `^` |
+| `timeline` | up to 9 events: `"1969: Moon landing"` | `say` |
+| `logos` | what it works with: `"brand:github"`, `"brand:slack"`, or logo files | `say` |
+| `chart` | real numbers | `type`: `bars` `line` `rows` `donut` `dots` (`[73]` is 73 of 100); `x`: labels, or the first and the last year `[1959, 2025]`; `notes`: `{"1988": "352"}` a label at that point; `value` shown at the end; `axis`: the first number of a line's scale, which is then shown (bars begin at 0); `mark` which bar; `unit`; `say`: the title. With a voice, each bar and each note comes at its `^` |
+| `race` | the same work on one clock, less is better: `{"By hand": 240, "Acme": 4}` | `say`, `unit` |
+| `table` | rows; the first row names the columns; `true` and `false` are a tick and a cross; the second column is the product | `say` |
+| `bill` | prices that add up: `{"Editor": 1200, "Voice": 400}` | `say`, `unit`, `per`, `now`: the new price |
 | `versus` | `[["Before", "..."], ["Now", "..."]]` | the first side is crossed out. `style`: `both`: a comparison, nothing is crossed out |
 | `switch` | the name of a setting. A cursor turns it on, and the whole frame changes | `say`: the line after the change |
 | `quote` | exact words | `by`, `role`, `img` |
+| `posts` | the exact words of some people: `"Ada Lovelace: It works."`, or `{"by", "role", "text", "img"}` | `say` |
 | `globe` | names of cities | `say` |
 | `wall` | pictures and words | `say`; `style`: `tilt` `tunnel` |
 | `desk` | things that disturb: `"Slack: Is it live?"`, notes, windows. They pile up, then one sweep clears them | `say` after the sweep; `style`: `windows` `alerts` `notes` |
 | `picture` | words to draw, `search: words`, a file, or a list of these (photo prints; `"text\|label"`) | see "Drawn pictures". A picture gets real depth, so a flat image (a screenshot, a diagram, a page) goes into `screen` |
+| `collage` | 1 to 6 pictures: `"draw: a red telephone"`, `"search: astronaut"`, a file. The script cuts the main thing out of each one | `say`; `print`: `true` gives black dots as in a newspaper; `style`: `disc` `strip` `rays` |
+| `compare` | two pictures under one slider: `["old.jpg\|1950", "new.jpg\|Today"]` | `say` |
 | `clip` | `search: words`, or a video file | `from`, `to`, `secs`, `say`, `frame`: `card`; `sound`: `true` |
 | `talk` | `true`: the speaker of the recording | `say`, `name`, `role`; `style`: `card` |
 | `split` | two scenes side by side | |
 | `recap`, `logo` | `true`; the last line of the film | `say`; `cta`, `url` |
+| `blender` | only with `real` | see "Realistic films" |
 
 Video, voice and music files can be in the film folder or in another folder: `"clip": "../footage/demo.mp4"`. Pictures, logos and fonts must be in the film folder.
 
@@ -76,16 +111,48 @@ The voice sets the time of the whole film. The words, cards and numbers on the s
 
 A scene with only `vo` shows the spoken words.
 
+## Free pictures and footage
+
+`search:` looks at the pictures, not only at their titles, and it finds the best seconds of a film. If nothing shows your words, it says so and the scene keeps its words.
+
+- `{"clip": "search: rocket launch"}`: Wikimedia Commons and NASA.
+- `{"clip": "search: old: busy street with cars"}`: a moment from films of about 1930 to 1970 in the public domain.
+- `{"picture": "search: storm at sea painting"}`: with a word such as painting, drawing or print, also the Art Institute of Chicago.
+- Everyday scenes of today (an office, a kitchen) are rare in free sources. Let them be drawn, use the user's own video, or ask for a free `PEXELS_API_KEY`.
+
 ## Drawn pictures
 
-The computer draws them itself, with no account. One time for each computer: `$S/draw.py --setup --move` (24 GB; without `--move` 12 GB and no `live`). A picture needs 30 to 90 seconds on 64 cores, and it is kept.
+The computer draws them itself, with no account. One time for each computer: `$S/draw.py --setup` (12 GB; with `--move` 24 GB, for `live`). Without a graphics card a picture needs about one minute on 64 cores. It is kept.
 
-- `style` of the film: `storybook` `paper` `ink` `clay` `anime` `comic` `noir` `watercolor` `toy` `iso` `oil` `retro` `pencil` `film`, or your own words.
+- `style` of the film: `storybook` `anime` `manga` `comic` `noir` `ink` `watercolor` `oil` `concept` `paper` `collage` `clay` `toy` `iso` `pixel` `retro` `riso` `pencil` `film`, or your own words.
+- Say what is there, where the light comes from and which colours meet. Do not write what must not be there: the model draws what it reads.
 - `cast`: `{"Pip": "a small round white figure, big amber eyes, a red scarf"}`. A name begins with a capital letter. The figure stays the same in all pictures.
 - `move`: `push` `pull` `left` `right` `up` `down` `orbit` `still` `draw`. The picture has real depth.
   `draw`: a pencil draws the lines of the picture, then the colour runs in. Good for the first picture of a story.
+- `behind`: one or two giant words between the figure and the background.
 - `air`: `snow` `rain` `dust` `embers` `fireflies` `leaves` `petals` `bubbles` `stars` `fog` `oldfilm` `none`. It also has a sound.
 - `live`: words that say what moves. The figure then moves for real. Some minutes for each picture.
 - `spot`: `[x, y, "label"]`: the camera goes to this point and a pen draws a ring around it.
 - `say` and `place`: `center`, `name` and `role`: words on the picture. `take: 2`: draw it again in another way.
 - `cards`, `wall` and `feature` take `"img": "draw: words"` or `"search: words"` too. In `cards`, `"draw: a red fox|Fast"` is a card with a picture and a title.
+
+## Realistic films
+
+With `"real": {}` Blender draws the `blender` scenes with real light and real surfaces, and all pictures get the colours of a cinema film. The first use fetches Blender (0.4 GB).
+
+`{"blender": "Now *live*", "set": "sunset", "material": "gold"}`. The value is one of: words; `home`, `page` or an image file (it is shown on a laptop, a tall one on a phone); `logo`; a 3D file (`.glb` `.obj` `.stl` `.fbx` `.usdz` `.ply`).
+
+These fields stand in `real` for the whole film, or in one scene:
+
+| Field | Value |
+|---|---|
+| `set` | `studio` `stage` `gallery` `marble` `desk` `sunset` `day` `night` `snow` |
+| `material` | `clay` `plastic` `paper` `wax` `glass` `chrome` `gold` `brushed` `neon` `concrete` `wood` `oak` `planks` `asphalt` `plaster` `leather` `denim` `steel` `rust` `sand` `brick` |
+| `floor` | `paper` `gloss` `mirror` `marble` `wet` `water` `snow`, or a material from `concrete` to `brick` |
+| `sky` | the light of a real place: `room` `loft` `day` `sunset` `dawn` `overcast` `night` `city` `street` |
+| `beams`, `haze` | light in the air: `top` `window` `none`; how much, 0 to 1 |
+| `air` | `dust` `embers` `snow` `confetti` `bubbles` `none` |
+| `grade` | the colours: `none` `clean` `film` `teal` `warm` `cold` `vivid` `bleach` `noir` |
+| `wear`, `blur` | 0 to 1: traces of use; motion blur |
+| `key`, `power` | 0 to 4: the main light; the light of the place |
+| `quality` | `fast` `good` `best` |

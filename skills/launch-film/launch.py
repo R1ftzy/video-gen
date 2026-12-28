@@ -567,7 +567,7 @@ def credits(film, d, out):
     for c in dict.fromkeys(beside(d, s["clip"]) for s in film["brief"]["scenes"] if s.get("clip")):         # a clip of another film brings the names of its pictures
         n = c and (Path(f"{c}.txt") if Path(f"{c}.txt").is_file() else c.parent / "credits.txt")
         if n and n.is_file() and n != d / "credits.txt": L += [x for x in n.read_text().splitlines() if x.startswith("- ") and not x.startswith(("- Voice", "- Music")) and x not in L]
-    L += ["- Drawn pictures: made by a computer (FLUX.2 klein 4B, Apache-2.0" + ("; movement: Wan2.2 TI2V 5B with FastWan, Apache-2.0" if live else "") + ")."] if drawn else []
+    L += ["- Drawn pictures: made by a computer (MOSS-Image, Apache-2.0" + ("; movement: Wan2.2 TI2V 5B with FastWan, Apache-2.0" if live else "") + ")."] if drawn else []
     L += ["- Voice: a real recording." if rec else "- Voice: spoken by a computer (Kokoro-82M, Apache-2.0)."] if film["voice"] else []; f = film["brief"].get("music"); f = f if isinstance(f, str) and beside(d, f) else None; L += ["- Music: " + (f"{Path(f).name}, the user's own file: check its licence." if f else "none." if film["brief"].get("music") == "none" else "written by launch-film for this film, played with CC0 samples.")]
     (d / "credits.txt").write_text(f"Credits for {out.name}\n" + "\n".join(L) + ("\n\nCC BY and CC BY-SA need the author and the licence in the text of the post. NASA: name NASA, and do not suggest that NASA supports the product.\n" if any("https://" in x for x in L) else "\n")); return len(found)
 

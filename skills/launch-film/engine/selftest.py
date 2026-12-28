@@ -49,6 +49,7 @@ def run(L):
     for ground, a in (((.985, .985, .99), (.31, .36, .91)), ((.07, .07, .1), (.12, .1, .3)), ((.98, .97, .94), (.95, .9, .8))): c = grade.palette(ground, (.1, .1, .12), a); assert min(grade.distance(c[k], c["ground"]) for k in ("a", "a2", "main")) >= .33, c
     lum = lambda im: im.convert("L").getextrema(); assert lum(grade.level(Image.linear_gradient("L").point(lambda v: 90 + v // 3)))[0] < 80 and lum(grade.level(Image.linear_gradient("L").point(lambda v: v // 4)))[1] < 100
     assert draw.told("Pip waves, and Pip smiles", {"Pip": "a small fox with a red scarf"}) == "a small fox with a red scarf waves, and the small fox smiles"; ok("realistic films, contrast and characters")
+    icons = json.loads((L.HERE / "engine/icons.json").read_text()); t = L.icon_table({"scenes": [{"list": ["home:A", "music:B", "bar-chart-2:C"]}]}, L.HERE); assert t["home"] == icons["house"] and t["bar-chart-2"] in icons.values(), "names that Lucide had before"; import score; assert set(score.FOR) == {*L.LOOKS, *L.ASKED}, "each look needs its music"; ok("old icon names work, and each look has its music")
     # 2 the documents show only what works
     n = 0
     for f in (L.HERE / "SKILL.md", *(L.HERE / "references").glob("*.md")):
@@ -64,7 +65,8 @@ def run(L):
         film, _ = L.load(d, no_url)
         with L.sync_playwright() as pw:
             s = L.Stage(pw, film, d, .25); q = s.page.evaluate("({K: Object.keys(K), WORLDS: Object.keys(WORLD), VIAS: Object.keys(VIA), LOOKS: Object.keys(LOOKS), MOVES: Object.keys(MOVES), AIRS: Object.keys(AIR), FXS: Object.keys(IN)})"); s.b.close()
-        pairs = {"K": L.KINDS, "WORLDS": L.WORLDS, "VIAS": L.VIAS, "LOOKS": L.LOOKS + L.ASKED, "MOVES": L.MOVES, "AIRS": L.AIRS}
+        assert {f.stem for f in (L.HERE / "engine/grounds").glob("*.webp")} == set(L.LANDS)
+        pairs = {"K": L.KINDS, "WORLDS": set(L.WORLDS) - set(L.LANDS), "VIAS": L.VIAS, "LOOKS": L.LOOKS + L.ASKED, "MOVES": L.MOVES, "AIRS": L.AIRS}
         for k, v in pairs.items(): assert set(q[k]) == set(v), (k, "only in the engine", set(q[k]) - set(v), "only in the script", set(v) - set(q[k]))
         assert set(L.FXS) <= set(q["FXS"]), set(L.FXS) - set(q["FXS"]); ok("script and engine know the same " + ", ".join(k.lower() for k in pairs))
         g = Path(t) / "long"; g.mkdir(); (g / "brief.json").write_text(json.dumps({"name": "Long", "accent": "#5B4BFF", "look": "night", "scenes": [{"list": [f"Line {i}", "Two"]} for i in range(24)]})); long, _ = L.load(g, no_url)
